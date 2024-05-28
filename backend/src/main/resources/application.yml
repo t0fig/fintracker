@@ -1,0 +1,26 @@
+server:
+  port: ${PORT:8080}
+logging:
+  level:
+    root: ${LOGGING_LEVEL:info}
+spring:
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update
+com:
+  c4-soft:
+    springaddons:
+      oidc:
+        ops:
+          - iss: ${ISSUER}
+            jwk-set-uri: ${JWK_SET_URI}
+            authorities:
+              - path: $.realm_access.roles
+            username-claim: $.preferred_username
+            aud:

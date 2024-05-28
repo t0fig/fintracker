@@ -1,0 +1,47 @@
+package me.t0fig.fintracker.controller;
+
+import java.io.ByteArrayOutputStream;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import me.t0fig.fintracker.service.ReportService;
+import me.t0fig.fintracker.service.UserService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/report")
+public class ReportController {
+
+  ReportService reportService;
+  UserService userService;
+
+  public ReportController(ReportService reportService, UserService userService) {
+    this.reportService = reportService;
+    this.userService = userService;
+  }
+
+  @GetMapping
+  public ResponseEntity<byte[]> getReport(Authentication auth,
+      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
+      @RequestParam(required = false) Integer category,
+      @RequestParam(required = false) List<String> tags,
+      @RequestParam(required = false) Double min,
+      @RequestParam(required = false) Double max) {
+    ByteArrayOutputStream pdfStream = reportService.generateReport(userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max);
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE)
+        .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(pdfStream.size()))
+        .header(HttpHeaders.CONTENT_DISPOSITION,
+            String.format("attachment; filename=%s-report.pdf", LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
+        .body(pdfStream.toByteArray());
+  }
+}

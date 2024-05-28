@@ -1,0 +1,149 @@
+services:
+  api-database:
+    image: postgres:16.1
+    container_name: fintracker_api_database
+    restart: always
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: fintracker_db
+      POSTGRES_USER: ${API_DATABASE_USER}
+      POSTGRES_PASSWORD: ${API_DATABASE_PASSWORD}
+    volumes:
+      - api-volume:/var/lib/postgresql/data
+    networks:
+      - api-database-network
+  
+  iam-database:
+    image: postgres:16.1
+    container_name: fintracker_iam_database
+    restart: always
+    expose:
+      - "5432"
+    environment:
+      POSTGRES_DB: keycloak_db
+      POSTGRES_USER: ${IAM_DATABASE_USER}
+      POSTGRES_PASSWORD: ${IAM_DATABASE_PASSWORD}
+    volumes:
+      - iam-volume:/var/lib/postgresql/data
+    networks:
+      - iam-database-network
+  
+  iam:
+    image: quay.io/keycloak/keycloak:23.0.6
+    command:
+      - "start"
+      - "--import-realm"
+    container_name: fintracker_iam
+    restart: always
+    expose:
+      - "8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://iam-database:5432/keycloak_db
+      KC_DB_USERNAME: ${IAM_DATABASE_USER}
+      KC_DB_PASSWORD: ${IAM_DATABASE_PASSWORD}
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_ADMIN_EMAIL: ${KEYCLOAK_ADMIN_EMAIL}
+      KEYCLOAK_ADMIN_EMAIL_APPLICATION_PASSWORD: ${KEYCLOAK_ADMIN_EMAIL_APPLICATION_PASSWORD}
+      KEYCLOAK_GOOGLE_CLIENT_ID: ${KEYCLOAK_GOOGLE_CLIENT_ID}
+      KEYCLOAK_GOOGLE_CLIENT_SECRET: ${KEYCLOAK_GOOGLE_CLIENT_SECRET}
+      KEYCLOAK_GITHUB_CLIENT_ID: ${KEYCLOAK_GITHUB_CLIENT_ID}
+      KEYCLOAK_GITHUB_CLIENT_SECRET: ${KEYCLOAK_GITHUB_CLIENT_SECRET}
+      KC_HOSTNAME: ${HOST}
+      KC_HTTP_RELATIVE_PATH: /auth
+      KEYCLOAK_FRONTEND_URL: https://${HOST}/auth
+      KC_HOSTNAME_STRICT_HTTPS: true
+      KC_HOSTNAME_STRICT: true
+      KC_PROXY: edge
+      HTTP_ADDRESS_FORWARDING: true
+    volumes:
+      - ./volumes/keycloak/import:/opt/keycloak/data/import
+    networks:
+      - reverse-proxy-iam-network
+      - api-iam-network
+      - iam-database-network
+    depends_on:
+      - iam-database
+
+  api:
+    image: fintracker_api
+    build:
+      context: ./backend
+    container_name: fintracker_api
+    restart: always
+    expose:
+      - "8080"
+    environment:
+      DATABASE_URL: jdbc:postgresql://api-database:5432/fintracker_db
+      DATABASE_USERNAME: ${API_DATABASE_USER}
+      DATABASE_PASSWORD: ${API_DATABASE_PASSWORD}
+      ISSUER: https://${HOST}/auth/realms/fintracker
+      JWK_SET_URI: http://iam:8080/auth/realms/fintracker/protocol/openid-connect/certs
+    networks:
+      - frontend-api-network
+      - api-iam-network
+      - api-database-network
+    depends_on:
+      - api-database
+      - iam
+
+  frontend:
+    image: fintracker_frontend
+    build:
+      context: ./frontend
+    container_name: fintracker_frontend
+    restart: always
+    expose:
+      - "3000"
+    environment:
+      NODE_ENV: production
+      AUTH_URL: https://${HOST}
+      AUTH_URL_INTERNAL: http://frontend:3000
+      KEYCLOAK_CLIENT_ID: fintracker
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
+      AUTH_SECRET: ${FRONTEND_AUTH_SECRET}
+      API: http://api:8080/api/v1
+      #to be removed when deployed to production:
+      NODE_TLS_REJECT_UNAUTHORIZED: 0
+    networks:
+      - reverse-proxy-frontend-network
+      - frontend-api-network
+    depends_on:
+      - api
+
+#this service name is a temporary hack for local deployment (it is changed to be equal to host name)
+#it can be changed to anything when deployed to production
+  fintracker.com:
+    image: nginx:1.19-alpine
+    container_name: fintracker_reverse_proxy
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - HOST=${HOST}
+    volumes:
+      - ./volumes/nginx:/etc/nginx/templates
+      - ./volumes/tls:/etc/tls
+    networks:
+      - reverse-proxy-frontend-network
+      - reverse-proxy-iam-network
+    depends_on:
+      - frontend
+
+volumes:
+  api-volume:
+  iam-volume:
+
+networks:
+  reverse-proxy-frontend-network:
+  reverse-proxy-iam-network:
+  frontend-api-network:
+  api-iam-network:
+  iam-database-network:
+  api-database-network:
+  
