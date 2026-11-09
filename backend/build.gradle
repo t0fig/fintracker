@@ -34,7 +34,7 @@ dependencies {
     implementation 'org.thymeleaf:thymeleaf:3.1.2.RELEASE'
     implementation 'com.itextpdf:kernel:8.0.3'
     implementation 'com.itextpdf:html2pdf:5.0.3'
-    implementation 'de.siegmar:fastcsv:3.1.0'
+    implementation 'de.siegmar:fastcsv:3.6.0'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     annotationProcessor 'org.projectlombok:lombok'
