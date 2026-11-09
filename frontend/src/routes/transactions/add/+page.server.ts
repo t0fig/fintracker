@@ -1,29 +1,29 @@
-import {fail, redirect} from "@sveltejs/kit"
-import type {Actions, PageServerLoad} from './$types';
-import {zfd} from 'zod-form-data'
-import {z} from 'zod'
+import { fail, redirect } from "@sveltejs/kit";
+import type { Actions, PageServerLoad } from "./$types";
+import { zfd } from "zod-form-data";
+import { z } from "zod";
 
 import "$lib/utils/requestHelpers";
-import {getAccessToken} from "$lib/utils/requestHelpers";
+import { getAccessToken } from "$lib/utils/requestHelpers";
 
-import type {Transaction} from "$lib/api";
-import {addTransaction} from "$lib/utils/transactionRequests";
-import {getTags} from "$lib/utils/tagRequests";
-
+import type { Transaction } from "$lib/api";
+import { addTransaction } from "$lib/utils/transactionRequests";
+import { getTags } from "$lib/utils/tagRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth()
+  const session = await event.locals.auth();
   let access_token = getAccessToken(session);
   try {
     return {
       tags: await getTags(access_token)
-    }
+    };
   } catch (e) {
     return {
-      errorMsg: "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
-    }
+      errorMsg:
+        "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
+    };
   }
-}
+};
 
 export const actions: Actions = {
   add: async (event) => {
@@ -31,34 +31,45 @@ export const actions: Actions = {
     let access_token = getAccessToken(session);
     let formData = await event.request.formData();
     const schema = zfd.formData({
-      name: zfd.text(z.string({required_error: "Name is required!"}).min(1, {message: "Transaction name must be at least 1 character long!"})),
-      amount: zfd.numeric(z.number({required_error: "Amount is required"}).min(0, {message: "Amount must be a positive number!"})),
-    })
-    const result = schema.safeParse(formData)
+      name: zfd.text(
+        z
+          .string({ required_error: "Name is required!" })
+          .min(1, { message: "Transaction name must be at least 1 character long!" })
+      ),
+      amount: zfd.numeric(
+        z
+          .number({ required_error: "Amount is required" })
+          .min(0, { message: "Amount must be a positive number!" })
+      )
+    });
+    const result = schema.safeParse(formData);
     if (!result.success) {
       const data = {
         data: Object.fromEntries(formData),
         errors: result.error.issues,
-        errorFields: result.error.issues.map(i => i.path[0])
-      }
-      return fail(400, data)
+        errorFields: result.error.issues.map((i) => i.path[0])
+      };
+      return fail(400, data);
     }
     let transaction: Transaction = {
       name: result.data.name,
       amount: result.data.amount,
       date: formData.get("date")?.toString().split("-").reverse().join("."),
       category: parseFloat(formData.get("category")?.toString() || "1"),
-      tags: formData.getAll("tags").map(t => t.toString()),
+      tags: formData.getAll("tags").map((t) => t.toString()),
       description: formData.get("description")?.toString()
-    }
+    };
     try {
-      let res = await addTransaction(transaction, access_token)
+      let res = await addTransaction(transaction, access_token);
       if (res.status !== 200) {
-        let text = await res.text()
-        return {errorMsg: text.split(',')[1].split(':')[1].replace(/"/g, "")}
+        let text = await res.text();
+        return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
-      return {errorMsg: "Unexpected error occurred while adding account. Please try again and refresh page if needed."}
+      return {
+        errorMsg:
+          "Unexpected error occurred while adding account. Please try again and refresh page if needed."
+      };
     }
     return {
       errorMsg: undefined
@@ -67,8 +78,8 @@ export const actions: Actions = {
   go_back: async (event) => {
     let session = await event.locals.auth();
     if (!session) {
-      redirect(302, "/")
+      redirect(302, "/");
     }
-    redirect(302, "/transactions/")
+    redirect(302, "/transactions/");
   }
 };

@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type {ActionData, PageData} from './$types';
-  import {enhance} from '$app/forms';
+  import type { ActionData, PageData } from "./$types";
+  import { enhance } from "$app/forms";
   import {
     Autocomplete,
     type AutocompleteOption,
@@ -16,31 +16,39 @@
   let frequencyType = "daily";
   let endingType = "never";
   let inputChip: InputChip;
-  let inputTag = '';
+  let inputTag = "";
   let inputTagList: string[];
-  let tagOptions: AutocompleteOption<string>[] = data?.tags?.map(tag => ({
-    label: tag.name,
-    value: tag.name
-  })) || [];
+  let tagOptions: AutocompleteOption<string>[] =
+    data?.tags?.map((tag) => ({
+      label: tag.name,
+      value: tag.name
+    })) || [];
 
   function onTagSelection(event: CustomEvent<AutocompleteOption<string>>): void {
     inputChip.addChip(event.detail.label);
   }
 </script>
+
 <div>
   <form action="?/add" method="post" use:enhance>
     <div class="flex justify-center items-center flex-wrap p-3">
       <div class="flex flex-col mr-12 mb-3">
         <label class="label mb-12">
           <span>Frequency</span>
-          <br/>
+          <br />
           <div
-              class="m-3 p-4 rounded-2xl flex items-center justify-center bg-surface-100-800-token w-96">
+            class="m-3 p-4 rounded-2xl flex items-center justify-center bg-surface-100-800-token w-96"
+          >
             <div class="flex justify-center items-center">
               <span class="text-xl mr-3">Every</span>
               <input
-                  class="input w-36 mr-3 {form?.errorFields?.includes('frequencyValue') ? 'input-error': ''}"
-                  name="frequencyValue" type="number" value={form?.data?.frequencyValue || ''}/>
+                class="input w-36 mr-3 {form?.errorFields?.includes('frequencyValue')
+                  ? 'input-error'
+                  : ''}"
+                name="frequencyValue"
+                type="number"
+                value={form?.data?.frequencyValue || ""}
+              />
               <select bind:value={frequencyType} class="select" name="frequencyType">
                 <option value="daily">days</option>
                 <option value="weekly">weeks</option>
@@ -52,38 +60,47 @@
         </label>
         <label class="label">
           <span>Ending condition</span>
-          <br/>
+          <br />
           <div
-              class="m-3 p-4 rounded-2xl flex flex-col items-center bg-surface-100-800-token w-96 h-72">
+            class="m-3 p-4 rounded-2xl flex flex-col items-center bg-surface-100-800-token w-96 h-72"
+          >
             <label class="label mb-2" for="endingType">
               <span>Type</span>
-              <br/>
-              <RadioGroup active="variant-filled-primary" flexDirection="flex-col"
-                          hover="hover:variant-soft-primary"
-                          name="endingType">
+              <br />
+              <RadioGroup
+                active="variant-filled-primary"
+                flexDirection="flex-col"
+                hover="hover:variant-soft-primary"
+                name="endingType"
+              >
                 <RadioItem bind:group={endingType} name="endingType" value="never">Never</RadioItem>
-                <RadioItem bind:group={endingType} name="endingType" value="count">After given
-                  number of repetitions
+                <RadioItem bind:group={endingType} name="endingType" value="count"
+                  >After given number of repetitions
                 </RadioItem>
-                <RadioItem bind:group={endingType} name="endingType" value="date">Before given
-                  date
+                <RadioItem bind:group={endingType} name="endingType" value="date"
+                  >Before given date
                 </RadioItem>
               </RadioGroup>
             </label>
-            {#if (endingType === "count")}
+            {#if endingType === "count"}
               <label class="label">
                 <span>Count</span>
-                <br/>
+                <br />
                 <input
-                    class="input w-52 {form?.errorFields?.includes('endingCount') ? 'input-error': ''}"
-                    type="number" name="endingCount" value={form?.data?.endingCount || ''}/>
+                  class="input w-52 {form?.errorFields?.includes('endingCount')
+                    ? 'input-error'
+                    : ''}"
+                  type="number"
+                  name="endingCount"
+                  value={form?.data?.endingCount || ""}
+                />
               </label>
             {/if}
-            {#if (endingType === "date")}
+            {#if endingType === "date"}
               <label class="label">
                 <span>Date</span>
-                <br/>
-                <input class="input w-52" type="date" name="endingDate"/>
+                <br />
+                <input class="input w-52" type="date" name="endingDate" />
               </label>
             {/if}
           </div>
@@ -93,46 +110,59 @@
         <label class="label flex justify-center lg:justify-start">
           <div>
             <span>Starting date</span>
-            <br/>
+            <br />
             <div class="mb-3 p-3 rounded-2xl bg-surface-100-800-token w-64 flex justify-center">
-              <input class="input w-52 {form?.errorFields?.includes('startDate') ? 'input-error': ''}" name="startDate" type="date"/>
+              <input
+                class="input w-52 {form?.errorFields?.includes('startDate') ? 'input-error' : ''}"
+                name="startDate"
+                type="date"
+              />
             </div>
           </div>
         </label>
         <label class="label">
           <span>Template of scheduled transaction</span>
-          <br/>
+          <br />
           <div class="mr-3 p-4 rounded-2xl flex flex-col items-center bg-surface-100-800-token">
             <div class="flex items-center">
               <div>
                 <label class="label">
                   <span>Name</span>
-                  <br/>
+                  <br />
                   <input
-                      class="input w-52 { form?.errorFields?.includes('name') ? 'input-error': ''}"
-                      name="name"
-                      placeholder="Name"
-                      type="text" value={form?.data?.name ?? ''}/>
+                    class="input w-52 {form?.errorFields?.includes('name') ? 'input-error' : ''}"
+                    name="name"
+                    placeholder="Name"
+                    type="text"
+                    value={form?.data?.name ?? ""}
+                  />
                 </label>
-                <label class="label ">
+                <label class="label">
                   <span>Amount</span>
-                  <br/>
+                  <br />
                   <input
-                      class="input w-52 {form?.errorFields?.includes('amount') ? 'input-error': ''}"
-                      name="amount"
-                      placeholder="Amount"
-                      type="number" value={form?.data?.amount ?? ''}/>
+                    class="input w-52 {form?.errorFields?.includes('amount') ? 'input-error' : ''}"
+                    name="amount"
+                    placeholder="Amount"
+                    type="number"
+                    value={form?.data?.amount ?? ""}
+                  />
                 </label>
               </div>
               <label class="label ml-6" for="category">
                 <span>Category</span>
-                <br/>
-                <RadioGroup active="variant-filled-primary" flexDirection="flex-col"
-                            hover="hover:variant-soft-primary"
-                            name="category">
-                  <RadioItem bind:group={transactionCategory} name="category" value={0}>Income
+                <br />
+                <RadioGroup
+                  active="variant-filled-primary"
+                  flexDirection="flex-col"
+                  hover="hover:variant-soft-primary"
+                  name="category"
+                >
+                  <RadioItem bind:group={transactionCategory} name="category" value={0}
+                    >Income
                   </RadioItem>
-                  <RadioItem bind:group={transactionCategory} name="category" value={1}>Expense
+                  <RadioItem bind:group={transactionCategory} name="category" value={1}
+                    >Expense
                   </RadioItem>
                 </RadioGroup>
               </label>
@@ -140,24 +170,31 @@
             <div class="flex items-center justify-center mt-6 flex-wrap">
               <label class="label" for="tags">
                 <span>Tags</span>
-                <br/>
-                <InputChip bind:input={inputTag} bind:this={inputChip} bind:value={inputTagList}
-                           name="tags"/>
+                <br />
+                <InputChip
+                  bind:input={inputTag}
+                  bind:this={inputChip}
+                  bind:value={inputTagList}
+                  name="tags"
+                />
                 <div class="card w-full max-w-sm max-h-24 p-4 overflow-y-auto" tabindex="-1">
                   <Autocomplete
-                      bind:input={inputTag}
-                      denylist={inputTagList}
-                      on:selection={onTagSelection}
-                      options={tagOptions}
+                    bind:input={inputTag}
+                    denylist={inputTagList}
+                    on:selection={onTagSelection}
+                    options={tagOptions}
                   />
                 </div>
               </label>
               <label class="label ml-6">
                 <span>Description</span>
-                <br/>
-                <textarea class="textarea w-72 h-36" name="description"
-                          placeholder="Enter some long form content."
-                          rows="4"/>
+                <br />
+                <textarea
+                  class="textarea w-72 h-36"
+                  name="description"
+                  placeholder="Enter some long form content."
+                  rows="4"
+                />
               </label>
             </div>
           </div>
@@ -173,7 +210,7 @@
     <button class="btn rounded-2xl variant-filled-primary mb-3" type="submit">Go back</button>
   </form>
 
-  {#each (form?.errors || []) as error}
+  {#each form?.errors || [] as error}
     <div class="bg-error-50-900-token rounded-2xl p-3 mr-2 text-center mb-1">
       {error.message}
     </div>
@@ -189,5 +226,3 @@
     </div>
   {/if}
 </div>
-
-

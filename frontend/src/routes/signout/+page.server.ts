@@ -1,21 +1,20 @@
-import {signOut} from "../../auth"
-import type {Actions} from "./$types"
-import {env} from "$env/dynamic/private"
-import {redirect} from "@sveltejs/kit"
+import { signOut } from "../../auth";
+import type { Actions } from "./$types";
+import { env } from "$env/dynamic/private";
+import { redirect } from "@sveltejs/kit";
 
 export const actions = {
   default: async (event) => {
-    const session = await event.locals.auth()
+    const session = await event.locals.auth();
     if (!session) {
-      throw redirect(302, "/")
+      throw redirect(302, "/");
     }
     if (session.id_token) {
-      await logoutKeycloak(session.id_token)
+      await logoutKeycloak(session.id_token);
     }
-    return signOut(event)
+    return signOut(event);
   }
-} satisfies Actions
-
+} satisfies Actions;
 
 async function logoutKeycloak(idToken: string) {
   await fetch(`${env.KEYCLOAK_ISSUER}/protocol/openid-connect/logout`, {
@@ -26,5 +25,5 @@ async function logoutKeycloak(idToken: string) {
     body: new URLSearchParams({
       id_token_hint: idToken
     })
-  })
+  });
 }

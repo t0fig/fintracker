@@ -1,6 +1,6 @@
-import type {LayoutServerLoad} from './$types';
-import {getCurrentAccount} from "$lib/utils/accountRequests";
-import {getAccessToken} from "$lib/utils/requestHelpers";
+import type { LayoutServerLoad } from "./$types";
+import { getCurrentAccount } from "$lib/utils/accountRequests";
+import { getAccessToken } from "$lib/utils/requestHelpers";
 
 export const load: LayoutServerLoad = async (event) => {
   let session = await event.locals.auth();
