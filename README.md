@@ -1,2 +1,135 @@
 # Fintracker
-It is an application for financial tracking and planning. You can try it on [fintracker.live](https://fintracker.live).
+
+Self-hosted personal finance tracker. Record income and expenses, organise them
+with tags, define recurring transactions, export to CSV or a generated PDF
+report.
+
+Authentication uses the OIDC authorization code flow through Keycloak. The
+access token never reaches the browser: the SvelteKit server keeps it in an
+encrypted session cookie and attaches it per request.
+
+## Features
+
+- Multiple accounts per user, switchable
+- Tags, with filtering by tag, date range, category and amount
+- Recurring transactions: daily, weekly, monthly or yearly, ending never, on a
+  date, or after N occurrences
+- CSV import and export, optionally AES-GCM encrypted with a password
+- PDF reports with totals and breakdowns by day and by tag
+- Self-registration, or federated login via any Keycloak identity provider
+
+## Architecture
+
+```
+                 :80 :443
+                     |
+            nginx (TLS termination)
+             /                   \
+      SvelteKit SSR            Keycloak
+      (Auth.js, OIDC)            /auth
+            |                      |
+     Bearer token              Postgres
+            |
+     Spring Boot API
+     (JWT resource server)
+            |
+        Postgres
+```
+
+Six containers on six networks. Only nginx is published. The frontend cannot
+reach either database, and the API reaches Keycloak privately.
+
+nginx routes `/auth/*` to Keycloak, except the Auth.js callback paths, which go
+to the frontend.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| API | Java 21, Spring Boot 3.2, Spring Data JPA, OAuth2 resource server |
+| Frontend | SvelteKit 2, Svelte 4, TypeScript, Tailwind, Skeleton |
+| Auth | Keycloak 23, Auth.js |
+| Data | PostgreSQL 16 |
+| Reports | Thymeleaf rendered to PDF with iText |
+| Runtime | Docker Compose behind nginx |
+
+## Running locally
+
+Requires Docker with Compose v2 and at least 8 GiB allocated, plus
+[mkcert](https://github.com/FiloSottile/mkcert). No JDK or Node needed, since
+both images build their own artifacts.
+
+```bash
+echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
+
+mkcert -install
+mkcert -cert-file volumes/tls/fintracker.com.pem \
+       -key-file  volumes/tls/fintracker.com-key.pem fintracker.com
+
+cp .env.template .env       # then fill it in, see Configuration
+
+docker compose up -d --build
+```
+
+Open <https://fintracker.com> and register. The Keycloak admin console is at
+<https://fintracker.com/auth>.
+
+```bash
+docker compose down         # keeps data
+docker compose down -v      # deletes both databases
+```
+
+`down -v` is also the only way to apply edits to the Keycloak realm import,
+since Keycloak imports a realm only when it does not already exist.
+
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the Auth.js URL |
+| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
+| `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
+| `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Application database |
+| `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Keycloak database |
+| `FRONTEND_AUTH_SECRET` | Auth.js cookie key. Generate with `openssl rand -base64 32` |
+| `KEYCLOAK_ADMIN_EMAIL`, `..._APPLICATION_PASSWORD` | SMTP, needed only if email verification is enabled |
+| `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
+
+## Development
+
+`docker-compose.override.yml` publishes PostgreSQL on `127.0.0.1:5432`,
+Keycloak on `8081` and the API on `8080`, so either half can run on the host
+against containerised dependencies.
+
+```bash
+docker compose stop api
+cd backend && ./gradlew bootRun
+
+docker compose stop frontend
+cd frontend && npm ci && npm run dev
+```
+
+The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`,
+`ISSUER` and `JWK_SET_URI`. The frontend reads a `frontend/.env` containing
+`API`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` and
+`AUTH_SECRET`.
+
+Tool versions are pinned in `mise.toml`.
+
+## Layout
+
+```
+backend/        Spring Boot API, package me.t0fig.fintracker
+  controller/   REST endpoints under /api/v1
+  service/      business logic and transaction boundaries
+  repository/   Spring Data JPA interfaces
+  model/        entities, DTOs, recurrence rules
+frontend/
+  src/routes/   pages, each with a +page.server.ts loader
+  src/lib/      API client, one module per resource
+volumes/        nginx config, Keycloak realm, TLS material
+```
+
+## License
+
+MIT. See [LICENSE](LICENSE).
