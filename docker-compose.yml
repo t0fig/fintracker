@@ -70,7 +70,6 @@ services:
       KC_HOSTNAME_STRICT_HTTPS: true
       KC_HOSTNAME_STRICT: true
       KC_PROXY: edge
-      HTTP_ADDRESS_FORWARDING: true
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
     networks:
