@@ -11,6 +11,12 @@ services:
       POSTGRES_PASSWORD: ${API_DATABASE_PASSWORD}
     volumes:
       - api-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     networks:
       - api-database-network
   
@@ -26,6 +32,12 @@ services:
       POSTGRES_PASSWORD: ${IAM_DATABASE_PASSWORD}
     volumes:
       - iam-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
     networks:
       - iam-database-network
   
@@ -66,7 +78,8 @@ services:
       - api-iam-network
       - iam-database-network
     depends_on:
-      - iam-database
+      iam-database:
+        condition: service_healthy
 
   api:
     image: fintracker_api
@@ -87,8 +100,10 @@ services:
       - api-iam-network
       - api-database-network
     depends_on:
-      - api-database
-      - iam
+      api-database:
+        condition: service_healthy
+      iam:
+        condition: service_started
 
   frontend:
     image: fintracker_frontend
