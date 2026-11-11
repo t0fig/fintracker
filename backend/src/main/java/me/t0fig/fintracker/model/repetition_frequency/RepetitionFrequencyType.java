@@ -4,7 +4,10 @@ import lombok.Getter;
 
 @Getter
 public enum RepetitionFrequencyType {
-  DAYS("daily"), WEEKS("weekly"), MONTHS("monthly"), YEARS("yearly");
+  DAYS("daily"),
+  WEEKS("weekly"),
+  MONTHS("monthly"),
+  YEARS("yearly");
 
   private final String frequency;
 

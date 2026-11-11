@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.controller;
 
-
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.model.dto.UserDTO;
 import me.t0fig.fintracker.service.UserService;
@@ -34,7 +33,8 @@ public class UserController {
   }
 
   @PutMapping("/current-account")
-  public ResponseEntity<Void> updateCurrentAccount(Authentication auth, @RequestBody AccountDTO accountDTO) {
+  public ResponseEntity<Void> updateCurrentAccount(
+      Authentication auth, @RequestBody AccountDTO accountDTO) {
     userService.setCurrentAccountOfUser(accountDTO.id(), userService.getUser(auth));
     return ResponseEntity.ok().build();
   }

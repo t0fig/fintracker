@@ -31,9 +31,11 @@ public class User {
 
   @Column(unique = true)
   String keycloakId;
+
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
+
   private String username;
 
   @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
@@ -43,8 +45,7 @@ public class User {
   @JoinColumn(name = "current_account_id")
   private Account currentAccount;
 
-  @Transient
-  private Instant sessionExpiryTime;
+  @Transient private Instant sessionExpiryTime;
 
   public User(@NonNull String username, @NonNull String keyCloakId) {
     this.username = username;

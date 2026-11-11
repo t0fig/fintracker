@@ -40,29 +40,25 @@ public class Transaction {
   @JoinColumn(name = "account")
   private Account account;
 
-  @ManyToMany(mappedBy = "transactions", cascade = {CascadeType.MERGE, CascadeType.REFRESH})
+  @ManyToMany(
+      mappedBy = "transactions",
+      cascade = {CascadeType.MERGE, CascadeType.REFRESH})
   @NonNull
   @Builder.Default
   private Set<Tag> tags = new LinkedHashSet<>();
 
-  @NonNull
-  @Builder.Default
-  private LocalDate date = LocalDate.now();
+  @NonNull @Builder.Default private LocalDate date = LocalDate.now();
 
-  @NonNull
-  private String name;
+  @NonNull private String name;
 
   @Enumerated(EnumType.STRING)
   @NonNull
   @Builder.Default
   private Category category = Category.EXPENSE;
 
-  @NonNull
-  private Double amount;
+  @NonNull private Double amount;
 
-  @NonNull
-  @Builder.Default
-  private String description = "";
+  @NonNull @Builder.Default private String description = "";
 
   public Transaction(Transaction transaction) {
     this.id = transaction.id;
@@ -90,8 +86,14 @@ public class Transaction {
   }
 
   public TransactionDTO toDTO() {
-    return new TransactionDTO(id, name, description, category.getCategoryId(),
-        amount, tags.stream().map(Tag::getName).toList(), date);
+    return new TransactionDTO(
+        id,
+        name,
+        description,
+        category.getCategoryId(),
+        amount,
+        tags.stream().map(Tag::getName).toList(),
+        date);
   }
 
   @Override

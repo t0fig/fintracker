@@ -4,7 +4,8 @@ import lombok.Getter;
 
 @Getter
 public enum Category {
-  INCOME(0), EXPENSE(1);
+  INCOME(0),
+  EXPENSE(1);
 
   private final int categoryId;
 
@@ -18,6 +19,7 @@ public enum Category {
         return category;
       }
     }
-    throw new IllegalArgumentException(String.format("Invalid categoryId id with value %d was provided!", id));
+    throw new IllegalArgumentException(
+        String.format("Invalid categoryId id with value %d was provided!", id));
   }
 }

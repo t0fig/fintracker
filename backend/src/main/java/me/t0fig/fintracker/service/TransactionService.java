@@ -25,7 +25,10 @@ public class TransactionService {
   private final AccountRepository accountRepository;
   private final TagRepository tagRepository;
 
-  public TransactionService(TransactionRepository transactionRepository, AccountRepository accountRepository, TagRepository tagRepository) {
+  public TransactionService(
+      TransactionRepository transactionRepository,
+      AccountRepository accountRepository,
+      TagRepository tagRepository) {
     this.transactionRepository = transactionRepository;
     this.accountRepository = accountRepository;
     this.tagRepository = tagRepository;
@@ -35,35 +38,80 @@ public class TransactionService {
     return transactionRepository.findByIdAndAccount(id, account);
   }
 
-  public List<Transaction> getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(Account account, LocalDate startDate, LocalDate endDate,
-      Integer category, List<String> tags, Double minAmount, Double maxAmount) {
+  public List<Transaction> getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      Integer category,
+      List<String> tags,
+      Double minAmount,
+      Double maxAmount) {
 
     return transactionRepository.findAllByAccount(account).stream()
         .filter(t -> category == null || t.getCategory() == Category.fromId(category))
-        .filter(t -> tags == null || t.getTags().stream().map(Tag::getName).collect(Collectors.toSet()).containsAll(tags))
-        .filter(t -> startDate == null || t.getDate().isEqual(startDate) || t.getDate().isAfter(startDate))
-        .filter(t -> endDate == null || t.getDate().isEqual(endDate) || t.getDate().isBefore(endDate))
-        .filter(t -> minAmount == null || t.getAmount() >= minAmount).filter(t -> maxAmount == null || t.getAmount() <= maxAmount)
+        .filter(
+            t ->
+                tags == null
+                    || t.getTags().stream()
+                        .map(Tag::getName)
+                        .collect(Collectors.toSet())
+                        .containsAll(tags))
+        .filter(
+            t ->
+                startDate == null
+                    || t.getDate().isEqual(startDate)
+                    || t.getDate().isAfter(startDate))
+        .filter(
+            t -> endDate == null || t.getDate().isEqual(endDate) || t.getDate().isBefore(endDate))
+        .filter(t -> minAmount == null || t.getAmount() >= minAmount)
+        .filter(t -> maxAmount == null || t.getAmount() <= maxAmount)
         .sorted((t1, t2) -> t2.getDate().compareTo(t1.getDate()))
         .toList();
   }
 
-  public double getSpendingByAccountDuringByTagsBetweenAmount(Account account, LocalDate startDate, LocalDate endDate, List<String> tags,
-      Double minAmount, Double maxAmount) {
-    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(account, startDate, endDate, Category.EXPENSE.getCategoryId(),
-        tags, minAmount, maxAmount).stream().mapToDouble(Transaction::getAmount).sum();
+  public double getSpendingByAccountDuringByTagsBetweenAmount(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      List<String> tags,
+      Double minAmount,
+      Double maxAmount) {
+    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+            account,
+            startDate,
+            endDate,
+            Category.EXPENSE.getCategoryId(),
+            tags,
+            minAmount,
+            maxAmount)
+        .stream()
+        .mapToDouble(Transaction::getAmount)
+        .sum();
   }
 
-  public double getIncomeByAccountDuringByTagsBetweenAmount(Account account, LocalDate startDate, LocalDate endDate, List<String> tags,
-      Double minAmount, Double maxAmount) {
-    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(account, startDate, endDate, Category.INCOME.getCategoryId(), tags,
-        minAmount,
-        maxAmount).stream().mapToDouble(Transaction::getAmount).sum();
+  public double getIncomeByAccountDuringByTagsBetweenAmount(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      List<String> tags,
+      Double minAmount,
+      Double maxAmount) {
+    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+            account,
+            startDate,
+            endDate,
+            Category.INCOME.getCategoryId(),
+            tags,
+            minAmount,
+            maxAmount)
+        .stream()
+        .mapToDouble(Transaction::getAmount)
+        .sum();
   }
 
   public double getBalanceOf(Account account) {
-    return getIncomeByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null) - getSpendingByAccountDuringByTagsBetweenAmount(account,
-        null, null, null, null, null);
+    return getIncomeByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null)
+        - getSpendingByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null);
   }
 
   @Transactional
@@ -79,19 +127,25 @@ public class TransactionService {
 
   @Transactional
   public void updateByIdAndAccount(Long id, Account account, Transaction transaction) {
-    transactionRepository.findByIdAndAccount(id, account).ifPresentOrElse((originalTransaction) -> {
-      transaction.setId(id);
-      Set<Tag> tags = transaction.getTags();
-      transaction.removeTags(Set.copyOf(originalTransaction.getTags()));
-      transaction.setTags(new LinkedHashSet<>());
-      addTagsToTransaction(account, tags, transaction);
-      accountRepository.save(account);
-      transaction.setAccount(account);
-      transactionRepository.save(transaction);
-
-    }, () -> {
-      throw new NotFoundException(String.format("Transaction with id %d was not found under current account with name %s!", id, account.getName()));
-    });
+    transactionRepository
+        .findByIdAndAccount(id, account)
+        .ifPresentOrElse(
+            (originalTransaction) -> {
+              transaction.setId(id);
+              Set<Tag> tags = transaction.getTags();
+              transaction.removeTags(Set.copyOf(originalTransaction.getTags()));
+              transaction.setTags(new LinkedHashSet<>());
+              addTagsToTransaction(account, tags, transaction);
+              accountRepository.save(account);
+              transaction.setAccount(account);
+              transactionRepository.save(transaction);
+            },
+            () -> {
+              throw new NotFoundException(
+                  String.format(
+                      "Transaction with id %d was not found under current account with name %s!",
+                      id, account.getName()));
+            });
   }
 
   private void addTagsToTransaction(Account account, Set<Tag> tags, Transaction transaction) {
@@ -109,8 +163,12 @@ public class TransactionService {
 
   @Transactional
   public void deleteTransactionByIdAndAccount(Long id, Account account) {
-    Transaction transaction = transactionRepository.findByIdAndAccount(id, account)
-        .orElseThrow(() -> new NotFoundException(String.format("Transaction with id %d not found!", id)));
+    Transaction transaction =
+        transactionRepository
+            .findByIdAndAccount(id, account)
+            .orElseThrow(
+                () ->
+                    new NotFoundException(String.format("Transaction with id %d not found!", id)));
     List<Tag> tags = List.copyOf(transaction.getTags());
     for (Tag tag : tags) {
       transaction.removeTag(tag);

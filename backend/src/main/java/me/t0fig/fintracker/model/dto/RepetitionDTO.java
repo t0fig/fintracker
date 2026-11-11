@@ -15,12 +15,13 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
-public record RepetitionDTO(Long id,
-                            @JsonProperty("start_date") @JsonFormat(pattern = "dd.MM.yyyy") LocalDate startDate,
-                            RepeatingModifierDTO frequency,
-                            @JsonProperty("ending_condition") RepeatingEndDTO endingCondition,
-                            @JsonProperty("transaction") TransactionDTO transactionDTO,
-                            Boolean ended) {
+public record RepetitionDTO(
+    Long id,
+    @JsonProperty("start_date") @JsonFormat(pattern = "dd.MM.yyyy") LocalDate startDate,
+    RepeatingModifierDTO frequency,
+    @JsonProperty("ending_condition") RepeatingEndDTO endingCondition,
+    @JsonProperty("transaction") TransactionDTO transactionDTO,
+    Boolean ended) {
 
   public Repetition toRepetition() {
     Repetition repetition = new Repetition();
@@ -52,7 +53,9 @@ public record RepetitionDTO(Long id,
         }
         yield new RepetitionEndAfterXTimes(count);
       }
-      default -> throw new IllegalArgumentException(String.format("Invalid repetition end type with value %s is provided!", type));
+      default ->
+          throw new IllegalArgumentException(
+              String.format("Invalid repetition end type with value %s is provided!", type));
     };
   }
 
@@ -63,14 +66,17 @@ public record RepetitionDTO(Long id,
     }
     Integer value = modifier.value();
     if (value == null || value < 1) {
-      throw new IllegalArgumentException("Repetition frequency value is not provided or is invalid!");
+      throw new IllegalArgumentException(
+          "Repetition frequency value is not provided or is invalid!");
     }
     return switch (type) {
       case "daily" -> RepetitionFrequency.fromModifierType(DAYS, value);
       case "weekly" -> RepetitionFrequency.fromModifierType(WEEKS, value);
       case "monthly" -> RepetitionFrequency.fromModifierType(MONTHS, value);
       case "yearly" -> RepetitionFrequency.fromModifierType(YEARS, value);
-      default -> throw new IllegalArgumentException(String.format("Invalid repetition frequency type with value %s is provided!", type));
+      default ->
+          throw new IllegalArgumentException(
+              String.format("Invalid repetition frequency type with value %s is provided!", type));
     };
   }
 }

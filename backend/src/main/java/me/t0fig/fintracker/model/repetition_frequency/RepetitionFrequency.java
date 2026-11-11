@@ -20,9 +20,11 @@ import lombok.NoArgsConstructor;
 public abstract class RepetitionFrequency {
 
   Integer value;
+
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Integer id;
+
   private String frequency;
 
   protected RepetitionFrequency(int value, String frequency) {
@@ -37,7 +39,6 @@ public abstract class RepetitionFrequency {
       case MONTHS -> new RepetitionFrequencyMonths(quantity);
       case YEARS -> new RepetitionFrequencyYears(quantity);
     };
-
   }
 
   @Transient

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 @ControllerAdvice
 public class ExceptionHandlerAdvise {
 
-
   @ExceptionHandler
   ResponseEntity<ErrorDTO> handleIllegalArgumentException(IllegalArgumentException e) {
     int status = HttpStatus.BAD_REQUEST.value();
@@ -33,6 +32,9 @@ public class ExceptionHandlerAdvise {
   @ExceptionHandler
   ResponseEntity<ErrorDTO> handleGeneralException(Exception e) {
     int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
-    return ResponseEntity.status(status).body(new ErrorDTO(status, e.getMessage() == null ? "Unexpected error occurred!" : e.getMessage()));
+    return ResponseEntity.status(status)
+        .body(
+            new ErrorDTO(
+                status, e.getMessage() == null ? "Unexpected error occurred!" : e.getMessage()));
   }
 }

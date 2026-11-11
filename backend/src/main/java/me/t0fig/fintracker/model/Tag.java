@@ -36,7 +36,8 @@ public class Tag {
   private Account account;
 
   @ManyToMany
-  @JoinTable(name = "tag_transaction",
+  @JoinTable(
+      name = "tag_transaction",
       joinColumns = @JoinColumn(name = "tag_id", referencedColumnName = "id"),
       inverseJoinColumns = @JoinColumn(name = "transaction_id", referencedColumnName = "id"))
   private Set<Transaction> transactions = new HashSet<>();

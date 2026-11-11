@@ -27,8 +27,11 @@ public class RepetitionService {
   private final TransactionRepository transactionRepository;
   private final TagRepository tagRepository;
 
-  public RepetitionService(RepetitionRepository repetitionRepository, AccountRepository accountRepository,
-      TransactionRepository transactionRepository, TagRepository tagRepository) {
+  public RepetitionService(
+      RepetitionRepository repetitionRepository,
+      AccountRepository accountRepository,
+      TransactionRepository transactionRepository,
+      TagRepository tagRepository) {
     this.repetitionRepository = repetitionRepository;
     this.accountRepository = accountRepository;
     this.transactionRepository = transactionRepository;
@@ -56,8 +59,11 @@ public class RepetitionService {
   }
 
   public void updateByIdAndAccount(Long id, Account account, Repetition repetition) {
-    Repetition originalrepetition = repetitionRepository.findByIdAndAccount(id, account)
-        .orElseThrow(() -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
+    Repetition originalrepetition =
+        repetitionRepository
+            .findByIdAndAccount(id, account)
+            .orElseThrow(
+                () -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
     repetition.setId(id);
     repetition.setAccount(account);
     Transaction originalTransaction = originalrepetition.getTransaction();
@@ -86,8 +92,11 @@ public class RepetitionService {
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    Repetition repetition = repetitionRepository.findByIdAndAccount(id, account)
-        .orElseThrow(() -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
+    Repetition repetition =
+        repetitionRepository
+            .findByIdAndAccount(id, account)
+            .orElseThrow(
+                () -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
     Transaction transaction = repetition.getTransaction();
     List<Tag> tags = List.copyOf(transaction.getTags());
     for (Tag tag : tags) {

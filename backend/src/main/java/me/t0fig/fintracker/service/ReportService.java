@@ -29,19 +29,33 @@ public class ReportService {
     this.transactionService = transactionService;
   }
 
-  public ByteArrayOutputStream generateReport(Account account, LocalDate startDate, LocalDate endDate, Integer category, List<String> tags,
+  public ByteArrayOutputStream generateReport(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      Integer category,
+      List<String> tags,
       Double minAmount,
       Double maxAmount) {
 
-    List<Transaction> transactions = transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-        account, startDate, endDate, category, tags, minAmount, maxAmount);
-    List<RecordTransaction> recordTransactions = transactions.stream().map(RecordTransaction::new).toList();
-    Double income = transactionService.getIncomeByAccountDuringByTagsBetweenAmount(account, startDate, endDate, tags, minAmount, maxAmount);
-    Double spending = transactionService.getSpendingByAccountDuringByTagsBetweenAmount(account, startDate, endDate, tags, minAmount, maxAmount);
+    List<Transaction> transactions =
+        transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+            account, startDate, endDate, category, tags, minAmount, maxAmount);
+    List<RecordTransaction> recordTransactions =
+        transactions.stream().map(RecordTransaction::new).toList();
+    Double income =
+        transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
+            account, startDate, endDate, tags, minAmount, maxAmount);
+    Double spending =
+        transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
+            account, startDate, endDate, tags, minAmount, maxAmount);
     Double saved = income - spending;
     String timePeriod = "all time";
     if (startDate != null && endDate != null) {
-      timePeriod = startDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " - " + endDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+      timePeriod =
+          startDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+              + " - "
+              + endDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
     } else if (startDate != null) {
       timePeriod = "since " + startDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
     } else if (endDate != null) {
@@ -66,42 +80,69 @@ public class ReportService {
 
     String biggestSpending = "none";
     if (!transactions.isEmpty()) {
-      Transaction biggestSpendingTransaction = transactions.stream().max(Comparator.comparingDouble(Transaction::getAmount)).get();
+      Transaction biggestSpendingTransaction =
+          transactions.stream().max(Comparator.comparingDouble(Transaction::getAmount)).get();
       biggestSpending =
-          biggestSpendingTransaction.getName() + ", " + biggestSpendingTransaction.getDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + ", "
+          biggestSpendingTransaction.getName()
+              + ", "
+              + biggestSpendingTransaction
+                  .getDate()
+                  .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+              + ", "
               + biggestSpendingTransaction.getAmount();
     }
     String top5DaysBySpentAmount = "none";
     if (!transactions.isEmpty()) {
-      top5DaysBySpentAmount = transactions.stream()
-          .collect(Collectors.groupingBy(Transaction::getDate, Collectors.summingDouble(Transaction::getAmount))).entrySet().stream()
-          .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-          .limit(5)
-          .map(e -> String.format("%s (spent %s)", e.getKey().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")), e.getValue()))
-          .collect(Collectors.joining(", "));
+      top5DaysBySpentAmount =
+          transactions.stream()
+              .collect(
+                  Collectors.groupingBy(
+                      Transaction::getDate, Collectors.summingDouble(Transaction::getAmount)))
+              .entrySet()
+              .stream()
+              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
+              .limit(5)
+              .map(
+                  e ->
+                      String.format(
+                          "%s (spent %s)",
+                          e.getKey().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
+                          e.getValue()))
+              .collect(Collectors.joining(", "));
     }
     String top5TagsBySpentAmount = "none";
     if (!transactions.isEmpty()) {
-      top5TagsBySpentAmount = transactions.stream()
-          .flatMap(t -> t.getTags().stream())
-          .collect(Collectors.groupingBy(Tag::getName, Collectors.summingDouble(
-              tag -> transactions.stream().filter(t -> t.getTags().contains(tag)).mapToDouble(Transaction::getAmount).sum())))
-          .entrySet().stream()
-          .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-          .limit(5)
-          .map(e -> String.format("%s (spent %s)", e.getKey(), e.getValue()))
-          .collect(Collectors.joining(", "));
+      top5TagsBySpentAmount =
+          transactions.stream()
+              .flatMap(t -> t.getTags().stream())
+              .collect(
+                  Collectors.groupingBy(
+                      Tag::getName,
+                      Collectors.summingDouble(
+                          tag ->
+                              transactions.stream()
+                                  .filter(t -> t.getTags().contains(tag))
+                                  .mapToDouble(Transaction::getAmount)
+                                  .sum())))
+              .entrySet()
+              .stream()
+              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
+              .limit(5)
+              .map(e -> String.format("%s (spent %s)", e.getKey(), e.getValue()))
+              .collect(Collectors.joining(", "));
     }
     String top5TagsByFrequecy = "none";
     if (!transactions.isEmpty()) {
-      top5TagsByFrequecy = transactions.stream()
-          .flatMap(t -> t.getTags().stream())
-          .collect(Collectors.groupingBy(Tag::getName, Collectors.counting()))
-          .entrySet().stream()
-          .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-          .limit(5)
-          .map(e -> String.format("%s (%s times)", e.getKey(), e.getValue()))
-          .collect(Collectors.joining(", "));
+      top5TagsByFrequecy =
+          transactions.stream()
+              .flatMap(t -> t.getTags().stream())
+              .collect(Collectors.groupingBy(Tag::getName, Collectors.counting()))
+              .entrySet()
+              .stream()
+              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
+              .limit(5)
+              .map(e -> String.format("%s (%s times)", e.getKey(), e.getValue()))
+              .collect(Collectors.joining(", "));
     }
 
     Context ct = new Context();
@@ -125,10 +166,15 @@ public class ReportService {
     return outputStream;
   }
 
-  private record RecordTransaction(Long id, String name, String category, double amount, String tags, String date) {
+  private record RecordTransaction(
+      Long id, String name, String category, double amount, String tags, String date) {
 
     public RecordTransaction(Transaction transaction) {
-      this(transaction.getId(), transaction.getName(), transaction.getCategory().name(), transaction.getAmount(),
+      this(
+          transaction.getId(),
+          transaction.getName(),
+          transaction.getCategory().name(),
+          transaction.getAmount(),
           transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
           transaction.getDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
     }

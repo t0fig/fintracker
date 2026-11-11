@@ -10,18 +10,27 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 
-public record TransactionDTO(Long id, String name, String description,
-                             @JsonProperty("category") Integer categoryId, Double amount, List<String> tags,
-                             @JsonFormat(pattern = "dd.MM.yyyy") LocalDate date) {
+public record TransactionDTO(
+    Long id,
+    String name,
+    String description,
+    @JsonProperty("category") Integer categoryId,
+    Double amount,
+    List<String> tags,
+    @JsonFormat(pattern = "dd.MM.yyyy") LocalDate date) {
 
   public Transaction toTransaction() {
     if (name == null || name.isBlank()) {
       throw new IllegalArgumentException("Transaction name is not provided!");
     }
     if (amount == null || amount <= 0) {
-      throw new IllegalArgumentException("Transaction amount is not provided or is invalid (it should be greater than " + "0)!");
+      throw new IllegalArgumentException(
+          "Transaction amount is not provided or is invalid (it should be greater than " + "0)!");
     }
-    Category category = (categoryId == null || categoryId < 0 || categoryId > 1) ? Category.EXPENSE : Category.fromId(categoryId);
+    Category category =
+        (categoryId == null || categoryId < 0 || categoryId > 1)
+            ? Category.EXPENSE
+            : Category.fromId(categoryId);
     Set<Tag> tags = new HashSet<>();
     List<String> tagNames = this.tags();
     if (tagNames != null) {

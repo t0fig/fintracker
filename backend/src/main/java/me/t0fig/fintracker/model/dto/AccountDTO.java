@@ -1,5 +1,3 @@
 package me.t0fig.fintracker.model.dto;
 
-public record AccountDTO(Long id, String name) {
-
-}
+public record AccountDTO(Long id, String name) {}

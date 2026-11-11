@@ -51,7 +51,8 @@ public class Repetition {
   @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
   private Transaction transaction;
 
-  public Repetition(LocalDate startDate, RepetitionFrequency repetitionFrequency, RepetitionEnd repetitionEnd) {
+  public Repetition(
+      LocalDate startDate, RepetitionFrequency repetitionFrequency, RepetitionEnd repetitionEnd) {
     this.startDate = startDate;
     this.repetitionFrequency = repetitionFrequency;
     this.repetitionEnd = repetitionEnd;
@@ -91,16 +92,23 @@ public class Repetition {
 
       return lastDate.isBefore(date);
     }
-    throw new RuntimeException(String.format("Unexpected value for repetition end: %s !", repetitionEnd));
+    throw new RuntimeException(
+        String.format("Unexpected value for repetition end: %s !", repetitionEnd));
   }
 
   public RepetitionDTO toDTO() {
-    return new RepetitionDTO(id, startDate, repetitionFrequencyToDTO(repetitionFrequency),
-        repetitionEndToDTO(repetitionEnd), transaction.toDTO(), this.hasEndedBefore(LocalDate.now()));
+    return new RepetitionDTO(
+        id,
+        startDate,
+        repetitionFrequencyToDTO(repetitionFrequency),
+        repetitionEndToDTO(repetitionEnd),
+        transaction.toDTO(),
+        this.hasEndedBefore(LocalDate.now()));
   }
 
   private RepeatingModifierDTO repetitionFrequencyToDTO(RepetitionFrequency repetitionFrequency) {
-    return new RepeatingModifierDTO(repetitionFrequency.getFrequency(), repetitionFrequency.getValue());
+    return new RepeatingModifierDTO(
+        repetitionFrequency.getFrequency(), repetitionFrequency.getValue());
   }
 
   private RepeatingEndDTO repetitionEndToDTO(RepetitionEnd repetitionEnd) {
@@ -108,7 +116,9 @@ public class Repetition {
       case RepetitionEndNever ignored -> new RepeatingEndDTO("never", null, null);
       case RepetitionEndDate date -> new RepeatingEndDTO("date", date.getEndDate(), null);
       case RepetitionEndAfterXTimes count -> new RepeatingEndDTO("count", null, count.getTimes());
-      default -> throw new RuntimeException(String.format("Unexpected value for repetition end: %s !", repetitionEnd));
+      default ->
+          throw new RuntimeException(
+              String.format("Unexpected value for repetition end: %s !", repetitionEnd));
     };
   }
 

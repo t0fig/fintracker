@@ -55,16 +55,16 @@ public class CryptoUtilAesGcm {
 
       byte[] encryptedMessageByte = cipher.doFinal(plainMessage.getBytes(UTF_8));
 
-      byte[] cipherByte = ByteBuffer.allocate(iv.length + salt.length + encryptedMessageByte.length)
-          .put(iv)
-          .put(salt)
-          .put(encryptedMessageByte)
-          .array();
+      byte[] cipherByte =
+          ByteBuffer.allocate(iv.length + salt.length + encryptedMessageByte.length)
+              .put(iv)
+              .put(salt)
+              .put(encryptedMessageByte)
+              .array();
       return Base64.getEncoder().encodeToString(cipherByte);
     } catch (Exception e) {
       throw new WrongFilePasswordException("Wrong password provided for file encryption!");
     }
-
   }
 
   public static String decrypt(String password, String cipherMessage) {
@@ -89,14 +89,15 @@ public class CryptoUtilAesGcm {
     } catch (Exception e) {
       throw new WrongFilePasswordException("Wrong password provided for file decryption!");
     }
-
   }
 
   private static Cipher initCipher(int mode, SecretKey secretKey, byte[] iv)
-      throws InvalidKeyException, InvalidAlgorithmParameterException, NoSuchPaddingException, NoSuchAlgorithmException {
+      throws InvalidKeyException,
+          InvalidAlgorithmParameterException,
+          NoSuchPaddingException,
+          NoSuchAlgorithmException {
     Cipher cipher = Cipher.getInstance(ALGORITHM);
     cipher.init(mode, secretKey, new GCMParameterSpec(TAG_LENGTH_BIT, iv));
     return cipher;
   }
-
 }

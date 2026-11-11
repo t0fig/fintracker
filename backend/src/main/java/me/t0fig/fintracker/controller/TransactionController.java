@@ -33,7 +33,8 @@ public class TransactionController {
   }
 
   @GetMapping
-  ResponseEntity<List<TransactionDTO>> getAllFiltered(Authentication auth,
+  ResponseEntity<List<TransactionDTO>> getAllFiltered(
+      Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) Integer category,
@@ -41,64 +42,79 @@ public class TransactionController {
       @RequestParam(required = false) Double min,
       @RequestParam(required = false) Double max) {
     return ResponseEntity.ok(
-        transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(userService.getCurrentAccountOfUser(auth), start, end,
-                category, tags, min, max)
+        transactionService
+            .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+                userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max)
             .stream()
             .map(Transaction::toDTO)
-            .toList()
-    );
+            .toList());
   }
 
   @GetMapping("/{id}")
   ResponseEntity<TransactionDTO> get(Authentication authentication, @PathVariable Long id) {
-    Transaction transaction = transactionService.getByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication))
-        .orElseThrow(() -> new NotFoundException(String.format("Transaction with id %d not found!", id)));
+    Transaction transaction =
+        transactionService
+            .getByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication))
+            .orElseThrow(
+                () ->
+                    new NotFoundException(String.format("Transaction with id %d not found!", id)));
     return ResponseEntity.ok(transaction.toDTO());
   }
 
   @PostMapping
-  ResponseEntity<Long> add(Authentication authentication, @RequestBody TransactionDTO transactionDTO) {
-    return ResponseEntity.ok(transactionService.add(userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction()));
+  ResponseEntity<Long> add(
+      Authentication authentication, @RequestBody TransactionDTO transactionDTO) {
+    return ResponseEntity.ok(
+        transactionService.add(
+            userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction()));
   }
 
   @PutMapping("/{id}")
-  ResponseEntity<Void> update(Authentication authentication, @PathVariable long id, @RequestBody TransactionDTO transactionDTO) {
-    transactionService.updateByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
+  ResponseEntity<Void> update(
+      Authentication authentication,
+      @PathVariable long id,
+      @RequestBody TransactionDTO transactionDTO) {
+    transactionService.updateByIdAndAccount(
+        id, userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
     return ResponseEntity.ok().build();
   }
 
   @DeleteMapping("/{id}")
   ResponseEntity<Void> delete(Authentication authentication, @PathVariable long id) {
-    transactionService.deleteTransactionByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication));
+    transactionService.deleteTransactionByIdAndAccount(
+        id, userService.getCurrentAccountOfUser(authentication));
     return ResponseEntity.ok().build();
   }
 
   @GetMapping("/spending")
-  ResponseEntity<Double> getSpending(Authentication authentication,
+  ResponseEntity<Double> getSpending(
+      Authentication authentication,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) Double min,
       @RequestParam(required = false) Double max) {
     return ResponseEntity.ok(
-        transactionService.getSpendingByAccountDuringByTagsBetweenAmount(userService.getCurrentAccountOfUser(authentication), start, end, tags, min,
-            max));
+        transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
+            userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
   }
 
   @GetMapping("/income")
-  ResponseEntity<Double> getIncome(Authentication authentication,
+  ResponseEntity<Double> getIncome(
+      Authentication authentication,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) Double min,
       @RequestParam(required = false) Double max) {
     return ResponseEntity.ok(
-        transactionService.getIncomeByAccountDuringByTagsBetweenAmount(userService.getCurrentAccountOfUser(authentication), start, end, tags, min,
-            max));
+        transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
+            userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
   }
 
   @GetMapping("/balance")
   ResponseEntity<Double> getBalance(Authentication authentication) {
-    return ResponseEntity.ok(transactionService.getBalanceOf(userService.getCurrentAccountOfUser(authentication)));
+    return ResponseEntity.ok(
+        transactionService.getBalanceOf(userService.getCurrentAccountOfUser(authentication)));
   }
 }

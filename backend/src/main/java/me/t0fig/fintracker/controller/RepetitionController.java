@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.controller;
 
-
 import java.util.List;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
@@ -32,12 +31,16 @@ public class RepetitionController {
   @GetMapping
   public ResponseEntity<List<RepetitionDTO>> getAll(Authentication auth) {
     return ResponseEntity.ok(
-        repetitionService.getActiveRepetitions(userService.getCurrentAccountOfUser(auth)).stream().map(Repetition::toDTO).toList());
+        repetitionService.getActiveRepetitions(userService.getCurrentAccountOfUser(auth)).stream()
+            .map(Repetition::toDTO)
+            .toList());
   }
 
   @PostMapping
   public ResponseEntity<Long> add(Authentication auth, @RequestBody RepetitionDTO repetitionDTO) {
-    return ResponseEntity.ok(repetitionService.add(userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition()));
+    return ResponseEntity.ok(
+        repetitionService.add(
+            userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition()));
   }
 
   @PostMapping("/refresh")
@@ -47,8 +50,10 @@ public class RepetitionController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<Void> update(Authentication auth, @PathVariable Long id, @RequestBody RepetitionDTO repetitionDTO) {
-    repetitionService.updateByIdAndAccount(id, userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition());
+  public ResponseEntity<Void> update(
+      Authentication auth, @PathVariable Long id, @RequestBody RepetitionDTO repetitionDTO) {
+    repetitionService.updateByIdAndAccount(
+        id, userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition());
     return ResponseEntity.ok().build();
   }
 

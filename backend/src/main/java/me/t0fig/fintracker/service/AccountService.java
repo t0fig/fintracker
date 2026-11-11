@@ -28,7 +28,8 @@ public class AccountService {
 
   public Long add(String accountName, User user) {
     if (accountRepository.existsAccountByNameAndOwner(accountName, user)) {
-      throw new IllegalArgumentException(String.format("Account with name %s already exists!", accountName));
+      throw new IllegalArgumentException(
+          String.format("Account with name %s already exists!", accountName));
     }
     Account account = accountRepository.save(new Account(accountName));
     user.addAccount(account);
@@ -37,18 +38,25 @@ public class AccountService {
   }
 
   public void renameByIdAndOwner(Long id, String newName, User user) {
-    accountRepository.findByIdAndOwner(id, user).ifPresentOrElse(account -> {
-      account.setName(newName);
-      accountRepository.save(account);
-    }, () -> {
-      throw new NotFoundException(String.format("Account with id %d not found!", id));
-    });
+    accountRepository
+        .findByIdAndOwner(id, user)
+        .ifPresentOrElse(
+            account -> {
+              account.setName(newName);
+              accountRepository.save(account);
+            },
+            () -> {
+              throw new NotFoundException(String.format("Account with id %d not found!", id));
+            });
   }
 
   public void deleteByIdAndOwner(Long id, User user) {
-    accountRepository.findByIdAndOwner(id, user).ifPresent(account -> {
-      user.removeAccount(account);
-      userRepository.save(user);
-    });
+    accountRepository
+        .findByIdAndOwner(id, user)
+        .ifPresent(
+            account -> {
+              user.removeAccount(account);
+              userRepository.save(user);
+            });
   }
 }

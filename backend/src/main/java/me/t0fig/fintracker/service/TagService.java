@@ -22,7 +22,10 @@ public class TagService {
   private final AccountRepository accountRepository;
 
   @Autowired
-  public TagService(TagRepository tagRepository, TransactionRepository transactionRepository, AccountRepository accountRepository) {
+  public TagService(
+      TagRepository tagRepository,
+      TransactionRepository transactionRepository,
+      AccountRepository accountRepository) {
     this.tagRepository = tagRepository;
     this.transactionRepository = transactionRepository;
     this.accountRepository = accountRepository;
@@ -44,14 +47,17 @@ public class TagService {
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    tagRepository.findByIdAndAccount(id, account).ifPresent(tag -> {
-      List<Transaction> transactions = List.copyOf(tag.getTransactions());
-      for (Transaction transaction : transactions) {
-        transaction.removeTag(tag);
-        transactionRepository.save(transaction);
-      }
-      account.removeTag(tag);
-      accountRepository.save(account);
-    });
+    tagRepository
+        .findByIdAndAccount(id, account)
+        .ifPresent(
+            tag -> {
+              List<Transaction> transactions = List.copyOf(tag.getTransactions());
+              for (Transaction transaction : transactions) {
+                transaction.removeTag(tag);
+                transactionRepository.save(transaction);
+              }
+              account.removeTag(tag);
+              accountRepository.save(account);
+            });
   }
 }

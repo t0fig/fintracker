@@ -25,14 +25,15 @@ public class CSVImportExportController {
   CSVImportExportService csvImportExportService;
   UserService userService;
 
-
-  public CSVImportExportController(CSVImportExportService csvImportExportService, UserService userService) {
+  public CSVImportExportController(
+      CSVImportExportService csvImportExportService, UserService userService) {
     this.csvImportExportService = csvImportExportService;
     this.userService = userService;
   }
 
   @GetMapping
-  public ResponseEntity<String> export(Authentication auth,
+  public ResponseEntity<String> export(
+      Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) Integer category,
@@ -43,22 +44,40 @@ public class CSVImportExportController {
       @RequestParam(required = false) @JsonProperty("include_header") Boolean includeHeader,
       @RequestParam(required = false) Boolean encrypted,
       @RequestParam(required = false) String password) {
-    String csv = csvImportExportService.export(userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max, fieldSeparator,
-        includeHeader, encrypted, password);
+    String csv =
+        csvImportExportService.export(
+            userService.getCurrentAccountOfUser(auth),
+            start,
+            end,
+            category,
+            tags,
+            min,
+            max,
+            fieldSeparator,
+            includeHeader,
+            encrypted,
+            password);
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_TYPE, "text/csv; charset=UTF-8")
-        .header(HttpHeaders.CONTENT_DISPOSITION,
-            String.format("attachment; filename=\"%s-csv-export.csv\"", LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            String.format(
+                "attachment; filename=\"%s-csv-export.csv\"",
+                LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
         .body(csv);
   }
 
   @PostMapping
-  public ResponseEntity<Void> importCSV(Authentication auth, @RequestBody MultipartFile file,
+  public ResponseEntity<Void> importCSV(
+      Authentication auth,
+      @RequestBody MultipartFile file,
       @RequestParam(required = false) @JsonProperty("field_separator") String fieldSeparator,
       @RequestParam(required = false) Boolean encrypted,
-      @RequestParam(required = false) String password) throws Exception {
+      @RequestParam(required = false) String password)
+      throws Exception {
 
-    csvImportExportService.importCSV(userService.getCurrentAccountOfUser(auth), file, fieldSeparator, encrypted, password);
+    csvImportExportService.importCSV(
+        userService.getCurrentAccountOfUser(auth), file, fieldSeparator, encrypted, password);
     return ResponseEntity.ok().build();
   }
 }

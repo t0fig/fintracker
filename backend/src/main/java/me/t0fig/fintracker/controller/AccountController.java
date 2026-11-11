@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.controller;
 
-
 import java.util.List;
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.service.AccountService;
@@ -31,7 +30,9 @@ public class AccountController {
   @GetMapping
   public ResponseEntity<List<AccountDTO>> getAll(Authentication auth) {
     return ResponseEntity.ok(
-        accountService.getAllByOwner(userService.getUser(auth)).stream().map(a -> new AccountDTO(a.getId(), a.getName())).toList());
+        accountService.getAllByOwner(userService.getUser(auth)).stream()
+            .map(a -> new AccountDTO(a.getId(), a.getName()))
+            .toList());
   }
 
   @PostMapping
@@ -40,7 +41,8 @@ public class AccountController {
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<Void> rename(Authentication auth, @PathVariable Long id, @RequestBody AccountDTO accountDTO) {
+  public ResponseEntity<Void> rename(
+      Authentication auth, @PathVariable Long id, @RequestBody AccountDTO accountDTO) {
     accountService.renameByIdAndOwner(id, accountDTO.name(), userService.getUser(auth));
     return ResponseEntity.ok().build();
   }

@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-
 @RestController
 @RequestMapping("/api/v1/tags")
 public class TagController {
@@ -31,12 +30,16 @@ public class TagController {
 
   @GetMapping
   public ResponseEntity<List<TagDTO>> getAll(Authentication auth) {
-    return ResponseEntity.ok(tagService.getAllByAccount(userService.getCurrentAccountOfUser(auth)).stream().map(Tag::toDTO).toList());
+    return ResponseEntity.ok(
+        tagService.getAllByAccount(userService.getCurrentAccountOfUser(auth)).stream()
+            .map(Tag::toDTO)
+            .toList());
   }
 
   @PostMapping
   public ResponseEntity<Long> add(Authentication auth, @RequestBody TagDTO tagDTO) {
-    return ResponseEntity.ok(tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth)));
+    return ResponseEntity.ok(
+        tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth)));
   }
 
   @DeleteMapping("/{id}")

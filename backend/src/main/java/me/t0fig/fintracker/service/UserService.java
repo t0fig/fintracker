@@ -27,13 +27,20 @@ public class UserService {
   public User getUser(Authentication auth) {
     if (auth instanceof JwtAuthenticationToken jwt) {
       final String keycloakId = jwt.getToken().getClaimAsString("sub");
-      userRepository.findByKeycloakId(keycloakId).ifPresentOrElse(u -> {
-        if (!u.getUsername().equals(jwt.getName())) {
-          u.setUsername(jwt.getName());
-          userRepository.save(u);
-        }
-      }, () -> userRepository.save(new User(jwt.getName(), keycloakId)));
-      User user = userRepository.findByKeycloakId(keycloakId).orElseThrow(() -> new NotFoundException("User not found!"));
+      userRepository
+          .findByKeycloakId(keycloakId)
+          .ifPresentOrElse(
+              u -> {
+                if (!u.getUsername().equals(jwt.getName())) {
+                  u.setUsername(jwt.getName());
+                  userRepository.save(u);
+                }
+              },
+              () -> userRepository.save(new User(jwt.getName(), keycloakId)));
+      User user =
+          userRepository
+              .findByKeycloakId(keycloakId)
+              .orElseThrow(() -> new NotFoundException("User not found!"));
       user.setSessionExpiryTime(jwt.getToken().getExpiresAt());
       return user;
     } else {
@@ -46,12 +53,18 @@ public class UserService {
   }
 
   public void setCurrentAccountOfUser(Long accountId, User user) {
-    accountRepository.findByIdAndOwner(accountId, user).ifPresentOrElse(a -> {
-      user.setCurrentAccount(a);
-      userRepository.save(user);
-    }, () -> {
-      throw new IllegalArgumentException(String.format("Account you want to switch to with id %d does not exist!", accountId));
-    });
+    accountRepository
+        .findByIdAndOwner(accountId, user)
+        .ifPresentOrElse(
+            a -> {
+              user.setCurrentAccount(a);
+              userRepository.save(user);
+            },
+            () -> {
+              throw new IllegalArgumentException(
+                  String.format(
+                      "Account you want to switch to with id %d does not exist!", accountId));
+            });
   }
 
   public void deleteUserData(String username) {

@@ -29,19 +29,25 @@ public class ReportController {
   }
 
   @GetMapping
-  public ResponseEntity<byte[]> getReport(Authentication auth,
+  public ResponseEntity<byte[]> getReport(
+      Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) Double min,
       @RequestParam(required = false) Double max) {
-    ByteArrayOutputStream pdfStream = reportService.generateReport(userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max);
+    ByteArrayOutputStream pdfStream =
+        reportService.generateReport(
+            userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max);
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE)
         .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(pdfStream.size()))
-        .header(HttpHeaders.CONTENT_DISPOSITION,
-            String.format("attachment; filename=%s-report.pdf", LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
+        .header(
+            HttpHeaders.CONTENT_DISPOSITION,
+            String.format(
+                "attachment; filename=%s-report.pdf",
+                LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
         .body(pdfStream.toByteArray());
   }
 }

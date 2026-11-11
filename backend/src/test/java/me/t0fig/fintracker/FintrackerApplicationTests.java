@@ -1,13 +1,13 @@
-//package me.t0fig.fintracker;
+// package me.t0fig.fintracker;
 //
-//import org.junit.jupiter.api.Test;
-//import org.springframework.boot.test.context.SpringBootTest;
+// import org.junit.jupiter.api.Test;
+// import org.springframework.boot.test.context.SpringBootTest;
 //
-//@SpringBootTest
-//class FintrackerApplicationTests {
+// @SpringBootTest
+// class FintrackerApplicationTests {
 //
 //    @Test
 //    void contextLoads() {
 //    }
 //
-//}
+// }
