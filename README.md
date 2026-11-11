@@ -114,7 +114,17 @@ The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`,
 `API`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` and
 `AUTH_SECRET`.
 
-Tool versions are pinned in `mise.toml`.
+Tool versions are pinned in `mise.toml`. Without a local JDK, Gradle build and
+format tasks can run in a container instead:
+
+```bash
+docker run --rm -v "$PWD/backend":/src -w /src eclipse-temurin:21-jdk-alpine \
+  ./gradlew --no-daemon spotlessApply
+```
+
+That covers `bootJar`, `spotlessCheck` and `wrapper`. Running `bootRun` this
+way needs the container on the compose network, so a local JDK is simpler for
+the app itself.
 
 ## Layout
 
