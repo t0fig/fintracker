@@ -12,9 +12,9 @@ import { getRepetitions, modifyRepetition } from "$lib/utils/repetitionRequests"
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  let access_token = getAccessToken(session);
-  let repetitions = await getRepetitions("", access_token);
-  let repetition = repetitions.filter((r) => r.id?.toString() === event.params.id)[0];
+  const access_token = getAccessToken(session);
+  const repetitions = await getRepetitions("", access_token);
+  const repetition = repetitions.filter((r) => r.id?.toString() === event.params.id)[0];
   try {
     return {
       repetition: repetition,
@@ -31,8 +31,8 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   modify: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
     const schema = zfd.formData({
       name: zfd.text(
         z
@@ -62,7 +62,7 @@ export const actions: Actions = {
       };
       return fail(400, data);
     }
-    let endingType = formData.get("endingType")?.toString();
+    const endingType = formData.get("endingType")?.toString();
     if (endingType === "count" && !result.data.endingCount) {
       return fail(400, {
         data: Object.fromEntries(formData),
@@ -70,7 +70,7 @@ export const actions: Actions = {
         errorFields: ["endingCount"]
       });
     }
-    let startingDate = formData.get("startDate")?.toString();
+    const startingDate = formData.get("startDate")?.toString();
     if (!startingDate) {
       return fail(400, {
         data: Object.fromEntries(formData),
@@ -78,14 +78,14 @@ export const actions: Actions = {
         errorFields: ["startDate"]
       });
     }
-    let transaction: Transaction = {
+    const transaction: Transaction = {
       name: result.data.name,
       amount: result.data.amount,
       category: parseFloat(formData.get("category")?.toString() || "1"),
       tags: formData.getAll("tags").map((t) => t.toString()),
       description: formData.get("description")?.toString()
     };
-    let repetition: Repetition = {
+    const repetition: Repetition = {
       start_date: startingDate.split("-").reverse().join("."),
       ending_condition: {
         ending_type: endingType,
@@ -99,9 +99,9 @@ export const actions: Actions = {
       }
     };
     try {
-      let res = await modifyRepetition(event.params.id, repetition, access_token);
+      const res = await modifyRepetition(event.params.id, repetition, access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -113,7 +113,7 @@ export const actions: Actions = {
     redirect(302, "/repetitions/");
   },
   go_back: async (event) => {
-    let session = await event.locals.auth();
+    const session = await event.locals.auth();
     if (!session) {
       redirect(302, "/");
     }

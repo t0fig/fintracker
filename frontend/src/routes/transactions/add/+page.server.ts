@@ -12,7 +12,7 @@ import { getTags } from "$lib/utils/tagRequests";
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  let access_token = getAccessToken(session);
+  const access_token = getAccessToken(session);
   try {
     return {
       tags: await getTags(access_token)
@@ -28,8 +28,8 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   add: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
     const schema = zfd.formData({
       name: zfd.text(
         z
@@ -51,7 +51,7 @@ export const actions: Actions = {
       };
       return fail(400, data);
     }
-    let transaction: Transaction = {
+    const transaction: Transaction = {
       name: result.data.name,
       amount: result.data.amount,
       date: formData.get("date")?.toString().split("-").reverse().join("."),
@@ -60,9 +60,9 @@ export const actions: Actions = {
       description: formData.get("description")?.toString()
     };
     try {
-      let res = await addTransaction(transaction, access_token);
+      const res = await addTransaction(transaction, access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -76,7 +76,7 @@ export const actions: Actions = {
     };
   },
   go_back: async (event) => {
-    let session = await event.locals.auth();
+    const session = await event.locals.auth();
     if (!session) {
       redirect(302, "/");
     }

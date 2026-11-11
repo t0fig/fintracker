@@ -17,7 +17,7 @@ import { getBalance, getIncome, getSpending } from "$lib/utils/transactionReques
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  let access_token = getAccessToken(session);
+  const access_token = getAccessToken(session);
   try {
     return {
       accounts: await getAccounts(access_token),
@@ -37,8 +37,8 @@ export const load: PageServerLoad = async (event) => {
 export const actions: Actions = {
   add: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
     const schema = zfd.formData({
       name: zfd.text(
         z
@@ -56,9 +56,9 @@ export const actions: Actions = {
       return fail(400, data);
     }
     try {
-      let res = await addAccount(result.data.name, access_token);
+      const res = await addAccount(result.data.name, access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -73,9 +73,9 @@ export const actions: Actions = {
   },
   switch: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
-    let id = formData.get("id");
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
+    const id = formData.get("id");
     if (!id) {
       return {
         errorMsg:
@@ -83,9 +83,9 @@ export const actions: Actions = {
       };
     }
     try {
-      let res = await switchAccount(id.toString(), access_token);
+      const res = await switchAccount(id.toString(), access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -100,8 +100,8 @@ export const actions: Actions = {
   },
   rename: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
     const schema = zfd.formData({
       id: zfd.numeric(
         z
@@ -124,9 +124,9 @@ export const actions: Actions = {
       return fail(400, data);
     }
     try {
-      let res = await renameAccount(result.data.id, result.data.name, access_token);
+      const res = await renameAccount(result.data.id, result.data.name, access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -141,9 +141,9 @@ export const actions: Actions = {
   },
   remove: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
-    let id = formData.get("id");
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
+    const id = formData.get("id");
     if (!id) {
       return {
         errorMsg:
@@ -151,9 +151,9 @@ export const actions: Actions = {
       };
     }
     try {
-      let res = await removeAccount(id.toString(), access_token);
+      const res = await removeAccount(id.toString(), access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {

@@ -6,7 +6,7 @@ import { redirect } from "@sveltejs/kit";
 
 export const load: PageServerLoad = async (event) => {
   const session = await event.locals.auth();
-  let access_token = getAccessToken(session);
+  const access_token = getAccessToken(session);
   try {
     return {
       transactions: await getTransactions("", access_token),
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   add: async (event) => {
-    let session = await event.locals.auth();
+    const session = await event.locals.auth();
     if (!session) {
       redirect(302, "/");
     }
@@ -30,8 +30,8 @@ export const actions: Actions = {
   },
   remove: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let id = (await event.request.formData()).get("id");
+    const access_token = getAccessToken(session);
+    const id = (await event.request.formData()).get("id");
     if (!id) {
       return {
         errorMsg:
@@ -39,9 +39,9 @@ export const actions: Actions = {
       };
     }
     try {
-      let res = await removeTransaction(id.toString(), access_token);
+      const res = await removeTransaction(id.toString(), access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {
@@ -56,8 +56,8 @@ export const actions: Actions = {
   },
   filter: async (event) => {
     const session = await event.locals.auth();
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
     formData.set("start", formData.get("start")?.toString().split("-").reverse().join(".") || "");
     formData.set("end", formData.get("end")?.toString().split("-").reverse().join(".") || "");
     if (formData.get("category") === "2") formData.set("category", "");
@@ -67,7 +67,7 @@ export const actions: Actions = {
         .map((e) => [e[0], e[1].toString()])
     ).toString();
     try {
-      let transactions = await getTransactions(query, access_token);
+      const transactions = await getTransactions(query, access_token);
       return {
         filteredTransactions: transactions,
         reset: true,
@@ -81,11 +81,11 @@ export const actions: Actions = {
     }
   },
   modify: async (event) => {
-    let session = await event.locals.auth();
+    const session = await event.locals.auth();
     if (!session) {
       redirect(302, "/");
     }
-    let id = (await event.request.formData()).get("id");
+    const id = (await event.request.formData()).get("id");
     if (!id) {
       return {
         errorMsg:
@@ -95,15 +95,15 @@ export const actions: Actions = {
     redirect(302, `/transactions/modify/${id}`);
   },
   csvImport: async (event) => {
-    let session = await event.locals.auth();
+    const session = await event.locals.auth();
     if (!session) {
       redirect(302, "/");
     }
-    let access_token = getAccessToken(session);
-    let formData = await event.request.formData();
-    let file = formData.get("file") as File;
-    let encrypted = formData.get("encrypted") === "true";
-    let password = formData.get("password");
+    const access_token = getAccessToken(session);
+    const formData = await event.request.formData();
+    const file = formData.get("file") as File;
+    const encrypted = formData.get("encrypted") === "true";
+    const password = formData.get("password");
     let query = "";
     if (!file.size && file.name === "") {
       return {
@@ -121,12 +121,12 @@ export const actions: Actions = {
         ["password", password.toString()]
       ]).toString();
     }
-    let body = new FormData();
+    const body = new FormData();
     body.append("file", file);
     try {
-      let res = await importCsv(query, body, access_token);
+      const res = await importCsv(query, body, access_token);
       if (res.status !== 200) {
-        let text = await res.text();
+        const text = await res.text();
         return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
       }
     } catch (e) {

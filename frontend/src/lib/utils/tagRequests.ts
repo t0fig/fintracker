@@ -1,12 +1,12 @@
 import { get, post, remove } from "$lib/utils/requestHelpers";
 import type { Tag } from "$lib/api";
 
-export let getTags = async (access_token: String): Promise<Tag[]> => {
+export const getTags = async (access_token: string): Promise<Tag[]> => {
   return await get("/tags", access_token).then((res) => res.json());
 };
-export let addTag = async (name: String, access_token: String) => {
+export const addTag = async (name: string, access_token: string) => {
   return await post("/tags", { name: name.toLowerCase() }, access_token);
 };
-export let removeTag = async (id: String, access_token: String) => {
+export const removeTag = async (id: string, access_token: string) => {
   return await remove(`/tags/${id}`, access_token);
 };
