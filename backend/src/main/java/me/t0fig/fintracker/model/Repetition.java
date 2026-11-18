@@ -58,7 +58,7 @@ public class Repetition {
     this.repetitionEnd = repetitionEnd;
   }
 
-  private List<LocalDate> getRepeatingDates(LocalDate dateFetchLimit) {
+  List<LocalDate> getRepeatingDates(LocalDate dateFetchLimit) {
     List<LocalDate> dates = new ArrayList<>();
     dates.add(startDate);
     while (!repetitionEnd.isEndReached(dates)) {
