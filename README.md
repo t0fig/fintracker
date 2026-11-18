@@ -46,10 +46,10 @@ to the frontend.
 
 | Layer | Choice |
 |---|---|
-| API | Java 21, Spring Boot 3.2, Spring Data JPA, OAuth2 resource server |
+| API | Java 21, Spring Boot 3.5, Spring Data JPA, OAuth2 resource server |
 | Frontend | SvelteKit 2, Svelte 4, TypeScript, Tailwind, Skeleton |
 | Auth | Keycloak 23, Auth.js |
-| Data | PostgreSQL 16 |
+| Data | PostgreSQL 18 |
 | Reports | Thymeleaf rendered to PDF with iText |
 | Runtime | Docker Compose behind nginx |
 
