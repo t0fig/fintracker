@@ -1,0 +1,203 @@
+package me.t0fig.fintracker.controller;
+
+import static me.t0fig.fintracker.controller.JwtFixture.bearer;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
+import java.time.LocalDate;
+import java.util.List;
+import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.Repetition;
+import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
+import me.t0fig.fintracker.service.RepetitionService;
+import me.t0fig.fintracker.service.UserService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(RepetitionController.class)
+@AutoConfigureAddonsWebmvcResourceServerSecurity
+class RepetitionControllerTest {
+
+  private static final String BODY =
+      """
+      {
+        "start_date": "01.03.2026",
+        "frequency": { "type": "monthly", "value": 1 },
+        "ending_condition": { "ending_type": "count", "count": 3 },
+        "transaction": { "name": "rent", "amount": 800.0, "category": 1 }
+      }
+      """;
+
+  @Autowired private MockMvc mockMvc;
+
+  @MockitoBean private RepetitionService repetitionService;
+  @MockitoBean private UserService userService;
+
+  private Account account;
+
+  @BeforeEach
+  void setUp() {
+    account = new Account("main");
+    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+  }
+
+  private static Repetition stored() {
+    Repetition repetition =
+        new Repetition(
+            LocalDate.of(2026, 3, 1),
+            new RepetitionFrequencyMonths(1),
+            new RepetitionEndAfterXTimes(3));
+    repetition.setId(5L);
+    repetition.setTransaction(
+        Transaction.builder()
+            .name("rent")
+            .category(Category.EXPENSE)
+            .amount(800.0)
+            .date(LocalDate.of(2026, 3, 1))
+            .description("")
+            .build());
+    return repetition;
+  }
+
+  @Test
+  void listingRequiresAuthentication() throws Exception {
+    mockMvc.perform(get("/api/v1/repetitions")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void refreshRequiresAuthentication() throws Exception {
+    mockMvc.perform(post("/api/v1/repetitions/refresh")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void listingReturnsTheNestedWireShape() throws Exception {
+    when(repetitionService.getActiveRepetitions(account)).thenReturn(List.of(stored()));
+
+    mockMvc
+        .perform(get("/api/v1/repetitions").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(5))
+        .andExpect(jsonPath("$[0].start_date").value("01.03.2026"))
+        .andExpect(jsonPath("$[0].frequency.type").value("monthly"))
+        .andExpect(jsonPath("$[0].frequency.value").value(1))
+        .andExpect(jsonPath("$[0].ending_condition.ending_type").value("count"))
+        .andExpect(jsonPath("$[0].ending_condition.count").value(3))
+        .andExpect(jsonPath("$[0].transaction.name").value("rent"))
+        .andExpect(jsonPath("$[0].ended").exists());
+  }
+
+  @Test
+  void theWireNamesAreSnakeCaseNotTheJavaFieldNames() throws Exception {
+    when(repetitionService.getActiveRepetitions(account)).thenReturn(List.of(stored()));
+
+    mockMvc
+        .perform(get("/api/v1/repetitions").with(bearer()))
+        .andExpect(jsonPath("$[0].startDate").doesNotExist())
+        .andExpect(jsonPath("$[0].endingCondition").doesNotExist())
+        .andExpect(jsonPath("$[0].transactionDTO").doesNotExist());
+  }
+
+  @Test
+  void creatingReturnsTheNewId() throws Exception {
+    when(repetitionService.add(eq(account), any(Repetition.class))).thenReturn(11L);
+
+    mockMvc
+        .perform(
+            post("/api/v1/repetitions")
+                .contentType("application/json")
+                .content(BODY)
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(content().string("11"));
+  }
+
+  @Test
+  void creatingParsesTheNestedBody() throws Exception {
+    when(repetitionService.add(eq(account), any(Repetition.class))).thenReturn(11L);
+
+    mockMvc
+        .perform(
+            post("/api/v1/repetitions")
+                .contentType("application/json")
+                .content(BODY)
+                .with(bearer()))
+        .andExpect(status().isOk());
+
+    org.mockito.ArgumentCaptor<Repetition> captor =
+        org.mockito.ArgumentCaptor.forClass(Repetition.class);
+    verify(repetitionService).add(eq(account), captor.capture());
+    org.assertj.core.api.Assertions.assertThat(captor.getValue().getStartDate())
+        .isEqualTo(LocalDate.of(2026, 3, 1));
+    org.assertj.core.api.Assertions.assertThat(captor.getValue().getRepetitionEnd())
+        .isInstanceOf(RepetitionEndAfterXTimes.class);
+  }
+
+  @Test
+  void aMissingEndingTypeIsRejected() throws Exception {
+    String body =
+        """
+        {
+          "start_date": "01.03.2026",
+          "frequency": { "type": "monthly", "value": 1 },
+          "ending_condition": { "count": 3 },
+          "transaction": { "name": "rent", "amount": 800.0, "category": 1 }
+        }
+        """;
+
+    mockMvc
+        .perform(
+            post("/api/v1/repetitions")
+                .contentType("application/json")
+                .content(body)
+                .with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("end type")));
+  }
+
+  @Test
+  void updatingReturnsAnEmptyOk() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/v1/repetitions/5")
+                .contentType("application/json")
+                .content(BODY)
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(""));
+  }
+
+  @Test
+  void deletingReturnsAnEmptyOk() throws Exception {
+    mockMvc
+        .perform(delete("/api/v1/repetitions/5").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(""));
+
+    verify(repetitionService).deleteByIdAndAccount(5L, account);
+  }
+
+  @Test
+  void refreshIsNotScopedToTheCallersAccount() throws Exception {
+    mockMvc.perform(post("/api/v1/repetitions/refresh").with(bearer())).andExpect(status().isOk());
+
+    verify(repetitionService).repeatTransactions();
+    verify(userService, org.mockito.Mockito.never()).getCurrentAccountOfUser(any());
+  }
+}
