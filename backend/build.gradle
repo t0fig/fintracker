@@ -66,6 +66,11 @@ tasks.register('integrationTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     testClassesDirs = sourceSets.test.output.classesDirs
     shouldRunAfter tasks.named('test')
+
+    // Docker 29 refuses API versions below 1.41; the bundled docker-java
+    // defaults to 1.32 and does not negotiate. Only the 'api.version'
+    // property is read, never a DOCKER_API_VERSION environment variable.
+    systemProperty 'api.version', '1.44'
 }
 
 tasks.named('check') {

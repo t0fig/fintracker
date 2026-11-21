@@ -1,0 +1,195 @@
+package me.t0fig.fintracker.tenancy;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.LocalDate;
+import java.util.concurrent.atomic.AtomicInteger;
+import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.exception.NotFoundException;
+import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.Repetition;
+import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.User;
+import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
+import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.RepetitionRepository;
+import me.t0fig.fintracker.repository.TagRepository;
+import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.UserRepository;
+import me.t0fig.fintracker.service.AccountService;
+import me.t0fig.fintracker.service.RepetitionService;
+import me.t0fig.fintracker.service.TagService;
+import me.t0fig.fintracker.service.TransactionService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+class CrossAccountIsolationIT extends AbstractPostgresIT {
+
+  private static final AtomicInteger SEQ = new AtomicInteger();
+
+  @Autowired private UserRepository userRepository;
+  @Autowired private AccountRepository accountRepository;
+  @Autowired private TransactionRepository transactionRepository;
+  @Autowired private TagRepository tagRepository;
+  @Autowired private RepetitionRepository repetitionRepository;
+  @Autowired private AccountService accountService;
+  @Autowired private TransactionService transactionService;
+  @Autowired private TagService tagService;
+  @Autowired private RepetitionService repetitionService;
+
+  private Tenant alice;
+  private Tenant bob;
+
+  private record Tenant(
+      User user, Account account, Long transactionId, Long tagId, Long repetitionId) {}
+
+  @BeforeEach
+  void seedTwoTenants() {
+    alice = seed("alice");
+    bob = seed("bob");
+  }
+
+  private Transaction transaction(String name) {
+    return Transaction.builder()
+        .name(name)
+        .category(Category.EXPENSE)
+        .amount(10.0)
+        .date(LocalDate.of(2026, 1, 1))
+        .description("")
+        .build();
+  }
+
+  private Tenant seed(String who) {
+    String suffix = who + "-" + SEQ.incrementAndGet();
+    User user = userRepository.save(new User("user-" + suffix, "kc-" + suffix));
+    Account account = user.getAccounts().getFirst();
+
+    Long transactionId = transactionService.add(account, transaction("tx-" + suffix));
+    Long tagId = tagService.add("tag-" + suffix, account);
+
+    Repetition repetition =
+        new Repetition(
+            LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
+    repetition.setTransaction(transaction("rep-" + suffix));
+    repetition.setAccount(account);
+    Long repetitionId = repetitionRepository.save(repetition).getId();
+
+    return new Tenant(user, account, transactionId, tagId, repetitionId);
+  }
+
+  @Test
+  void aTransactionIsUnreachableFromAnotherAccount() {
+    assertThat(transactionService.getByIdAndAccount(bob.transactionId(), alice.account()))
+        .isEmpty();
+    assertThat(transactionService.getByIdAndAccount(bob.transactionId(), bob.account()))
+        .isPresent();
+  }
+
+  @Test
+  void listingReturnsOnlyTheOwnAccountsTransactions() {
+    assertThat(
+            transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+                alice.account(), null, null, null, null, null, null))
+        .extracting(Transaction::getId)
+        .containsExactly(alice.transactionId())
+        .doesNotContain(bob.transactionId());
+  }
+
+  @Test
+  void updatingAnotherAccountsTransactionIsNotFoundAndChangesNothing() {
+    assertThatThrownBy(
+            () ->
+                transactionService.updateByIdAndAccount(
+                    bob.transactionId(), alice.account(), transaction("hijacked")))
+        .isInstanceOf(NotFoundException.class);
+
+    assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
+        .get()
+        .extracting(Transaction::getName)
+        .asString()
+        .startsWith("tx-bob");
+  }
+
+  @Test
+  void deletingAnotherAccountsTransactionIsNotFoundAndLeavesItInPlace() {
+    assertThatThrownBy(
+            () ->
+                transactionService.deleteTransactionByIdAndAccount(
+                    bob.transactionId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
+
+    assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
+        .isPresent();
+  }
+
+  @Test
+  void tagListingIsScopedToTheAccount() {
+    assertThat(tagService.getAllByAccount(alice.account()))
+        .extracting(Tag::getId)
+        .containsExactly(alice.tagId())
+        .doesNotContain(bob.tagId());
+  }
+
+  @Test
+  void deletingAnotherAccountsTagIsASilentNoOp() {
+    tagService.deleteByIdAndAccount(bob.tagId(), alice.account());
+
+    assertThat(tagRepository.findByIdAndAccount(bob.tagId(), bob.account())).isPresent();
+  }
+
+  @Test
+  void accountListingIsScopedToTheOwner() {
+    assertThat(accountService.getAllByOwner(alice.user()))
+        .extracting(Account::getId)
+        .containsExactly(alice.account().getId())
+        .doesNotContain(bob.account().getId());
+  }
+
+  @Test
+  void renamingAnotherOwnersAccountIsNotFoundAndChangesNothing() {
+    assertThatThrownBy(
+            () ->
+                accountService.renameByIdAndOwner(bob.account().getId(), "HIJACKED", alice.user()))
+        .isInstanceOf(NotFoundException.class);
+
+    assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user()))
+        .get()
+        .extracting(Account::getName)
+        .isEqualTo("DEFAULT");
+  }
+
+  @Test
+  void deletingAnotherOwnersAccountIsASilentNoOp() {
+    accountService.deleteByIdAndOwner(bob.account().getId(), alice.user());
+
+    assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user())).isPresent();
+  }
+
+  @Test
+  void repetitionListingIsScopedToTheAccount() {
+    assertThat(repetitionService.getActiveRepetitions(alice.account()))
+        .extracting(Repetition::getId)
+        .containsExactly(alice.repetitionId())
+        .doesNotContain(bob.repetitionId());
+  }
+
+  @Test
+  void deletingAnotherAccountsRepetitionIsNotFound() {
+    assertThatThrownBy(
+            () -> repetitionService.deleteByIdAndAccount(bob.repetitionId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
+
+    assertThat(repetitionRepository.findByIdAndAccount(bob.repetitionId(), bob.account()))
+        .isPresent();
+  }
+
+  @Test
+  void theMistypedTagRepositoryStillResolvesSmallIds() {
+    assertThat(tagRepository.findById(alice.tagId().intValue())).isPresent();
+  }
+}
