@@ -126,6 +126,36 @@ That covers `bootJar`, `spotlessCheck` and `wrapper`. Running `bootRun` this
 way needs the container on the compose network, so a local JDK is simpler for
 the app itself.
 
+## Testing
+
+```bash
+cd backend && ./gradlew test              # unit, no Docker needed
+cd backend && ./gradlew integrationTest   # Testcontainers, needs Docker
+cd backend && ./gradlew check             # both, plus spotlessCheck
+```
+
+Integration tests start their own PostgreSQL container, so running them from
+inside the Gradle container needs the daemon socket passed through:
+
+```bash
+docker run --rm -v "$PWD/backend":/src \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -e DOCKER_HOST=unix:///var/run/docker.sock \
+  -e TESTCONTAINERS_RYUK_DISABLED=true \
+  -w /src eclipse-temurin:21-jdk ./gradlew --no-daemon integrationTest
+```
+
+Three things in that command are load-bearing. The socket source is
+`/var/run/docker.sock`, the path inside the VM, because Rancher Desktop cannot
+bind-mount the host-side `~/.rd/docker.sock`. The image is `21-jdk` rather
+than `21-jdk-alpine`, since Ryuk is disabled and the reaper would otherwise
+need its own connect-back. And `api.version` is pinned in `build.gradle`,
+because Docker 29 rejects API versions below 1.41 while the bundled
+docker-java asks for 1.32 and does not negotiate.
+
+Tests marked `@Disabled` are not broken. Each one encodes correct behaviour
+against a defect that still exists, and names the defect in its reason.
+
 ## Layout
 
 ```
