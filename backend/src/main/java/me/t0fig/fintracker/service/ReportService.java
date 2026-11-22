@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
@@ -79,10 +80,12 @@ public class ReportService {
       amount = "<= " + maxAmount;
     }
 
+    List<Transaction> expenses =
+        transactions.stream().filter(t -> t.getCategory() == Category.EXPENSE).toList();
     String biggestSpending = "none";
-    if (!transactions.isEmpty()) {
+    if (!expenses.isEmpty()) {
       Transaction biggestSpendingTransaction =
-          transactions.stream().max(Comparator.comparing(Transaction::getAmount)).get();
+          expenses.stream().max(Comparator.comparing(Transaction::getAmount)).get();
       biggestSpending =
           biggestSpendingTransaction.getName()
               + ", "
@@ -93,9 +96,9 @@ public class ReportService {
               + biggestSpendingTransaction.getAmount();
     }
     String top5DaysBySpentAmount = "none";
-    if (!transactions.isEmpty()) {
+    if (!expenses.isEmpty()) {
       top5DaysBySpentAmount =
-          transactions.stream()
+          expenses.stream()
               .collect(
                   Collectors.groupingBy(
                       Transaction::getDate,
@@ -114,21 +117,15 @@ public class ReportService {
               .collect(Collectors.joining(", "));
     }
     String top5TagsBySpentAmount = "none";
-    if (!transactions.isEmpty()) {
+    if (!expenses.isEmpty()) {
       top5TagsBySpentAmount =
-          transactions.stream()
-              .flatMap(t -> t.getTags().stream())
+          expenses.stream()
+              .flatMap(
+                  t -> t.getTags().stream().map(tag -> Map.entry(tag.getName(), t.getAmount())))
               .collect(
                   Collectors.groupingBy(
-                      Tag::getName,
-                      Collectors.reducing(
-                          BigDecimal.ZERO,
-                          tag ->
-                              transactions.stream()
-                                  .filter(t -> t.getTags().contains(tag))
-                                  .map(Transaction::getAmount)
-                                  .reduce(BigDecimal.ZERO, BigDecimal::add),
-                          BigDecimal::add)))
+                      Entry::getKey,
+                      Collectors.reducing(BigDecimal.ZERO, Entry::getValue, BigDecimal::add)))
               .entrySet()
               .stream()
               .sorted(Entry.comparingByValue(Comparator.reverseOrder()))

@@ -14,7 +14,6 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -211,6 +210,19 @@ class ReportServiceTest {
   }
 
   @Test
+  void incomeDoesNotCountAsSpendingOnADay() {
+    Context context =
+        generate(
+            List.of(
+                transaction("salary", Category.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
+                transaction("coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))),
+            2000.0,
+            4.5);
+
+    assertThat(context.getVariable("days_by_amount")).isEqualTo("01.01.2026 (spent 4.50)");
+  }
+
+  @Test
   void tagsAreRankedByOccurrenceCount() {
     Context context =
         generate(
@@ -242,9 +254,6 @@ class ReportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: biggest_spending takes the maximum over every transaction, so an income"
-          + " row can be reported as the biggest spending")
   void theBiggestSpendingIgnoresIncome() {
     Context context =
         generate(
@@ -258,9 +267,6 @@ class ReportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: tags_by_amount re-sums the whole tag total once per occurrence of the"
-          + " tag, so a tag used twice reports double its real total")
   void tagTotalsAreNotInflatedByRepeatedUse() {
     Context context =
         generate(
