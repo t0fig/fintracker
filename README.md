@@ -134,8 +134,9 @@ cd backend && ./gradlew integrationTest   # Testcontainers, needs Docker
 cd backend && ./gradlew check             # both, plus spotlessCheck
 ```
 
-Integration tests start their own PostgreSQL container, so running them from
-inside the Gradle container needs the daemon socket passed through:
+Integration tests start their own PostgreSQL container, so `check` and
+`build` both need a running Docker daemon; `test` alone does not. From inside
+the Gradle container that means passing the daemon socket through:
 
 ```bash
 docker run --rm -v "$PWD/backend":/src \
@@ -145,13 +146,12 @@ docker run --rm -v "$PWD/backend":/src \
   -w /src eclipse-temurin:21-jdk ./gradlew --no-daemon integrationTest
 ```
 
-Three things in that command are load-bearing. The socket source is
-`/var/run/docker.sock`, the path inside the VM, because Rancher Desktop cannot
-bind-mount the host-side `~/.rd/docker.sock`. The image is `21-jdk` rather
-than `21-jdk-alpine`, since Ryuk is disabled and the reaper would otherwise
-need its own connect-back. And `api.version` is pinned in `build.gradle`,
-because Docker 29 rejects API versions below 1.41 while the bundled
-docker-java asks for 1.32 and does not negotiate.
+The socket source is `/var/run/docker.sock`, the path inside the VM, because
+Rancher Desktop cannot bind-mount the host-side `~/.rd/docker.sock`. Ryuk,
+the Testcontainers reaper, is disabled because it would need its own
+connection back from a sibling container; the JVM shutdown hook removes the
+database container instead, so a killed run can leave it behind. Testcontainers is pinned to 1.21.4 in `build.gradle`, because the version Spring
+Boot manages asks for a Docker API that Docker 29 rejects.
 
 Tests marked `@Disabled` are not broken. Each one encodes correct behaviour
 against a defect that still exists, and names the defect in its reason.
