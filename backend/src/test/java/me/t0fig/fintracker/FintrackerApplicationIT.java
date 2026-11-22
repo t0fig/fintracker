@@ -36,4 +36,14 @@ class FintrackerApplicationIT extends AbstractPostgresIT {
       assertThat(connection.getMetaData().getURL()).isEqualTo(POSTGRES.getJdbcUrl());
     }
   }
+
+  @Test
+  void theSchemaComesFromFlywayNotHibernate() {
+    var jdbc = new org.springframework.jdbc.core.JdbcTemplate(context.getBean(DataSource.class));
+
+    assertThat(
+            jdbc.queryForList(
+                "select version from flyway_schema_history where success", String.class))
+        .contains("1");
+  }
 }
