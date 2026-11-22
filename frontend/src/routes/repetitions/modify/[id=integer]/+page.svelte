@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
+  import { fromWireDate } from "$lib/utils/dates";
   import {
     Autocomplete,
     type AutocompleteOption,
@@ -104,10 +105,7 @@
                   class="input w-52"
                   type="date"
                   name="endingDate"
-                  value={data?.repetition?.ending_condition?.ending_date
-                    ?.split(".")
-                    .reverse()
-                    .join("-") || ""}
+                  value={fromWireDate(data?.repetition?.ending_condition?.ending_date) || ""}
                 />
               </label>
             {/if}
@@ -124,7 +122,7 @@
                 class="input w-52 {form?.errorFields?.includes('startDate') ? 'input-error' : ''}"
                 name="startDate"
                 type="date"
-                value={data?.repetition?.start_date?.split(".").reverse().join("-") || ""}
+                value={fromWireDate(data?.repetition?.start_date) || ""}
               />
             </div>
           </div>

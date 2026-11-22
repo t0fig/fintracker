@@ -6,6 +6,7 @@ import { z } from "zod";
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
+import { toWireDate } from "$lib/utils/dates";
 
 import type { Repetition, Transaction } from "$lib/api";
 import { getTags } from "$lib/utils/tagRequests";
@@ -87,10 +88,10 @@ export const actions: Actions = {
       description: formData.get("description")?.toString()
     };
     const repetition: Repetition = {
-      start_date: startingDate.split("-").reverse().join("."),
+      start_date: toWireDate(startingDate),
       ending_condition: {
         ending_type: endingType,
-        ending_date: formData.get("endingDate")?.toString().split("-").reverse().join("."),
+        ending_date: toWireDate(formData.get("endingDate")?.toString()),
         count: result.data.endingCount
       },
       transaction: transaction,

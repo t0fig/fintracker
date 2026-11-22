@@ -1,6 +1,7 @@
 import { getTransactions, importCsv, removeTransaction } from "$lib/utils/transactionRequests";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
+import { toWireDate } from "$lib/utils/dates";
 import { getTags } from "$lib/utils/tagRequests";
 import type { Actions, PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
@@ -59,8 +60,8 @@ export const actions: Actions = {
     const session = await event.locals.auth();
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    formData.set("start", formData.get("start")?.toString().split("-").reverse().join(".") || "");
-    formData.set("end", formData.get("end")?.toString().split("-").reverse().join(".") || "");
+    formData.set("start", toWireDate(formData.get("start")?.toString()) || "");
+    formData.set("end", toWireDate(formData.get("end")?.toString()) || "");
     if (formData.get("category") === "2") formData.set("category", "");
     const query = new URLSearchParams(
       [...formData]

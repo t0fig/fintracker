@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
+  import { fromWireDate } from "$lib/utils/dates";
   import {
     Autocomplete,
     type AutocompleteOption,
@@ -65,7 +66,7 @@
             class="input w-52"
             name="date"
             type="date"
-            value={transaction.date?.split(".").reverse().join("-")}
+            value={fromWireDate(transaction.date)}
           />
         </label>
       </div>

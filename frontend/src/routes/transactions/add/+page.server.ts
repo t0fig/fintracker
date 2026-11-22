@@ -6,6 +6,7 @@ import { z } from "zod";
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
+import { toWireDate } from "$lib/utils/dates";
 
 import type { Transaction } from "$lib/api";
 import { addTransaction } from "$lib/utils/transactionRequests";
@@ -55,7 +56,7 @@ export const actions: Actions = {
     const transaction: Transaction = {
       name: result.data.name,
       amount: result.data.amount,
-      date: formData.get("date")?.toString().split("-").reverse().join("."),
+      date: toWireDate(formData.get("date")?.toString()),
       category: parseFloat(formData.get("category")?.toString() || "1"),
       tags: formData.getAll("tags").map((t) => t.toString()),
       description: formData.get("description")?.toString()
