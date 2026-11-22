@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.controller;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -13,7 +12,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -41,8 +39,8 @@ public class CSVImportExportController {
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
-      @RequestParam(required = false) @JsonProperty("field_separator") String fieldSeparator,
-      @RequestParam(required = false) @JsonProperty("include_header") Boolean includeHeader,
+      @RequestParam(required = false) String fieldSeparator,
+      @RequestParam(required = false) Boolean includeHeader,
       @RequestParam(required = false) Boolean encrypted,
       @RequestParam(required = false) String password) {
     String csv =
@@ -71,12 +69,10 @@ public class CSVImportExportController {
   @PostMapping
   public ResponseEntity<Void> importCSV(
       Authentication auth,
-      @RequestBody MultipartFile file,
-      @RequestParam(required = false) @JsonProperty("field_separator") String fieldSeparator,
+      @RequestParam("file") MultipartFile file,
+      @RequestParam(required = false) String fieldSeparator,
       @RequestParam(required = false) Boolean encrypted,
-      @RequestParam(required = false) String password)
-      throws Exception {
-
+      @RequestParam(required = false) String password) {
     csvImportExportService.importCSV(
         userService.getCurrentAccountOfUser(auth), file, fieldSeparator, encrypted, password);
     return ResponseEntity.ok().build();

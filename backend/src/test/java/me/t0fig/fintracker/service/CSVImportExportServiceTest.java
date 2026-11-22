@@ -17,7 +17,6 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.utility.CryptoUtilAesGcm;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -199,9 +198,6 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: the first data row of a headerless file is consumed as the header, so"
-          + " the import succeeds with zero rows instead of reporting missing headers")
   void aHeaderlessFileIsRejected() {
     String csv = "coffee,EXPENSE,4.50,food,morning,09.03.2026\n";
 
@@ -221,6 +217,64 @@ class CSVImportExportServiceTest {
     assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("invalid data");
+  }
+
+  @Test
+  void aBadRowNamesItsLineAndImportsNothing() {
+    String csv =
+        """
+        Name,Category,Amount,Tags,Description,Date
+        coffee,EXPENSE,4.50,food,morning,09.03.2026
+        tea,EXPENSE,3.00,food,afternoon,31.02.2026
+        """;
+
+    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("line 3");
+    verify(transactionService, org.mockito.Mockito.never()).add(any(), any());
+  }
+
+  @Test
+  void columnsMayComeInAnyOrderAndAByteOrderMarkIsIgnored() throws Exception {
+    String csv =
+        "\uFEFFDate,Amount,Name,Category,Description,Tags\n09.03.2026,4.50,coffee,EXPENSE,morning,food\n";
+
+    service.importCSV(account, csvFile(csv), null, null, null);
+
+    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
+    verify(transactionService).add(eq(account), captor.capture());
+    assertThat(captor.getValue().getName()).isEqualTo("coffee");
+    assertThat(captor.getValue().getDate()).isEqualTo(DATE);
+  }
+
+  @Test
+  void aCsvFileIsRecognisedByItsNameWhateverItsContentType() throws Exception {
+    MockMultipartFile file =
+        new MockMultipartFile(
+            "file",
+            "export.csv",
+            "application/octet-stream",
+            "Name,Category,Amount,Tags,Description,Date\n".getBytes());
+
+    service.importCSV(account, file, null, null, null);
+
+    verify(transactionService, org.mockito.Mockito.never()).add(any(), any());
+  }
+
+  @Test
+  void tagEscapingRoundTripsBackslashesAndHyphens() {
+    var tags = new LinkedHashSet<Tag>(List.of(new Tag("a-b"), new Tag("c\\d"), new Tag("e")));
+
+    assertThat(CSVImportExportService.splitTags(CSVImportExportService.joinTags(tags)))
+        .extracting(Tag::getName)
+        .containsExactly("a-b", "c\\d", "e");
+  }
+
+  @Test
+  void anExportFromBeforeTheEscapingStillImports() {
+    assertThat(CSVImportExportService.splitTags("food-work"))
+        .extracting(Tag::getName)
+        .containsExactly("food", "work");
   }
 
   @Test
@@ -261,9 +315,6 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: tags are joined and split on '-', so a tag containing a hyphen is torn"
-          + " into two on import")
   void aTagContainingAHyphenSurvivesARoundTrip() throws Exception {
     givenExported(transaction(4.5, "eating-out"));
     String csv = export(null, null, null, null);
@@ -276,9 +327,6 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: an empty Tags field splits to a single empty string, so an untagged"
-          + " transaction gains a tag named \"\" on import")
   void anUntaggedTransactionStaysUntaggedThroughARoundTrip() throws Exception {
     givenExported(transaction(4.5));
     String csv = export(null, null, null, null);
