@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.Optional;
-import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
@@ -55,9 +54,8 @@ class UserServiceTest {
   @Test
   void anUnknownSubjectIsProvisioned() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.empty())
-        .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+    when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     service.getUser(auth);
 
@@ -72,6 +70,7 @@ class UserServiceTest {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, "jane.renamed");
     User stored = new User(USERNAME, KEYCLOAK_ID);
     when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(stored));
+    when(userRepository.save(stored)).thenReturn(stored);
 
     service.getUser(auth);
 
@@ -101,11 +100,15 @@ class UserServiceTest {
   }
 
   @Test
-  void aMissingUserAfterProvisioningIsReportedAsNotFound() {
+  void resolvingAKnownUserReadsTheRowOnceAndWritesNothing() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
+        .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
 
-    assertThatThrownBy(() -> service.getUser(auth)).isInstanceOf(NotFoundException.class);
+    service.getUser(auth);
+
+    verify(userRepository, org.mockito.Mockito.times(1)).findByKeycloakId(KEYCLOAK_ID);
+    org.mockito.Mockito.verifyNoMoreInteractions(userRepository);
   }
 
   @Test

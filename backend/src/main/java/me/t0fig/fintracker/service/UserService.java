@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.service;
 
-import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
@@ -25,27 +24,20 @@ public class UserService {
 
   @Transactional
   public User getUser(Authentication auth) {
-    if (auth instanceof JwtAuthenticationToken jwt) {
-      final String keycloakId = jwt.getToken().getClaimAsString("sub");
-      userRepository
-          .findByKeycloakId(keycloakId)
-          .ifPresentOrElse(
-              u -> {
-                if (!u.getUsername().equals(jwt.getName())) {
-                  u.setUsername(jwt.getName());
-                  userRepository.save(u);
-                }
-              },
-              () -> userRepository.save(new User(jwt.getName(), keycloakId)));
-      User user =
-          userRepository
-              .findByKeycloakId(keycloakId)
-              .orElseThrow(() -> new NotFoundException("User not found!"));
-      user.setSessionExpiryTime(jwt.getToken().getExpiresAt());
-      return user;
-    } else {
+    if (!(auth instanceof JwtAuthenticationToken jwt)) {
       throw new IllegalArgumentException("Invalid token type!");
     }
+    String keycloakId = jwt.getToken().getClaimAsString("sub");
+    User user =
+        userRepository
+            .findByKeycloakId(keycloakId)
+            .orElseGet(() -> userRepository.save(new User(jwt.getName(), keycloakId)));
+    if (!user.getUsername().equals(jwt.getName())) {
+      user.setUsername(jwt.getName());
+      user = userRepository.save(user);
+    }
+    user.setSessionExpiryTime(jwt.getToken().getExpiresAt());
+    return user;
   }
 
   public Account getCurrentAccountOfUser(Authentication auth) {
