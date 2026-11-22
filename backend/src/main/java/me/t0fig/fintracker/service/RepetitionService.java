@@ -54,7 +54,7 @@ public class RepetitionService {
     repetition.setTransaction(transaction);
     account.addRepetition(repetition);
     accountRepository.save(account);
-    repeatTransactions();
+    materialize(repetition);
     return repetition.getId();
   }
 
@@ -66,6 +66,7 @@ public class RepetitionService {
                 () -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
     repetition.setId(id);
     repetition.setAccount(account);
+    repetition.setLastOccurrenceDate(originalrepetition.getLastOccurrenceDate());
     Transaction originalTransaction = originalrepetition.getTransaction();
     Transaction transaction = repetition.getTransaction();
     transaction.setId(originalTransaction.getId());
@@ -74,8 +75,7 @@ public class RepetitionService {
     transaction.setTags(new LinkedHashSet<>());
     addTagsToTransaction(account, tags, transaction);
     accountRepository.save(account);
-    repetitionRepository.save(repetition);
-    repeatTransactions();
+    materialize(repetitionRepository.save(repetition));
   }
 
   private void addTagsToTransaction(Account account, List<Tag> tags, Transaction transaction) {
@@ -109,32 +109,32 @@ public class RepetitionService {
 
   @Scheduled(fixedRate = 4 * 60 * 60 * 1000)
   public void repeatTransactions() {
-    LocalDate now = LocalDate.now();
-    List<Repetition> repetitions = repetitionRepository.findAll();
-    if (repetitions.isEmpty()) {
-      return;
+    for (Repetition repetition : repetitionRepository.findAll()) {
+      materialize(repetition);
     }
-    for (Repetition repetition : repetitions) {
-      LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
-      for (LocalDate date : repetition.getRepeatingDates(now)) {
-        if (date.isAfter(now) || (lastOccurrence != null && !date.isAfter(lastOccurrence))) {
-          continue;
-        }
-        Transaction transaction = new Transaction(repetition.getTransaction());
-        Account account = repetition.getAccount();
-        transaction.setId(null);
-        transaction.setDate(date);
-        Set<Tag> tags = transaction.getTags();
-        transaction.setTags(new LinkedHashSet<>());
-        transaction = transactionRepository.save(transaction);
-        for (Tag tag : tags) {
-          transaction.addTag(tag);
-        }
-        account.addTransaction(transaction);
-        accountRepository.save(account);
-        repetition.setLastOccurrenceDate(date);
-        repetitionRepository.save(repetition);
+  }
+
+  private void materialize(Repetition repetition) {
+    LocalDate now = LocalDate.now();
+    LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
+    for (LocalDate date : repetition.getRepeatingDates(now)) {
+      if (date.isAfter(now) || (lastOccurrence != null && !date.isAfter(lastOccurrence))) {
+        continue;
       }
+      Transaction transaction = new Transaction(repetition.getTransaction());
+      Account account = repetition.getAccount();
+      transaction.setId(null);
+      transaction.setDate(date);
+      Set<Tag> tags = transaction.getTags();
+      transaction.setTags(new LinkedHashSet<>());
+      transaction = transactionRepository.save(transaction);
+      for (Tag tag : tags) {
+        transaction.addTag(tag);
+      }
+      account.addTransaction(transaction);
+      accountRepository.save(account);
+      repetition.setLastOccurrenceDate(date);
+      repetitionRepository.save(repetition);
     }
   }
 }

@@ -17,12 +17,14 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.RepetitionRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.UserRepository;
-import org.junit.jupiter.api.Disabled;
+import me.t0fig.fintracker.service.RepetitionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
+// Materialization used to run for every account whenever any user added or
+// edited a repetition, and on demand through POST /repetitions/refresh.
 @AutoConfigureMockMvc
 class RefreshScopingIT extends AbstractPostgresIT {
 
@@ -30,10 +32,9 @@ class RefreshScopingIT extends AbstractPostgresIT {
   @Autowired private UserRepository userRepository;
   @Autowired private RepetitionRepository repetitionRepository;
   @Autowired private TransactionRepository transactionRepository;
+  @Autowired private RepetitionService repetitionService;
 
-  private Account seedMonthlyRepetition(String who) {
-    User user = userRepository.save(new User("refresh-" + who, "kc-refresh-" + who));
-    Account account = user.getAccounts().getFirst();
+  private Repetition monthly(String who) {
     Repetition repetition =
         new Repetition(
             LocalDate.now().minusMonths(3),
@@ -46,30 +47,34 @@ class RefreshScopingIT extends AbstractPostgresIT {
             .amount(800.0)
             .description("")
             .build());
-    repetition.setAccount(account);
-    repetitionRepository.save(repetition);
-    return account;
+    return repetition;
+  }
+
+  private Account accountOf(String who) {
+    return userRepository
+        .save(new User("scope-" + who, "kc-scope-" + who))
+        .getAccounts()
+        .getFirst();
   }
 
   @Test
-  @Disabled(
-      "known-issues S1: POST /repetitions/refresh takes no Authentication and iterates findAll(),"
-          + " so one user's refresh materializes occurrences into every account")
-  void refreshTouchesOnlyTheCallersAccount() throws Exception {
-    seedMonthlyRepetition("alice");
-    Account bob = seedMonthlyRepetition("bob");
+  void addingARepetitionMaterializesOnlyThatRepetition() {
+    Account bob = accountOf("bob-add");
+    Repetition bobs = monthly("bob-add");
+    bobs.setAccount(bob);
+    repetitionRepository.save(bobs);
 
+    repetitionService.add(accountOf("alice-add"), monthly("alice-add"));
+
+    assertThat(transactionRepository.findAllByAccount(bob)).isEmpty();
+  }
+
+  @Test
+  void thePublicRefreshEndpointIsGone() throws Exception {
     mockMvc
         .perform(
             post("/api/v1/repetitions/refresh")
-                .with(
-                    jwt()
-                        .jwt(
-                            j ->
-                                j.subject("kc-refresh-alice")
-                                    .claim("preferred_username", "refresh-alice"))))
-        .andExpect(status().isOk());
-
-    assertThat(transactionRepository.findAllByAccount(bob)).isEmpty();
+                .with(jwt().jwt(j -> j.subject("kc-scope-x").claim("preferred_username", "x"))))
+        .andExpect(status().is4xxClientError());
   }
 }

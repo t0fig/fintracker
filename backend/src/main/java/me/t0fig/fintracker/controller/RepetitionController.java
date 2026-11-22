@@ -43,12 +43,6 @@ public class RepetitionController {
             userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition()));
   }
 
-  @PostMapping("/refresh")
-  public ResponseEntity<Void> refresh() {
-    repetitionService.repeatTransactions();
-    return ResponseEntity.ok().build();
-  }
-
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @RequestBody RepetitionDTO repetitionDTO) {

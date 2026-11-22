@@ -82,11 +82,6 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void refreshRequiresAuthentication() throws Exception {
-    mockMvc.perform(post("/api/v1/repetitions/refresh")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void listingReturnsTheNestedWireShape() throws Exception {
     when(repetitionService.getActiveRepetitions(account)).thenReturn(List.of(stored()));
 
@@ -168,7 +163,7 @@ class RepetitionControllerTest {
                 .content(body)
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("end type")));
+        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("end type")));
   }
 
   @Test
@@ -195,13 +190,5 @@ class RepetitionControllerTest {
         .andExpect(content().string(""));
 
     verify(repetitionService).deleteByIdAndAccount(5L, account);
-  }
-
-  @Test
-  void refreshReturnsAnEmptyOk() throws Exception {
-    mockMvc
-        .perform(post("/api/v1/repetitions/refresh").with(bearer()))
-        .andExpect(status().isOk())
-        .andExpect(content().string(""));
   }
 }
