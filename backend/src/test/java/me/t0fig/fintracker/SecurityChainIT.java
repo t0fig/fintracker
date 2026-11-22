@@ -45,6 +45,37 @@ class SecurityChainIT extends AbstractPostgresIT {
     mockMvc.perform(get("/api/v1/user")).andExpect(status().isUnauthorized());
   }
 
+  // The authorization model: any authenticated user may call the API, and data
+  // scoping is the services' job. So every endpoint must reject anonymous calls.
+  @Test
+  void everyApiEndpointRejectsAnonymousCalls() throws Exception {
+    var endpoints =
+        java.util.List.of(
+            get("/api/v1/user"),
+            get("/api/v1/user/current-account"),
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/v1/user/current-account"),
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/api/v1/user"),
+            get("/api/v1/accounts"),
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                "/api/v1/accounts"),
+            get("/api/v1/tags"),
+            get("/api/v1/transactions"),
+            get("/api/v1/transactions/1"),
+            get("/api/v1/transactions/balance"),
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                "/api/v1/transactions"),
+            get("/api/v1/repetitions"),
+            get("/api/v1/report"),
+            get("/api/v1/csv"),
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
+                "/api/v1/csv"));
+    for (var endpoint : endpoints) {
+      mockMvc.perform(endpoint).andExpect(status().isUnauthorized());
+    }
+  }
+
   @Test
   void theUsernameComesFromThePreferredUsernameClaim() throws Exception {
     var auth = converter.convert(token("kc-chain-1", "chain-jane"));
