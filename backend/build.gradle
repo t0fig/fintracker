@@ -30,6 +30,11 @@ repositories {
     mavenCentral()
 }
 
+// Spring Boot's dependency management pins Testcontainers to 1.21.2 and wins
+// over a platform BOM. 1.21.2 asks Docker for API 1.32, which Docker 29
+// rejects; 1.21.4 works.
+ext['testcontainers.version'] = '1.21.4'
+
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
@@ -48,11 +53,18 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'com.c4-soft.springaddons:spring-addons-starter-oidc-test:8.1.18'
-    testImplementation platform('org.testcontainers:testcontainers-bom:1.21.3')
     testImplementation 'org.testcontainers:postgresql'
     testImplementation 'org.testcontainers:junit-jupiter'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
+}
+
+tasks.withType(Test).configureEach {
+    // -PrunDisabled ignores @Disabled. Every disabled test encodes correct
+    // behaviour against a live defect, so under this flag each one must fail.
+    if (project.hasProperty('runDisabled')) {
+        systemProperty 'junit.jupiter.conditions.deactivate', 'org.junit.*DisabledCondition'
+    }
 }
 
 tasks.named('test') {
@@ -66,11 +78,6 @@ tasks.register('integrationTest', Test) {
     classpath = sourceSets.test.runtimeClasspath
     testClassesDirs = sourceSets.test.output.classesDirs
     shouldRunAfter tasks.named('test')
-
-    // Docker 29 refuses API versions below 1.41; the bundled docker-java
-    // defaults to 1.32 and does not negotiate. Only the 'api.version'
-    // property is read, never a DOCKER_API_VERSION environment variable.
-    systemProperty 'api.version', '1.44'
 }
 
 tasks.named('check') {
