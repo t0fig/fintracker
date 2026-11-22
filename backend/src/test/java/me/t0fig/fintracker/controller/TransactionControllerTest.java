@@ -26,7 +26,6 @@ import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -148,9 +147,6 @@ class TransactionControllerTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S3: a malformed query parameter reaches the catch-all in"
-          + " ExceptionHandlerAdvise and returns 500 instead of 400")
   void anUnparseableFilterDateIsRejected() throws Exception {
     mockMvc
         .perform(get("/api/v1/transactions").param("start", "not-a-date").with(bearer()))
@@ -184,7 +180,8 @@ class TransactionControllerTest {
         .perform(get("/api/v1/transactions/99").with(bearer()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.status").value(404))
-        .andExpect(jsonPath("$.message").value("Transaction with id 99 not found!"));
+        .andExpect(jsonPath("$.title").value("Not Found"))
+        .andExpect(jsonPath("$.detail").value("Transaction with id 99 not found!"));
   }
 
   @Test
@@ -231,7 +228,7 @@ class TransactionControllerTest {
                 .content("{\"name\":\"coffee\",\"amount\":0,\"category\":1}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("amount")));
+        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("amount")));
   }
 
   @Test
@@ -243,7 +240,7 @@ class TransactionControllerTest {
                 .content("{\"name\":\"  \",\"amount\":4.5,\"category\":1}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("name")));
+        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("name")));
   }
 
   @Test

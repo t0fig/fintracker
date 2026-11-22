@@ -2,39 +2,38 @@ package me.t0fig.fintracker.controller;
 
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
-import me.t0fig.fintracker.model.dto.ErrorDTO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-@ControllerAdvice
-public class ExceptionHandlerAdvise {
+@RestControllerAdvice
+public class ExceptionHandlerAdvise extends ResponseEntityExceptionHandler {
+
+  private static final Logger log = LoggerFactory.getLogger(ExceptionHandlerAdvise.class);
 
   @ExceptionHandler
-  ResponseEntity<ErrorDTO> handleIllegalArgumentException(IllegalArgumentException e) {
-    int status = HttpStatus.BAD_REQUEST.value();
-    return ResponseEntity.status(status).body(new ErrorDTO(status, e.getMessage()));
+  ProblemDetail handleIllegalArgumentException(IllegalArgumentException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
   }
 
   @ExceptionHandler
-  ResponseEntity<ErrorDTO> handleNotFoundException(NotFoundException e) {
-    int status = HttpStatus.NOT_FOUND.value();
-    return ResponseEntity.status(status).body(new ErrorDTO(status, e.getMessage()));
+  ProblemDetail handleWrongFilePasswordException(WrongFilePasswordException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
   }
 
   @ExceptionHandler
-  ResponseEntity<ErrorDTO> handleWrongFilePasswordException(WrongFilePasswordException e) {
-    int status = HttpStatus.BAD_REQUEST.value();
-    return ResponseEntity.status(status).body(new ErrorDTO(status, e.getMessage()));
+  ProblemDetail handleNotFoundException(NotFoundException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
   }
 
   @ExceptionHandler
-  ResponseEntity<ErrorDTO> handleGeneralException(Exception e) {
-    int status = HttpStatus.INTERNAL_SERVER_ERROR.value();
-    return ResponseEntity.status(status)
-        .body(
-            new ErrorDTO(
-                status, e.getMessage() == null ? "Unexpected error occurred!" : e.getMessage()));
+  ProblemDetail handleUnexpected(Exception e) {
+    log.error("Unhandled exception", e);
+    return ProblemDetail.forStatusAndDetail(
+        HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error occurred!");
   }
 }
