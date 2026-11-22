@@ -189,7 +189,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   }
 
   @Test
-  void theMistypedTagRepositoryStillResolvesSmallIds() {
-    assertThat(tagRepository.findById(alice.tagId().intValue())).isPresent();
+  void theTagRepositoryResolvesByLongId() {
+    assertThat(tagRepository.findById(alice.tagId())).isPresent();
   }
 }
