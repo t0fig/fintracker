@@ -181,6 +181,10 @@ class RepetitionControllerTest {
                 .with(bearer()))
         .andExpect(status().isOk())
         .andExpect(content().string(""));
+
+    verify(repetitionService)
+        .updateByIdAndAccount(
+            eq(5L), org.mockito.ArgumentMatchers.same(account), any(Repetition.class));
   }
 
   @Test
@@ -194,10 +198,10 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void refreshIsNotScopedToTheCallersAccount() throws Exception {
-    mockMvc.perform(post("/api/v1/repetitions/refresh").with(bearer())).andExpect(status().isOk());
-
-    verify(repetitionService).repeatTransactions();
-    verify(userService, org.mockito.Mockito.never()).getCurrentAccountOfUser(any());
+  void refreshReturnsAnEmptyOk() throws Exception {
+    mockMvc
+        .perform(post("/api/v1/repetitions/refresh").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(content().string(""));
   }
 }

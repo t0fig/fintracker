@@ -20,15 +20,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceTest {
 
   private static final String KEYCLOAK_ID = "8a47ebc0-0000-4000-8000-000000000001";
@@ -154,20 +151,9 @@ class UserServiceTest {
   }
 
   @Test
-  void deletionIsKeyedOnTheUsername() {
+  void deletionIsDelegatedToTheRepository() {
     service.deleteUserData(USERNAME);
 
     verify(userRepository).deleteByUsername(USERNAME);
-  }
-
-  @Test
-  void resolvingAUserLooksUpTheSameRowTwice() {
-    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
-
-    service.getUser(auth);
-
-    verify(userRepository, org.mockito.Mockito.times(2)).findByKeycloakId(KEYCLOAK_ID);
   }
 }

@@ -197,12 +197,15 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  void aHeaderlessFileSilentlyImportsNothing() throws Exception {
+  @Disabled(
+      "known-issues S2: the first data row of a headerless file is consumed as the header, so"
+          + " the import succeeds with zero rows instead of reporting missing headers")
+  void aHeaderlessFileIsRejected() {
     String csv = "coffee,EXPENSE,4.5,food,morning,09.03.2026\n";
 
-    service.importCSV(account, csvFile(csv), null, null, null);
-
-    verify(transactionService, org.mockito.Mockito.never()).add(any(), any());
+    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("headers");
   }
 
   @Test

@@ -3,6 +3,7 @@ package me.t0fig.fintracker;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import javax.sql.DataSource;
+import me.t0fig.fintracker.config.SchedulingConfig;
 import me.t0fig.fintracker.controller.TransactionController;
 import me.t0fig.fintracker.service.RepetitionService;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,11 @@ class FintrackerApplicationIT extends AbstractPostgresIT {
   void theWebAndSchedulingLayersAreWired() {
     assertThat(context.getBean(TransactionController.class)).isNotNull();
     assertThat(context.getBean(RepetitionService.class)).isNotNull();
+  }
+
+  @Test
+  void theRepetitionSchedulerIsOffDuringTests() {
+    assertThat(context.getBeanNamesForType(SchedulingConfig.class)).isEmpty();
   }
 
   @Test

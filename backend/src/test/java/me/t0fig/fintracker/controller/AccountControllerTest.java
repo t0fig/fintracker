@@ -20,6 +20,7 @@ import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -116,9 +117,12 @@ class AccountControllerTest {
   }
 
   @Test
-  void aNonNumericIdIsNotRouted() throws Exception {
+  @Disabled(
+      "known-issues S3: a malformed path variable reaches the catch-all in"
+          + " ExceptionHandlerAdvise and returns 500 instead of 400")
+  void aNonNumericIdIsABadRequest() throws Exception {
     mockMvc
         .perform(delete("/api/v1/accounts/not-a-number").with(bearer()))
-        .andExpect(status().is5xxServerError());
+        .andExpect(status().isBadRequest());
   }
 }

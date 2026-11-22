@@ -149,8 +149,8 @@ class TransactionControllerTest {
 
   @Test
   @Disabled(
-      "known-issues S2: ExceptionHandlerAdvise has a catch-all returning 500, so a malformed"
-          + " query parameter is reported as a server error instead of a bad request")
+      "known-issues S3: a malformed query parameter reaches the catch-all in"
+          + " ExceptionHandlerAdvise and returns 500 instead of 400")
   void anUnparseableFilterDateIsRejected() throws Exception {
     mockMvc
         .perform(get("/api/v1/transactions").param("start", "not-a-date").with(bearer()))
@@ -256,6 +256,10 @@ class TransactionControllerTest {
                 .with(bearer()))
         .andExpect(status().isOk())
         .andExpect(content().string(""));
+
+    verify(transactionService)
+        .updateByIdAndAccount(
+            eq(1L), org.mockito.ArgumentMatchers.same(account), any(Transaction.class));
   }
 
   @Test
@@ -306,14 +310,13 @@ class TransactionControllerTest {
 
   @Test
   void theOperatingAccountIsNeverTakenFromTheRequest() throws Exception {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of());
-
     mockMvc
         .perform(get("/api/v1/transactions").param("account", "999").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(userService).getCurrentAccountOfUser(any());
+    verify(transactionService)
+        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+            org.mockito.ArgumentMatchers.same(account), any(), any(), any(), any(), any(), any());
+    org.mockito.Mockito.verifyNoMoreInteractions(transactionService);
   }
 }

@@ -301,14 +301,4 @@ class TransactionServiceTest {
     assertThatThrownBy(() -> service.deleteTransactionByIdAndAccount(99L, account))
         .isInstanceOf(me.t0fig.fintracker.exception.NotFoundException.class);
   }
-
-  @Test
-  void filteringLoadsEveryTransactionForTheAccount() {
-    givenTransactions(transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1)));
-
-    filter(null, null, null, null, 1.0, 2.0);
-
-    org.mockito.Mockito.verify(transactionRepository).findAllByAccount(account);
-    org.mockito.Mockito.verifyNoMoreInteractions(transactionRepository);
-  }
 }

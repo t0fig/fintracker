@@ -3,6 +3,7 @@ package me.t0fig.fintracker.model.repetition_frequency;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class RepetitionFrequencyTest {
@@ -44,11 +45,14 @@ class RepetitionFrequencyTest {
   }
 
   @Test
-  void monthsDoNotRecoverTheOriginalDayAfterClamping() {
+  @Disabled(
+      "known-issues S2: each occurrence is computed from the previous one, so a clamped day"
+          + " never recovers. Monthly on the 31st becomes the 28th for good after February")
+  void monthsRecoverTheOriginalDayAfterClamping() {
     RepetitionFrequencyMonths monthly = new RepetitionFrequencyMonths(1);
     LocalDate clamped = monthly.getNextDate(LocalDate.of(2026, 1, 31));
 
-    assertThat(monthly.getNextDate(clamped)).isEqualTo(LocalDate.of(2026, 3, 28));
+    assertThat(monthly.getNextDate(clamped)).isEqualTo(LocalDate.of(2026, 3, 31));
   }
 
   @Test
