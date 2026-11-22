@@ -5,9 +5,9 @@ import { repetitionSchema } from "$lib/utils/schemas";
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
-import { toWireDate } from "$lib/utils/dates";
+import { buildRepetition, validateRepetitionForm } from "$lib/utils/builders";
 
-import type { Repetition, Transaction } from "$lib/api";
+import type { Repetition } from "$lib/api";
 import { getTags } from "$lib/utils/tagRequests";
 import { addRepetition } from "$lib/utils/repetitionRequests";
 
@@ -41,42 +41,15 @@ export const actions: Actions = {
       };
       return fail(400, data);
     }
-    const endingType = formData.get("endingType")?.toString();
-    if (endingType === "count" && !result.data.endingCount) {
+    const problem = validateRepetitionForm(formData, result.data);
+    if (problem) {
       return fail(400, {
         data: Object.fromEntries(formData),
-        errors: [{ message: "With selected ending condition type you should provide a count!" }],
-        errorFields: ["endingCount"]
+        errors: [{ message: problem.message }],
+        errorFields: [problem.field]
       });
     }
-    const startingDate = formData.get("startDate")?.toString();
-    if (!startingDate) {
-      return fail(400, {
-        data: Object.fromEntries(formData),
-        errors: [{ message: "You should provide a starting date!" }],
-        errorFields: ["startDate"]
-      });
-    }
-    const transaction: Transaction = {
-      name: result.data.name,
-      amount: result.data.amount,
-      category: parseFloat(formData.get("category")?.toString() || "1"),
-      tags: formData.getAll("tags").map((t) => t.toString()),
-      description: formData.get("description")?.toString()
-    };
-    const repetition: Repetition = {
-      start_date: toWireDate(startingDate),
-      ending_condition: {
-        ending_type: endingType,
-        ending_date: toWireDate(formData.get("endingDate")?.toString()),
-        count: result.data.endingCount
-      },
-      transaction: transaction,
-      frequency: {
-        type: formData.get("frequencyType")?.toString(),
-        value: result.data.frequencyValue
-      }
-    };
+    const repetition: Repetition = buildRepetition(formData, result.data);
     try {
       const res = await addRepetition(repetition, access_token);
       if (res.status !== 200) {

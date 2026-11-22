@@ -5,7 +5,7 @@ import { modifyTransactionSchema } from "$lib/utils/schemas";
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
-import { toWireDate } from "$lib/utils/dates";
+import { buildTransaction } from "$lib/utils/builders";
 
 import type { Transaction } from "$lib/api";
 import { getTransaction, modifyTransaction } from "$lib/utils/transactionRequests";
@@ -42,14 +42,7 @@ export const actions: Actions = {
       };
       return fail(400, data);
     }
-    const transaction: Transaction = {
-      name: result.data.name,
-      amount: result.data.amount,
-      date: toWireDate(formData.get("date")?.toString()),
-      category: parseFloat(formData.get("category")?.toString() || "1"),
-      tags: formData.getAll("tags").map((t) => t.toString()),
-      description: formData.get("description")?.toString()
-    };
+    const transaction: Transaction = buildTransaction(formData, result.data);
     try {
       const res = await modifyTransaction(event.params.id, transaction, access_token);
       if (res.status !== 200) {
