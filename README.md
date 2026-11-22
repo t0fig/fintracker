@@ -132,6 +132,7 @@ the app itself.
 cd backend && ./gradlew test              # unit, no Docker needed
 cd backend && ./gradlew integrationTest   # Testcontainers, needs Docker
 cd backend && ./gradlew check             # both, plus spotlessCheck
+cd frontend && npm test                   # Vitest
 ```
 
 Integration tests start their own PostgreSQL container, so `check` and
