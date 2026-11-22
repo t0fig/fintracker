@@ -1,7 +1,7 @@
 import { getTransactions, importCsv, removeTransaction } from "$lib/utils/transactionRequests";
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { parseApiError } from "$lib/utils/apiError";
-import { toWireDate } from "$lib/utils/dates";
+import { buildFilterQuery } from "$lib/utils/filters";
 import { getTags } from "$lib/utils/tagRequests";
 import type { Actions, PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
@@ -60,14 +60,7 @@ export const actions: Actions = {
     const session = await event.locals.auth();
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    formData.set("start", toWireDate(formData.get("start")?.toString()) || "");
-    formData.set("end", toWireDate(formData.get("end")?.toString()) || "");
-    if (formData.get("category") === "2") formData.set("category", "");
-    const query = new URLSearchParams(
-      [...formData]
-        .filter((e) => !["encrypted", "encryptedToggle"].includes(e[0]))
-        .map((e) => [e[0], e[1].toString()])
-    ).toString();
+    const query = buildFilterQuery(formData);
     try {
       const transactions = await getTransactions(query, access_token);
       return {

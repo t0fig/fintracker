@@ -1,13 +1,11 @@
 import { getAccessToken } from "$lib/utils/requestHelpers";
 import { getPdfReport } from "$lib/utils/transactionRequests";
+import { buildExportQuery } from "$lib/utils/filters";
 
 export async function GET(event) {
   const session = await event.locals.auth();
   const access_token = getAccessToken(session);
-  const urlParams = event.url.searchParams;
-  urlParams.delete("encryptedToggle");
-  if (urlParams.get("category") === "2") urlParams.set("category", "");
-  const res = await getPdfReport(urlParams.toString(), access_token);
+  const res = await getPdfReport(buildExportQuery(event.url.searchParams), access_token);
   const options: ResponseInit = {
     status: 200,
     headers: {
