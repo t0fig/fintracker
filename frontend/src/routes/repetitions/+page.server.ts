@@ -1,4 +1,5 @@
 import { getAccessToken } from "$lib/utils/requestHelpers";
+import { parseApiError } from "$lib/utils/apiError";
 import { getTags } from "$lib/utils/tagRequests";
 import type { Actions, PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
@@ -42,7 +43,7 @@ export const actions: Actions = {
       const res = await removeRepetition(id.toString(), access_token);
       if (res.status !== 200) {
         const text = await res.text();
-        return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
+        return { errorMsg: parseApiError(text) };
       }
     } catch (e) {
       return {

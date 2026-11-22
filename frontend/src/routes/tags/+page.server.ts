@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
+import { parseApiError } from "$lib/utils/apiError";
 import { addTag, getTags, removeTag } from "$lib/utils/tagRequests";
 
 export const load: PageServerLoad = async (event) => {
@@ -47,7 +48,7 @@ export const actions: Actions = {
       const res = await addTag(result.data.name, access_token);
       if (res.status !== 200) {
         const text = await res.text();
-        return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
+        return { errorMsg: parseApiError(text) };
       }
     } catch (e) {
       return {
@@ -74,7 +75,7 @@ export const actions: Actions = {
       const res = await removeTag(id.toString(), access_token);
       if (res.status !== 200) {
         const text = await res.text();
-        return { errorMsg: text.split(",")[1].split(":")[1].replace(/"/g, "") };
+        return { errorMsg: parseApiError(text) };
       }
     } catch (e) {
       return {
