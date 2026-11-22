@@ -117,12 +117,13 @@ public class RepetitionService {
   private void materialize(Repetition repetition) {
     LocalDate now = LocalDate.now();
     LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
+    Account account = repetition.getAccount();
+    boolean added = false;
     for (LocalDate date : repetition.getRepeatingDates(now)) {
       if (date.isAfter(now) || (lastOccurrence != null && !date.isAfter(lastOccurrence))) {
         continue;
       }
       Transaction transaction = new Transaction(repetition.getTransaction());
-      Account account = repetition.getAccount();
       transaction.setId(null);
       transaction.setDate(date);
       Set<Tag> tags = transaction.getTags();
@@ -132,8 +133,11 @@ public class RepetitionService {
         transaction.addTag(tag);
       }
       account.addTransaction(transaction);
-      accountRepository.save(account);
       repetition.setLastOccurrenceDate(date);
+      added = true;
+    }
+    if (added) {
+      accountRepository.save(account);
       repetitionRepository.save(repetition);
     }
   }
