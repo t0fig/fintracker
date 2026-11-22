@@ -71,7 +71,7 @@ class RepetitionDatesPropertyTest {
     assertThat(dates.getFirst()).isEqualTo(start);
     assertStrictlyIncreasing(dates);
     assertThat(dates).allSatisfy(date -> assertThat(date).isBetween(start, limit));
-    assertThat(frequency.getNextDate(dates.getLast())).isAfter(limit);
+    assertThat(frequency.getNthDate(start, dates.size())).isAfter(limit);
   }
 
   @Property
@@ -87,7 +87,7 @@ class RepetitionDatesPropertyTest {
 
     assertStrictlyIncreasing(dates);
     assertThat(dates).allSatisfy(date -> assertThat(date).isBeforeOrEqualTo(end));
-    assertThat(frequency.getNextDate(dates.getLast())).isAfter(end);
+    assertThat(frequency.getNthDate(start, dates.size())).isAfter(end);
   }
 
   @Property

@@ -116,17 +116,14 @@ public class RepetitionService {
     }
     for (Repetition repetition : repetitions) {
       LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
-      LocalDate nextDate;
-      if (lastOccurrence == null) {
-        nextDate = repetition.getStartDate();
-      } else {
-        nextDate = repetition.getRepetitionFrequency().getNextDate(lastOccurrence);
-      }
-      while (nextDate.isBefore(now)) {
+      for (LocalDate date : repetition.getRepeatingDates(now)) {
+        if (date.isAfter(now) || (lastOccurrence != null && !date.isAfter(lastOccurrence))) {
+          continue;
+        }
         Transaction transaction = new Transaction(repetition.getTransaction());
         Account account = repetition.getAccount();
         transaction.setId(null);
-        transaction.setDate(nextDate);
+        transaction.setDate(date);
         Set<Tag> tags = transaction.getTags();
         transaction.setTags(new LinkedHashSet<>());
         transaction = transactionRepository.save(transaction);
@@ -135,9 +132,8 @@ public class RepetitionService {
         }
         account.addTransaction(transaction);
         accountRepository.save(account);
-        repetition.setLastOccurrenceDate(nextDate);
+        repetition.setLastOccurrenceDate(date);
         repetitionRepository.save(repetition);
-        nextDate = repetition.getRepetitionFrequency().getNextDate(nextDate);
       }
     }
   }

@@ -17,6 +17,7 @@ import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
+import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
@@ -143,9 +144,6 @@ class RepetitionServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S1: repeatTransactions never reads repetitionEnd, so occurrences continue"
-          + " past the configured end date")
   void generationStopsAtTheConfiguredEndDate() {
     scheduled(TODAY.minusDays(10), new RepetitionEndDate(TODAY.minusDays(8)));
 
@@ -157,15 +155,41 @@ class RepetitionServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: the while condition is nextDate.isBefore(now), so an occurrence falling"
-          + " exactly today is skipped")
   void anOccurrenceFallingTodayIsMaterialized() {
     scheduled(TODAY, new RepetitionEndNever());
 
     service.repeatTransactions();
 
     assertThat(account.getTransactions()).extracting(Transaction::getDate).containsExactly(TODAY);
+  }
+
+  @Test
+  void aFutureStartMaterializesNothingYet() {
+    scheduled(TODAY.plusDays(3), new RepetitionEndNever());
+
+    service.repeatTransactions();
+
+    assertThat(account.getTransactions()).isEmpty();
+  }
+
+  @Test
+  void aCountStopsMaterializationAfterThatManyOccurrences() {
+    scheduled(TODAY.minusDays(10), new RepetitionEndAfterXTimes(3));
+
+    service.repeatTransactions();
+
+    assertThat(account.getTransactions()).hasSize(3);
+  }
+
+  @Test
+  void aSecondRunAddsNothingNew() {
+    scheduled(TODAY.minusDays(3), new RepetitionEndNever());
+
+    service.repeatTransactions();
+    int afterFirstRun = account.getTransactions().size();
+    service.repeatTransactions();
+
+    assertThat(account.getTransactions()).hasSize(afterFirstRun);
   }
 
   @Test

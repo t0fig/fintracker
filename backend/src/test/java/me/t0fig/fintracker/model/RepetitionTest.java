@@ -13,7 +13,6 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyWeeks;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyYears;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class RepetitionTest {
@@ -59,8 +58,6 @@ class RepetitionTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: RepetitionEndAfterXTimes permits times + 1 occurrences, so this yields 4")
   void dateGenerationYieldsExactlyTheRequestedCount() {
     Repetition repetition = daily(new RepetitionEndAfterXTimes(3));
 
@@ -91,12 +88,7 @@ class RepetitionTest {
     assertThat(repetition.hasEndedBefore(START)).isFalse();
   }
 
-  // Exhaustive over a fixed range rather than jqwik, because jqwik's own
-  // @Disabled is not reached by -PrunDisabled.
   @Test
-  @Disabled(
-      "known-issues S2: RepetitionEndAfterXTimes permits times + 1 occurrences, for every"
-          + " count and every frequency")
   void everyCountYieldsExactlyThatManyOccurrences() {
     for (int times = 1; times <= 20; times++) {
       for (RepetitionFrequency frequency :
@@ -116,9 +108,6 @@ class RepetitionTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: each occurrence is computed from the previous one, so a clamped day"
-          + " never recovers. Monthly on the 31st becomes the 28th for good after February")
   void theNthMonthlyOccurrenceIsTheStartPlusNMonths() {
     for (LocalDate start = LocalDate.of(2027, 1, 1);
         start.isBefore(LocalDate.of(2029, 1, 1));

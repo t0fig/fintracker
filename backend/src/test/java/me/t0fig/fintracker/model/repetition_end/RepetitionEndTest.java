@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class RepetitionEndTest {
@@ -64,9 +63,6 @@ class RepetitionEndTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: RepetitionEndAfterXTimes uses dates.size() - 1 > times, so the end is"
-          + " reported one occurrence late")
   void afterXTimesIsReachedOnceTheRequestedCountExists() {
     RepetitionEndAfterXTimes end = new RepetitionEndAfterXTimes(3);
 

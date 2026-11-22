@@ -3,7 +3,6 @@ package me.t0fig.fintracker.model.repetition_frequency;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 class RepetitionFrequencyTest {
@@ -45,14 +44,25 @@ class RepetitionFrequencyTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: each occurrence is computed from the previous one, so a clamped day"
-          + " never recovers. Monthly on the 31st becomes the 28th for good after February")
-  void monthsRecoverTheOriginalDayAfterClamping() {
+  void theNthMonthIsCountedFromTheStartSoClampingNeverCompounds() {
     RepetitionFrequencyMonths monthly = new RepetitionFrequencyMonths(1);
-    LocalDate clamped = monthly.getNextDate(LocalDate.of(2026, 1, 31));
+    LocalDate start = LocalDate.of(2026, 1, 31);
 
-    assertThat(monthly.getNextDate(clamped)).isEqualTo(LocalDate.of(2026, 3, 31));
+    assertThat(monthly.getNthDate(start, 1)).isEqualTo(LocalDate.of(2026, 2, 28));
+    assertThat(monthly.getNthDate(start, 2)).isEqualTo(LocalDate.of(2026, 3, 31));
+  }
+
+  @Test
+  void theNthDateScalesByTheConfiguredValue() {
+    LocalDate start = LocalDate.of(2026, 1, 1);
+
+    assertThat(new RepetitionFrequencyDays(3).getNthDate(start, 2))
+        .isEqualTo(LocalDate.of(2026, 1, 7));
+    assertThat(new RepetitionFrequencyWeeks(2).getNthDate(start, 2))
+        .isEqualTo(LocalDate.of(2026, 1, 29));
+    assertThat(new RepetitionFrequencyYears(2).getNthDate(start, 2))
+        .isEqualTo(LocalDate.of(2030, 1, 1));
+    assertThat(new RepetitionFrequencyMonths(1).getNthDate(start, 0)).isEqualTo(start);
   }
 
   @Test

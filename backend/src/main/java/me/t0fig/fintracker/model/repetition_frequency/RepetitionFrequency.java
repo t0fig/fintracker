@@ -43,4 +43,7 @@ public abstract class RepetitionFrequency {
 
   @Transient
   public abstract LocalDate getNextDate(LocalDate lastDate);
+
+  @Transient
+  public abstract LocalDate getNthDate(LocalDate startDate, int n);
 }

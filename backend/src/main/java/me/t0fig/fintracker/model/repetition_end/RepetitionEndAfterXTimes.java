@@ -23,7 +23,7 @@ public class RepetitionEndAfterXTimes extends RepetitionEnd {
   @Override
   @Transient
   public boolean isEndReached(List<LocalDate> dates) {
-    return dates.size() - 1 > times;
+    return dates.size() > times;
   }
 
   @Override

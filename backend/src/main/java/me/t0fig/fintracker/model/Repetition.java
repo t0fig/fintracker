@@ -58,12 +58,11 @@ public class Repetition {
     this.repetitionEnd = repetitionEnd;
   }
 
-  List<LocalDate> getRepeatingDates(LocalDate dateFetchLimit) {
+  public List<LocalDate> getRepeatingDates(LocalDate dateFetchLimit) {
     List<LocalDate> dates = new ArrayList<>();
     dates.add(startDate);
     while (!repetitionEnd.isEndReached(dates)) {
-      LocalDate lastDate = dates.getLast();
-      LocalDate nextDate = repetitionFrequency.getNextDate(lastDate);
+      LocalDate nextDate = repetitionFrequency.getNthDate(startDate, dates.size());
       if (nextDate.isAfter(dateFetchLimit)) {
         return dates;
       }
