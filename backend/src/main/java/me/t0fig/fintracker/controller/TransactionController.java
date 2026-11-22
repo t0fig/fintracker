@@ -4,10 +4,12 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.exception.NotFoundException;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
+import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -25,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/transactions")
 public class TransactionController {
 
+  private static final int DEFAULT_PAGE_SIZE = 50;
+
   UserService userService;
   TransactionService transactionService;
 
@@ -41,14 +45,33 @@ public class TransactionController {
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
-      @RequestParam(required = false) BigDecimal max) {
-    return ResponseEntity.ok(
-        transactionService
-            .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-                userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max)
-            .stream()
-            .map(Transaction::toDTO)
-            .toList());
+      @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) Integer page,
+      @RequestParam(required = false) Integer size) {
+    Account account = userService.getCurrentAccountOfUser(auth);
+    if (page == null && size == null) {
+      return ResponseEntity.ok(
+          transactionService
+              .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+                  account, start, end, category, tags, min, max)
+              .stream()
+              .map(Transaction::toDTO)
+              .toList());
+    }
+    Page<Transaction> result =
+        transactionService.getPage(
+            account,
+            start,
+            end,
+            category,
+            tags,
+            min,
+            max,
+            page == null ? 0 : page,
+            size == null ? DEFAULT_PAGE_SIZE : size);
+    return ResponseEntity.ok()
+        .header("X-Total-Count", String.valueOf(result.getTotalElements()))
+        .body(result.getContent().stream().map(Transaction::toDTO).toList());
   }
 
   @GetMapping("/{id}")

@@ -154,6 +154,37 @@ class TransactionControllerTest {
   }
 
   @Test
+  void pageParametersReturnASliceAndTheTotal() throws Exception {
+    when(transactionService.getPage(
+            eq(account), any(), any(), any(), any(), any(), any(), eq(1), eq(2)))
+        .thenReturn(
+            new org.springframework.data.domain.PageImpl<>(
+                List.of(stored()), org.springframework.data.domain.PageRequest.of(1, 2), 5));
+
+    mockMvc
+        .perform(get("/api/v1/transactions").param("page", "1").param("size", "2").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .string("X-Total-Count", "5"))
+        .andExpect(jsonPath("$[0].name").value("coffee"));
+  }
+
+  @Test
+  void withoutPageParametersTheWholeListIsReturned() throws Exception {
+    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+            eq(account), any(), any(), any(), any(), any(), any()))
+        .thenReturn(List.of(stored()));
+
+    mockMvc
+        .perform(get("/api/v1/transactions").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                .doesNotExist("X-Total-Count"));
+  }
+
+  @Test
   void everyFilterParameterIsOptional() throws Exception {
     when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
             eq(account), eq(null), eq(null), eq(null), eq(null), eq(null), eq(null)))

@@ -1,12 +1,12 @@
 package me.t0fig.fintracker.service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -15,12 +15,20 @@ import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.TransactionSpecifications;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Transactional(readOnly = true)
 public class TransactionService {
+
+  public static final int MAX_PAGE_SIZE = 500;
+  private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
 
   private final TransactionRepository transactionRepository;
   private final AccountRepository accountRepository;
@@ -47,27 +55,45 @@ public class TransactionService {
       List<String> tags,
       BigDecimal minAmount,
       BigDecimal maxAmount) {
+    return transactionRepository.findAll(
+        filtered(account, startDate, endDate, category, tags, minAmount, maxAmount), NEWEST_FIRST);
+  }
 
-    return transactionRepository.findAllByAccount(account).stream()
-        .filter(t -> category == null || t.getCategory() == Category.fromId(category))
-        .filter(
-            t ->
-                tags == null
-                    || t.getTags().stream()
-                        .map(Tag::getName)
-                        .collect(Collectors.toSet())
-                        .containsAll(tags))
-        .filter(
-            t ->
-                startDate == null
-                    || t.getDate().isEqual(startDate)
-                    || t.getDate().isAfter(startDate))
-        .filter(
-            t -> endDate == null || t.getDate().isEqual(endDate) || t.getDate().isBefore(endDate))
-        .filter(t -> minAmount == null || t.getAmount().compareTo(minAmount) >= 0)
-        .filter(t -> maxAmount == null || t.getAmount().compareTo(maxAmount) <= 0)
-        .sorted((t1, t2) -> t2.getDate().compareTo(t1.getDate()))
-        .toList();
+  public Page<Transaction> getPage(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      Integer category,
+      List<String> tags,
+      BigDecimal minAmount,
+      BigDecimal maxAmount,
+      int page,
+      int size) {
+    if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+      throw new IllegalArgumentException(
+          String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
+    }
+    return transactionRepository.findAll(
+        filtered(account, startDate, endDate, category, tags, minAmount, maxAmount),
+        PageRequest.of(page, size, NEWEST_FIRST));
+  }
+
+  private static Specification<Transaction> filtered(
+      Account account,
+      LocalDate startDate,
+      LocalDate endDate,
+      Integer category,
+      List<String> tags,
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
+    return TransactionSpecifications.filtered(
+        account,
+        startDate,
+        endDate,
+        category == null ? null : Category.fromId(category),
+        tags,
+        minAmount,
+        maxAmount);
   }
 
   public BigDecimal getSpendingByAccountDuringByTagsBetweenAmount(
@@ -77,15 +103,7 @@ public class TransactionService {
       List<String> tags,
       BigDecimal minAmount,
       BigDecimal maxAmount) {
-    return sum(
-        getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            account,
-            startDate,
-            endDate,
-            Category.EXPENSE.getCategoryId(),
-            tags,
-            minAmount,
-            maxAmount));
+    return total(account, Category.EXPENSE, startDate, endDate, tags, minAmount, maxAmount);
   }
 
   public BigDecimal getIncomeByAccountDuringByTagsBetweenAmount(
@@ -95,21 +113,35 @@ public class TransactionService {
       List<String> tags,
       BigDecimal minAmount,
       BigDecimal maxAmount) {
-    return sum(
-        getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            account,
-            startDate,
-            endDate,
-            Category.INCOME.getCategoryId(),
-            tags,
-            minAmount,
-            maxAmount));
+    return total(account, Category.INCOME, startDate, endDate, tags, minAmount, maxAmount);
   }
 
   public BigDecimal getBalanceOf(Account account) {
-    return getIncomeByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null)
-        .subtract(
-            getSpendingByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null));
+    return total(account, Category.INCOME, null, null, null, null, null)
+        .subtract(total(account, Category.EXPENSE, null, null, null, null, null));
+  }
+
+  private BigDecimal total(
+      Account account,
+      Category category,
+      LocalDate startDate,
+      LocalDate endDate,
+      List<String> tags,
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
+    if (startDate == null
+        && endDate == null
+        && tags == null
+        && minAmount == null
+        && maxAmount == null) {
+      return transactionRepository
+          .sumByAccountAndCategory(account, category)
+          .setScale(2, RoundingMode.HALF_UP);
+    }
+    return sum(
+        transactionRepository.findAll(
+            TransactionSpecifications.filtered(
+                account, startDate, endDate, category, tags, minAmount, maxAmount)));
   }
 
   private static BigDecimal sum(List<Transaction> transactions) {
