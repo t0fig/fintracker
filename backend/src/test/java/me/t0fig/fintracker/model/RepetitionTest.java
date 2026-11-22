@@ -8,7 +8,11 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyWeeks;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyYears;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -85,5 +89,49 @@ class RepetitionTest {
 
     assertThat(repetition.hasEndedBefore(LocalDate.of(2026, 1, 10))).isTrue();
     assertThat(repetition.hasEndedBefore(START)).isFalse();
+  }
+
+  // Exhaustive over a fixed range rather than jqwik, because jqwik's own
+  // @Disabled is not reached by -PrunDisabled.
+  @Test
+  @Disabled(
+      "known-issues S2: RepetitionEndAfterXTimes permits times + 1 occurrences, for every"
+          + " count and every frequency")
+  void everyCountYieldsExactlyThatManyOccurrences() {
+    for (int times = 1; times <= 20; times++) {
+      for (RepetitionFrequency frequency :
+          List.of(
+              new RepetitionFrequencyDays(1),
+              new RepetitionFrequencyWeeks(2),
+              new RepetitionFrequencyMonths(1),
+              new RepetitionFrequencyYears(1))) {
+        Repetition repetition =
+            new Repetition(START, frequency, new RepetitionEndAfterXTimes(times));
+
+        assertThat(repetition.getRepeatingDates(LocalDate.of(2999, 1, 1)))
+            .as("%s, %d times", frequency.getFrequency(), times)
+            .hasSize(times);
+      }
+    }
+  }
+
+  @Test
+  @Disabled(
+      "known-issues S2: each occurrence is computed from the previous one, so a clamped day"
+          + " never recovers. Monthly on the 31st becomes the 28th for good after February")
+  void theNthMonthlyOccurrenceIsTheStartPlusNMonths() {
+    for (LocalDate start = LocalDate.of(2027, 1, 1);
+        start.isBefore(LocalDate.of(2029, 1, 1));
+        start = start.plusDays(1)) {
+      List<LocalDate> dates =
+          new Repetition(start, new RepetitionFrequencyMonths(1), new RepetitionEndNever())
+              .getRepeatingDates(start.plusMonths(24));
+
+      for (int n = 0; n < dates.size(); n++) {
+        assertThat(dates.get(n))
+            .as("start %s, occurrence %d", start, n)
+            .isEqualTo(start.plusMonths(n));
+      }
+    }
   }
 }
