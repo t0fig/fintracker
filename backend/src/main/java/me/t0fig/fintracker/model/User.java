@@ -66,6 +66,7 @@ public class User {
   }
 
   public UserDTO toDTO() {
-    return new UserDTO(username, currentAccount.getName(), sessionExpiryTime);
+    return new UserDTO(
+        username, currentAccount == null ? null : currentAccount.getName(), sessionExpiryTime);
   }
 }

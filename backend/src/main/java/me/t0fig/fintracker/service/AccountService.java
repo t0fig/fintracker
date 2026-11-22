@@ -55,6 +55,17 @@ public class AccountService {
         .findByIdAndOwner(id, user)
         .ifPresent(
             account -> {
+              if (account.equals(user.getCurrentAccount())) {
+                Account next =
+                    user.getAccounts().stream()
+                        .filter(a -> !a.equals(account))
+                        .findFirst()
+                        .orElseThrow(
+                            () ->
+                                new IllegalArgumentException(
+                                    "You cannot delete your only account!"));
+                user.setCurrentAccount(next);
+              }
               user.removeAccount(account);
               userRepository.save(user);
             });

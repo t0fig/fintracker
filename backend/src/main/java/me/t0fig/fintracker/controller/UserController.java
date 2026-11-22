@@ -41,7 +41,7 @@ public class UserController {
 
   @DeleteMapping
   public ResponseEntity<Void> delete(Authentication auth) {
-    userService.deleteUserData(userService.getUser(auth).getUsername());
+    userService.deleteUser(userService.getUser(auth));
     return ResponseEntity.ok().build();
   }
 }

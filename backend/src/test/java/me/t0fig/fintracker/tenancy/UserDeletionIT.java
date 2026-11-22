@@ -18,7 +18,6 @@ import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -91,7 +90,7 @@ class UserDeletionIT extends AbstractPostgresIT {
     Tenant survivor = seed("survivor");
     assertThat(footprint(doomed)).as("seeded rows").containsOnly(1);
 
-    userService.deleteUserData(doomed.user().getUsername());
+    userService.deleteUser(doomed.user());
 
     assertThat(userRepository.findByKeycloakId(doomed.user().getKeycloakId())).isEmpty();
     assertThat(footprint(doomed)).as("doomed rows").containsOnly(0);
@@ -100,16 +99,14 @@ class UserDeletionIT extends AbstractPostgresIT {
   }
 
   @Test
-  @Disabled(
-      "known-issues S1: deleteUserData deletes by username, which has no unique constraint, so"
-          + " two users sharing a username are both destroyed. Only keycloakId is unique")
   void aSharedUsernameDoesNotDestroyTheOtherUser() {
     String shared = "collision-" + SEQ.incrementAndGet();
     User doomed = persisted(shared);
     User bystander = persisted(shared);
 
-    userService.deleteUserData(doomed.getUsername());
+    userService.deleteUser(doomed);
 
+    assertThat(userRepository.findByKeycloakId(doomed.getKeycloakId())).isEmpty();
     assertThat(userRepository.findByKeycloakId(bystander.getKeycloakId())).isPresent();
   }
 }

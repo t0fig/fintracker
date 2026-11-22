@@ -17,7 +17,6 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -93,13 +92,10 @@ class UserControllerTest {
         .andExpect(status().isOk())
         .andExpect(content().string(""));
 
-    verify(userService).deleteUserData(JwtFixture.USERNAME);
+    verify(userService).deleteUser(user);
   }
 
   @Test
-  @Disabled(
-      "known-issues S3: User.toDTO dereferences currentAccount, so GET /api/v1/user returns 500"
-          + " for a user without one")
   void aUserWithoutACurrentAccountStillHasAProfile() throws Exception {
     user.setCurrentAccount(null);
 

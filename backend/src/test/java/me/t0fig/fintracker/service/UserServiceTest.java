@@ -151,9 +151,12 @@ class UserServiceTest {
   }
 
   @Test
-  void deletionIsDelegatedToTheRepository() {
-    service.deleteUserData(USERNAME);
+  void deletionRemovesExactlyThatUser() {
+    User user = new User(USERNAME, KEYCLOAK_ID);
+    user.setId(7L);
 
-    verify(userRepository).deleteByUsername(USERNAME);
+    service.deleteUser(user);
+
+    verify(userRepository).deleteById(7L);
   }
 }

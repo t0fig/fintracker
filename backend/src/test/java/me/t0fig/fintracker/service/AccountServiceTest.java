@@ -14,7 +14,6 @@ import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -82,15 +81,26 @@ class AccountServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: deleting the current account never clears User.currentAccount, leaving a"
-          + " dangling reference")
-  void deletingTheCurrentAccountDoesNotLeaveItCurrent() {
+  void deletingTheCurrentAccountSwitchesToAnotherOne() {
     Account current = user.getCurrentAccount();
+    Account other = new Account("SAVINGS");
+    user.addAccount(other);
     when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(current));
 
     service.deleteByIdAndOwner(1L, user);
 
-    assertThat(user.getCurrentAccount()).isNotSameAs(current);
+    assertThat(user.getCurrentAccount()).isSameAs(other);
+    assertThat(user.getAccounts()).containsExactly(other);
+  }
+
+  @Test
+  void theOnlyAccountCannotBeDeleted() {
+    Account only = user.getCurrentAccount();
+    when(accountRepository.findByIdAndOwner(1L, user)).thenReturn(Optional.of(only));
+
+    assertThatThrownBy(() -> service.deleteByIdAndOwner(1L, user))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("only account");
+    assertThat(user.getAccounts()).containsExactly(only);
   }
 }

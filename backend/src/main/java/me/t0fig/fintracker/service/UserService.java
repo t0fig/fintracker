@@ -67,7 +67,7 @@ public class UserService {
             });
   }
 
-  public void deleteUserData(String username) {
-    userRepository.deleteByUsername(username);
+  public void deleteUser(User user) {
+    userRepository.deleteById(user.getId());
   }
 }
