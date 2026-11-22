@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.service;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -44,8 +45,8 @@ public class TransactionService {
       LocalDate endDate,
       Integer category,
       List<String> tags,
-      Double minAmount,
-      Double maxAmount) {
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
 
     return transactionRepository.findAllByAccount(account).stream()
         .filter(t -> category == null || t.getCategory() == Category.fromId(category))
@@ -63,55 +64,58 @@ public class TransactionService {
                     || t.getDate().isAfter(startDate))
         .filter(
             t -> endDate == null || t.getDate().isEqual(endDate) || t.getDate().isBefore(endDate))
-        .filter(t -> minAmount == null || t.getAmount() >= minAmount)
-        .filter(t -> maxAmount == null || t.getAmount() <= maxAmount)
+        .filter(t -> minAmount == null || t.getAmount().compareTo(minAmount) >= 0)
+        .filter(t -> maxAmount == null || t.getAmount().compareTo(maxAmount) <= 0)
         .sorted((t1, t2) -> t2.getDate().compareTo(t1.getDate()))
         .toList();
   }
 
-  public double getSpendingByAccountDuringByTagsBetweenAmount(
+  public BigDecimal getSpendingByAccountDuringByTagsBetweenAmount(
       Account account,
       LocalDate startDate,
       LocalDate endDate,
       List<String> tags,
-      Double minAmount,
-      Double maxAmount) {
-    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
+    return sum(
+        getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
             account,
             startDate,
             endDate,
             Category.EXPENSE.getCategoryId(),
             tags,
             minAmount,
-            maxAmount)
-        .stream()
-        .mapToDouble(Transaction::getAmount)
-        .sum();
+            maxAmount));
   }
 
-  public double getIncomeByAccountDuringByTagsBetweenAmount(
+  public BigDecimal getIncomeByAccountDuringByTagsBetweenAmount(
       Account account,
       LocalDate startDate,
       LocalDate endDate,
       List<String> tags,
-      Double minAmount,
-      Double maxAmount) {
-    return getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
+    return sum(
+        getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
             account,
             startDate,
             endDate,
             Category.INCOME.getCategoryId(),
             tags,
             minAmount,
-            maxAmount)
-        .stream()
-        .mapToDouble(Transaction::getAmount)
-        .sum();
+            maxAmount));
   }
 
-  public double getBalanceOf(Account account) {
+  public BigDecimal getBalanceOf(Account account) {
     return getIncomeByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null)
-        - getSpendingByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null);
+        .subtract(
+            getSpendingByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null));
+  }
+
+  private static BigDecimal sum(List<Transaction> transactions) {
+    return transactions.stream()
+        .map(Transaction::getAmount)
+        .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
   }
 
   @Transactional

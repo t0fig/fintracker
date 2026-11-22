@@ -72,7 +72,7 @@ class TagServiceTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(4.5)
+            .amount(me.t0fig.fintracker.Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .build();
     transaction.setId(1L);

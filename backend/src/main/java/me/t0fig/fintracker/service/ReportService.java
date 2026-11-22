@@ -2,6 +2,7 @@ package me.t0fig.fintracker.service;
 
 import com.itextpdf.html2pdf.HtmlConverter;
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
@@ -35,21 +36,21 @@ public class ReportService {
       LocalDate endDate,
       Integer category,
       List<String> tags,
-      Double minAmount,
-      Double maxAmount) {
+      BigDecimal minAmount,
+      BigDecimal maxAmount) {
 
     List<Transaction> transactions =
         transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
             account, startDate, endDate, category, tags, minAmount, maxAmount);
     List<RecordTransaction> recordTransactions =
         transactions.stream().map(RecordTransaction::new).toList();
-    Double income =
+    BigDecimal income =
         transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
             account, startDate, endDate, tags, minAmount, maxAmount);
-    Double spending =
+    BigDecimal spending =
         transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
             account, startDate, endDate, tags, minAmount, maxAmount);
-    Double saved = income - spending;
+    BigDecimal saved = income.subtract(spending);
     String timePeriod = "all time";
     if (startDate != null && endDate != null) {
       timePeriod =
@@ -81,7 +82,7 @@ public class ReportService {
     String biggestSpending = "none";
     if (!transactions.isEmpty()) {
       Transaction biggestSpendingTransaction =
-          transactions.stream().max(Comparator.comparingDouble(Transaction::getAmount)).get();
+          transactions.stream().max(Comparator.comparing(Transaction::getAmount)).get();
       biggestSpending =
           biggestSpendingTransaction.getName()
               + ", "
@@ -97,7 +98,9 @@ public class ReportService {
           transactions.stream()
               .collect(
                   Collectors.groupingBy(
-                      Transaction::getDate, Collectors.summingDouble(Transaction::getAmount)))
+                      Transaction::getDate,
+                      Collectors.reducing(
+                          BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)))
               .entrySet()
               .stream()
               .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
@@ -118,12 +121,14 @@ public class ReportService {
               .collect(
                   Collectors.groupingBy(
                       Tag::getName,
-                      Collectors.summingDouble(
+                      Collectors.reducing(
+                          BigDecimal.ZERO,
                           tag ->
                               transactions.stream()
                                   .filter(t -> t.getTags().contains(tag))
-                                  .mapToDouble(Transaction::getAmount)
-                                  .sum())))
+                                  .map(Transaction::getAmount)
+                                  .reduce(BigDecimal.ZERO, BigDecimal::add),
+                          BigDecimal::add)))
               .entrySet()
               .stream()
               .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
@@ -167,7 +172,7 @@ public class ReportService {
   }
 
   private record RecordTransaction(
-      Long id, String name, String category, double amount, String tags, String date) {
+      Long id, String name, String category, BigDecimal amount, String tags, String date) {
 
     public RecordTransaction(Transaction transaction) {
       this(

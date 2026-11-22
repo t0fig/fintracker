@@ -8,6 +8,8 @@ import de.siegmar.fastcsv.reader.NamedCsvRecord;
 import de.siegmar.fastcsv.writer.CsvWriter;
 import java.io.IOException;
 import java.io.StringWriter;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -45,8 +47,8 @@ public class CSVImportExportService {
       LocalDate endDate,
       Integer category,
       List<String> tags,
-      Double minAmount,
-      Double maxAmount,
+      BigDecimal minAmount,
+      BigDecimal maxAmount,
       String fieldSeperator,
       Boolean includeHeader,
       Boolean encrypted,
@@ -136,7 +138,7 @@ public class CSVImportExportService {
                 Transaction.builder()
                     .name(rec.getField(NAME))
                     .category(Category.valueOf(rec.getField(CATEGORY)))
-                    .amount(Double.parseDouble(rec.getField(AMOUNT)))
+                    .amount(new BigDecimal(rec.getField(AMOUNT)).setScale(2, RoundingMode.HALF_UP))
                     .tags(
                         Stream.of(rec.getField(TAGS).split("-"))
                             .map(Tag::new)

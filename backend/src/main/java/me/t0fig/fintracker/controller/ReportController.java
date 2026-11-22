@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.controller;
 
 import java.io.ByteArrayOutputStream;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -35,8 +36,8 @@ public class ReportController {
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
-      @RequestParam(required = false) Double min,
-      @RequestParam(required = false) Double max) {
+      @RequestParam(required = false) BigDecimal min,
+      @RequestParam(required = false) BigDecimal max) {
     ByteArrayOutputStream pdfStream =
         reportService.generateReport(
             userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max);

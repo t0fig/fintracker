@@ -55,7 +55,7 @@ class ReportServiceTest {
     return Transaction.builder()
         .name(name)
         .category(category)
-        .amount(amount)
+        .amount(me.t0fig.fintracker.Money.money(amount))
         .date(date)
         .description("")
         .tags(tags)
@@ -77,12 +77,19 @@ class ReportServiceTest {
         .thenReturn(transactions);
     when(transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
             any(), any(), any(), any(), any(), any()))
-        .thenReturn(income);
+        .thenReturn(me.t0fig.fintracker.Money.money(income));
     when(transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
             any(), any(), any(), any(), any(), any()))
-        .thenReturn(spending);
+        .thenReturn(me.t0fig.fintracker.Money.money(spending));
 
-    service.generateReport(account, start, end, category, tags, min, max);
+    service.generateReport(
+        account,
+        start,
+        end,
+        category,
+        tags,
+        min == null ? null : java.math.BigDecimal.valueOf(min),
+        max == null ? null : java.math.BigDecimal.valueOf(max));
 
     ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
     verify(templateEngine).process(eq("report.html"), captor.capture());
@@ -97,9 +104,9 @@ class ReportServiceTest {
   void savedIsIncomeMinusSpending() {
     Context context = generate(List.of(), 1000.0, 400.0);
 
-    assertThat(context.getVariable("income")).isEqualTo(1000.0);
-    assertThat(context.getVariable("spending")).isEqualTo(400.0);
-    assertThat(context.getVariable("saved")).isEqualTo(600.0);
+    assertThat(context.getVariable("income")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
+    assertThat(context.getVariable("spending")).isEqualTo(me.t0fig.fintracker.Money.money(400));
+    assertThat(context.getVariable("saved")).isEqualTo(me.t0fig.fintracker.Money.money(600));
   }
 
   @Test
@@ -200,7 +207,7 @@ class ReportServiceTest {
             115.0);
 
     assertThat(context.getVariable("days_by_amount"))
-        .isEqualTo("02.01.2026 (spent 100.0), 01.01.2026 (spent 15.0)");
+        .isEqualTo("02.01.2026 (spent 100.00), 01.01.2026 (spent 15.00)");
   }
 
   @Test
@@ -263,6 +270,6 @@ class ReportServiceTest {
             0.0,
             15.0);
 
-    assertThat(context.getVariable("tags_by_amount")).isEqualTo("food (spent 15.0)");
+    assertThat(context.getVariable("tags_by_amount")).isEqualTo("food (spent 15.00)");
   }
 }

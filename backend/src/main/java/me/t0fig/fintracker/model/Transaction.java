@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.model;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -12,6 +13,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -56,7 +58,9 @@ public class Transaction {
   @Builder.Default
   private Category category = Category.EXPENSE;
 
-  @NonNull private Double amount;
+  @NonNull
+  @Column(precision = 19, scale = 2)
+  private BigDecimal amount;
 
   @NonNull @Builder.Default private String description = "";
 

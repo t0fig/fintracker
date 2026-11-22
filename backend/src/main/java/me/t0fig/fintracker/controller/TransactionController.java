@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.controller;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.exception.NotFoundException;
@@ -39,8 +40,8 @@ public class TransactionController {
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
-      @RequestParam(required = false) Double min,
-      @RequestParam(required = false) Double max) {
+      @RequestParam(required = false) BigDecimal min,
+      @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
         transactionService
             .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
@@ -87,33 +88,33 @@ public class TransactionController {
   }
 
   @GetMapping("/spending")
-  ResponseEntity<Double> getSpending(
+  ResponseEntity<BigDecimal> getSpending(
       Authentication authentication,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) List<String> tags,
-      @RequestParam(required = false) Double min,
-      @RequestParam(required = false) Double max) {
+      @RequestParam(required = false) BigDecimal min,
+      @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
         transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
             userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
   }
 
   @GetMapping("/income")
-  ResponseEntity<Double> getIncome(
+  ResponseEntity<BigDecimal> getIncome(
       Authentication authentication,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
       @RequestParam(required = false) List<String> tags,
-      @RequestParam(required = false) Double min,
-      @RequestParam(required = false) Double max) {
+      @RequestParam(required = false) BigDecimal min,
+      @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
         transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
             userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
   }
 
   @GetMapping("/balance")
-  ResponseEntity<Double> getBalance(Authentication authentication) {
+  ResponseEntity<BigDecimal> getBalance(Authentication authentication) {
     return ResponseEntity.ok(
         transactionService.getBalanceOf(userService.getCurrentAccountOfUser(authentication)));
   }

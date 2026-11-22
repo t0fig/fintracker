@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.tenancy;
 
+import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -44,7 +45,7 @@ class RefreshScopingIT extends AbstractPostgresIT {
         Transaction.builder()
             .name("rent-" + who)
             .category(Category.EXPENSE)
-            .amount(800.0)
+            .amount(money(800))
             .description("")
             .build());
     return repetition;

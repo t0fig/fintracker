@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -29,7 +30,12 @@ class TransactionFilterPropertyTest {
   private static final List<String> VOCABULARY = List.of("food", "work", "travel");
 
   record Criteria(
-      LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
+      LocalDate start,
+      LocalDate end,
+      Integer category,
+      List<String> tags,
+      BigDecimal min,
+      BigDecimal max) {
 
     Criteria refinedBy(Criteria extra) {
       return new Criteria(
@@ -50,14 +56,15 @@ class TransactionFilterPropertyTest {
     return Arbitraries.of(VOCABULARY).list().uniqueElements().ofMaxSize(3);
   }
 
+  private static Arbitrary<BigDecimal> amounts(String min) {
+    return Arbitraries.bigDecimals().between(new BigDecimal(min), new BigDecimal("100")).ofScale(2);
+  }
+
   @Provide
   Arbitrary<List<Transaction>> ledgers() {
     Arbitrary<Transaction> transaction =
         Combinators.combine(
-                Arbitraries.of(Category.class),
-                Arbitraries.doubles().between(0.01, 100).ofScale(2),
-                dayOfYear(),
-                tagSubset())
+                Arbitraries.of(Category.class), amounts("0.01"), dayOfYear(), tagSubset())
             .as(
                 (category, amount, date, tags) ->
                     Transaction.builder()
@@ -80,8 +87,8 @@ class TransactionFilterPropertyTest {
             dayOfYear().injectNull(0.5),
             Arbitraries.of(0, 1).injectNull(0.5),
             tagSubset().injectNull(0.5),
-            Arbitraries.doubles().between(0, 100).ofScale(2).injectNull(0.5),
-            Arbitraries.doubles().between(0, 100).ofScale(2).injectNull(0.5))
+            amounts("0").injectNull(0.5),
+            amounts("0").injectNull(0.5))
         .as(Criteria::new);
   }
 
@@ -134,5 +141,28 @@ class TransactionFilterPropertyTest {
     assertThat(income).noneMatch(expense::contains);
     assertThat(income).allMatch(t -> t.getCategory() == Category.INCOME);
     assertThat(expense).allMatch(t -> t.getCategory() == Category.EXPENSE);
+  }
+
+  // Deferred until money stopped being Double: with floating point, sums of
+  // cents drift and this fails for reasons unrelated to the logic.
+  @Property
+  void theTotalsAddUpToTheCentForAnyLedger(@ForAll("ledgers") List<Transaction> ledger) {
+    TransactionRepository repository = mock(TransactionRepository.class);
+    Account account = new Account("main");
+    when(repository.findAllByAccount(account)).thenReturn(ledger);
+    TransactionService service =
+        new TransactionService(
+            repository, mock(AccountRepository.class), mock(TagRepository.class));
+
+    BigDecimal income =
+        service.getIncomeByAccountDuringByTagsBetweenAmount(account, null, null, null, null, null);
+    BigDecimal spending =
+        service.getSpendingByAccountDuringByTagsBetweenAmount(
+            account, null, null, null, null, null);
+    BigDecimal everything =
+        ledger.stream().map(Transaction::getAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+    assertThat(income.add(spending)).isEqualByComparingTo(everything);
+    assertThat(service.getBalanceOf(account)).isEqualByComparingTo(income.subtract(spending));
   }
 }

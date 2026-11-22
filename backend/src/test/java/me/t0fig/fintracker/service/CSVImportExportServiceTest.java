@@ -50,7 +50,7 @@ class CSVImportExportServiceTest {
     return Transaction.builder()
         .name("coffee")
         .category(Category.EXPENSE)
-        .amount(amount)
+        .amount(me.t0fig.fintracker.Money.money(amount))
         .date(DATE)
         .description("morning")
         .tags(tags)
@@ -79,7 +79,7 @@ class CSVImportExportServiceTest {
     assertThat(export(null, null, null, null).lines())
         .containsExactly(
             "Name,Category,Amount,Tags,Description,Date",
-            "coffee,EXPENSE,4.5,food,morning,09.03.2026");
+            "coffee,EXPENSE,4.50,food,morning,09.03.2026");
   }
 
   @Test
@@ -87,7 +87,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
 
     assertThat(export(null, false, null, null).lines())
-        .containsExactly("coffee,EXPENSE,4.5,food,morning,09.03.2026");
+        .containsExactly("coffee,EXPENSE,4.50,food,morning,09.03.2026");
   }
 
   @Test
@@ -95,7 +95,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
 
     assertThat(export(";", false, null, null).lines())
-        .containsExactly("coffee;EXPENSE;4.5;food;morning;09.03.2026");
+        .containsExactly("coffee;EXPENSE;4.50;food;morning;09.03.2026");
   }
 
   @Test
@@ -153,7 +153,7 @@ class CSVImportExportServiceTest {
     String csv =
         """
         Name,Category,Amount,Tags,Description,Date
-        coffee,EXPENSE,4.5,food,morning,09.03.2026
+        coffee,EXPENSE,4.50,food,morning,09.03.2026
         salary,INCOME,2000.0,work,monthly,01.03.2026
         """;
 
@@ -164,8 +164,10 @@ class CSVImportExportServiceTest {
     assertThat(captor.getAllValues())
         .extracting(Transaction::getName, Transaction::getCategory, Transaction::getAmount)
         .containsExactly(
-            org.assertj.core.groups.Tuple.tuple("coffee", Category.EXPENSE, 4.5),
-            org.assertj.core.groups.Tuple.tuple("salary", Category.INCOME, 2000.0));
+            org.assertj.core.groups.Tuple.tuple(
+                "coffee", Category.EXPENSE, me.t0fig.fintracker.Money.money(4.5)),
+            org.assertj.core.groups.Tuple.tuple(
+                "salary", Category.INCOME, me.t0fig.fintracker.Money.money(2000)));
   }
 
   @Test
@@ -173,7 +175,7 @@ class CSVImportExportServiceTest {
     String csv =
         """
         Name,Category,Amount,Tags,Description,Date
-        coffee,EXPENSE,4.5,food,morning,09.03.2026
+        coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
     service.importCSV(account, csvFile(csv), null, null, null);
@@ -188,7 +190,7 @@ class CSVImportExportServiceTest {
     String csv =
         """
         Title,Kind,Sum,Labels,Note,Day
-        coffee,EXPENSE,4.5,food,morning,09.03.2026
+        coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
     assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
@@ -201,7 +203,7 @@ class CSVImportExportServiceTest {
       "known-issues S2: the first data row of a headerless file is consumed as the header, so"
           + " the import succeeds with zero rows instead of reporting missing headers")
   void aHeaderlessFileIsRejected() {
-    String csv = "coffee,EXPENSE,4.5,food,morning,09.03.2026\n";
+    String csv = "coffee,EXPENSE,4.50,food,morning,09.03.2026\n";
 
     assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)

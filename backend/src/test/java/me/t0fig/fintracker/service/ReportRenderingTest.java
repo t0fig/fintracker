@@ -46,7 +46,7 @@ class ReportRenderingTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(4.5)
+            .amount(me.t0fig.fintracker.Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .description("")
             .tags(tags)
@@ -59,10 +59,10 @@ class ReportRenderingTest {
         .thenReturn(List.of(coffee));
     when(transactions.getIncomeByAccountDuringByTagsBetweenAmount(
             any(), any(), any(), any(), any(), any()))
-        .thenReturn(1000.0);
+        .thenReturn(me.t0fig.fintracker.Money.money(1000));
     when(transactions.getSpendingByAccountDuringByTagsBetweenAmount(
             any(), any(), any(), any(), any(), any()))
-        .thenReturn(4.5);
+        .thenReturn(me.t0fig.fintracker.Money.money(4.5));
 
     pdf =
         new ReportService(engine, transactions)

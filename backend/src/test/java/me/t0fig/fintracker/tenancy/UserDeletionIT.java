@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.tenancy;
 
+import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
@@ -44,7 +45,7 @@ class UserDeletionIT extends AbstractPostgresIT {
         Transaction.builder()
             .name(name)
             .category(Category.EXPENSE)
-            .amount(10.0)
+            .amount(money(10))
             .date(LocalDate.of(2026, 1, 1))
             .description("")
             .build();

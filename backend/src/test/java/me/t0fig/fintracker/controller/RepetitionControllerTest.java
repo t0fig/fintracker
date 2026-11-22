@@ -69,7 +69,7 @@ class RepetitionControllerTest {
         Transaction.builder()
             .name("rent")
             .category(Category.EXPENSE)
-            .amount(800.0)
+            .amount(me.t0fig.fintracker.Money.money(800))
             .date(LocalDate.of(2026, 3, 1))
             .description("")
             .build());

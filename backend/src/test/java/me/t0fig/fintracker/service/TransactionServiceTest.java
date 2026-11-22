@@ -43,7 +43,7 @@ class TransactionServiceTest {
     return Transaction.builder()
         .name(name)
         .category(category)
-        .amount(amount)
+        .amount(me.t0fig.fintracker.Money.money(amount))
         .date(date)
         .tags(
             java.util.Arrays.stream(tagNames)
@@ -59,7 +59,13 @@ class TransactionServiceTest {
   private List<Transaction> filter(
       LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
     return service.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-        account, start, end, category, tags, min, max);
+        account,
+        start,
+        end,
+        category,
+        tags,
+        min == null ? null : me.t0fig.fintracker.Money.money(min),
+        max == null ? null : me.t0fig.fintracker.Money.money(max));
   }
 
   @Test
@@ -188,7 +194,7 @@ class TransactionServiceTest {
     assertThat(
             service.getSpendingByAccountDuringByTagsBetweenAmount(
                 account, null, null, null, null, null))
-        .isEqualTo(25.5);
+        .isEqualByComparingTo("25.5");
   }
 
   @Test
@@ -200,7 +206,7 @@ class TransactionServiceTest {
     assertThat(
             service.getIncomeByAccountDuringByTagsBetweenAmount(
                 account, null, null, null, null, null))
-        .isEqualTo(100.0);
+        .isEqualByComparingTo("100");
   }
 
   @Test
@@ -209,7 +215,7 @@ class TransactionServiceTest {
         transaction("a", Category.EXPENSE, 40.0, LocalDate.of(2026, 1, 1)),
         transaction("c", Category.INCOME, 100.0, LocalDate.of(2026, 1, 3)));
 
-    assertThat(service.getBalanceOf(account)).isEqualTo(60.0);
+    assertThat(service.getBalanceOf(account)).isEqualByComparingTo("60");
   }
 
   @Test

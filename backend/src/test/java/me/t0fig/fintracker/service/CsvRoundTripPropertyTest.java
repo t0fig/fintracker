@@ -52,7 +52,9 @@ class CsvRoundTripPropertyTest {
         Combinators.combine(
                 text,
                 Arbitraries.of(Category.class),
-                Arbitraries.doubles().between(0.01, 1_000_000).ofScale(2),
+                Arbitraries.bigDecimals()
+                    .between(new java.math.BigDecimal("0.01"), new java.math.BigDecimal("1000000"))
+                    .ofScale(2),
                 Arbitraries.integers().between(0, 365 * 30).map(LocalDate.of(2000, 1, 1)::plusDays),
                 text,
                 tags)

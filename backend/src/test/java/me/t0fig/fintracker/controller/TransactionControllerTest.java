@@ -55,7 +55,7 @@ class TransactionControllerTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(4.5)
+            .amount(me.t0fig.fintracker.Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .description("morning")
             .tags(Set.of(tag))
@@ -288,21 +288,22 @@ class TransactionControllerTest {
   void theAggregateEndpointsReturnBareNumbers() throws Exception {
     when(transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
             eq(account), any(), any(), any(), any(), any()))
-        .thenReturn(25.5);
+        .thenReturn(me.t0fig.fintracker.Money.money(25.5));
     when(transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
             eq(account), any(), any(), any(), any(), any()))
-        .thenReturn(100.0);
-    when(transactionService.getBalanceOf(account)).thenReturn(74.5);
+        .thenReturn(me.t0fig.fintracker.Money.money(100));
+    when(transactionService.getBalanceOf(account))
+        .thenReturn(me.t0fig.fintracker.Money.money(74.5));
 
     mockMvc
         .perform(get("/api/v1/transactions/spending").with(bearer()))
-        .andExpect(content().string("25.5"));
+        .andExpect(content().string("25.50"));
     mockMvc
         .perform(get("/api/v1/transactions/income").with(bearer()))
-        .andExpect(content().string("100.0"));
+        .andExpect(content().string("100.00"));
     mockMvc
         .perform(get("/api/v1/transactions/balance").with(bearer()))
-        .andExpect(content().string("74.5"));
+        .andExpect(content().string("74.50"));
   }
 
   @Test

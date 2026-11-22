@@ -98,7 +98,7 @@ class ReportControllerTest {
             eq(LocalDate.of(2026, 1, 31)),
             eq(1),
             eq(java.util.List.of("food")),
-            eq(5.0),
-            eq(50.0));
+            eq(new java.math.BigDecimal("5.0")),
+            eq(new java.math.BigDecimal("50.0")));
   }
 }

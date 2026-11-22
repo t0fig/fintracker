@@ -61,7 +61,11 @@ class RepetitionServiceTest {
   private Repetition scheduled(LocalDate startDate, RepetitionEnd end) {
     Repetition repetition = new Repetition(startDate, new RepetitionFrequencyDays(1), end);
     repetition.setTransaction(
-        Transaction.builder().name("rent").category(Category.EXPENSE).amount(100.0).build());
+        Transaction.builder()
+            .name("rent")
+            .category(Category.EXPENSE)
+            .amount(me.t0fig.fintracker.Money.money(100))
+            .build());
     account.addRepetition(repetition);
     when(repetitionRepository.findAll()).thenReturn(List.of(repetition));
     return repetition;
@@ -114,7 +118,7 @@ class RepetitionServiceTest {
             t -> {
               assertThat(t.getId()).isNull();
               assertThat(t.getName()).isEqualTo("rent");
-              assertThat(t.getAmount()).isEqualTo(100.0);
+              assertThat(t.getAmount()).isEqualTo(me.t0fig.fintracker.Money.money(100));
             });
   }
 

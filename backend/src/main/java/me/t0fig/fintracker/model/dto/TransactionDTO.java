@@ -2,6 +2,8 @@ package me.t0fig.fintracker.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -15,7 +17,7 @@ public record TransactionDTO(
     String name,
     String description,
     @JsonProperty("category") Integer categoryId,
-    Double amount,
+    BigDecimal amount,
     List<String> tags,
     @JsonFormat(pattern = "dd.MM.yyyy") LocalDate date) {
 
@@ -23,7 +25,8 @@ public record TransactionDTO(
     if (name == null || name.isBlank()) {
       throw new IllegalArgumentException("Transaction name is not provided!");
     }
-    if (amount == null || amount <= 0) {
+    BigDecimal money = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
+    if (money == null || money.signum() <= 0) {
       throw new IllegalArgumentException(
           "Transaction amount is not provided or is invalid (it should be greater than " + "0)!");
     }
@@ -40,7 +43,7 @@ public record TransactionDTO(
     return Transaction.builder()
         .name(name)
         .category(category)
-        .amount(amount)
+        .amount(money)
         .date(date == null ? LocalDate.now() : date)
         .description(description == null ? "" : description)
         .tags(tags)
