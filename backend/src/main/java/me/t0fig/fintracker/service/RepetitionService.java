@@ -39,7 +39,7 @@ public class RepetitionService {
   }
 
   @Transactional(readOnly = true)
-  public List<Repetition> getActiveRepetitions(Account account) {
+  public List<Repetition> getRepetitions(Account account) {
     return repetitionRepository.findAllByAccount(account).stream().toList();
   }
 

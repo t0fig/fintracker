@@ -83,7 +83,7 @@ class RepetitionControllerTest {
 
   @Test
   void listingReturnsTheNestedWireShape() throws Exception {
-    when(repetitionService.getActiveRepetitions(account)).thenReturn(List.of(stored()));
+    when(repetitionService.getRepetitions(account)).thenReturn(List.of(stored()));
 
     mockMvc
         .perform(get("/api/v1/repetitions").with(bearer()))
@@ -100,7 +100,7 @@ class RepetitionControllerTest {
 
   @Test
   void theWireNamesAreSnakeCaseNotTheJavaFieldNames() throws Exception {
-    when(repetitionService.getActiveRepetitions(account)).thenReturn(List.of(stored()));
+    when(repetitionService.getRepetitions(account)).thenReturn(List.of(stored()));
 
     mockMvc
         .perform(get("/api/v1/repetitions").with(bearer()))

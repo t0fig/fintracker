@@ -173,7 +173,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Test
   void repetitionListingIsScopedToTheAccount() {
-    assertThat(repetitionService.getActiveRepetitions(alice.account()))
+    assertThat(repetitionService.getRepetitions(alice.account()))
         .extracting(Repetition::getId)
         .containsExactly(alice.repetitionId())
         .doesNotContain(bob.repetitionId());

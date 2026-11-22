@@ -31,7 +31,7 @@ public class RepetitionController {
   @GetMapping
   public ResponseEntity<List<RepetitionDTO>> getAll(Authentication auth) {
     return ResponseEntity.ok(
-        repetitionService.getActiveRepetitions(userService.getCurrentAccountOfUser(auth)).stream()
+        repetitionService.getRepetitions(userService.getCurrentAccountOfUser(auth)).stream()
             .map(Repetition::toDTO)
             .toList());
   }

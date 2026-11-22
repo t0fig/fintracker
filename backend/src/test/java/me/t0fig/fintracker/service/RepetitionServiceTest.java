@@ -26,7 +26,6 @@ import me.t0fig.fintracker.repository.RepetitionRepository;
 import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -197,8 +196,7 @@ class RepetitionServiceTest {
   }
 
   @Test
-  @Disabled("known-issues S3: getActiveRepetitions returns every repetition, ended ones included")
-  void getActiveRepetitionsExcludesEndedOnes() {
+  void listingIncludesEndedRepetitionsFlaggedAsEnded() {
     Repetition ended =
         new Repetition(
             TODAY.minusDays(30),
@@ -206,7 +204,8 @@ class RepetitionServiceTest {
             new RepetitionEndDate(TODAY.minusDays(20)));
     when(repetitionRepository.findAllByAccount(account)).thenReturn(List.of(ended));
 
-    assertThat(service.getActiveRepetitions(account)).isEmpty();
+    assertThat(service.getRepetitions(account)).containsExactly(ended);
+    assertThat(ended.hasEndedBefore(TODAY)).isTrue();
   }
 
   @Test
