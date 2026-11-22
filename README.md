@@ -65,6 +65,7 @@ echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
 mkcert -install
 mkcert -cert-file volumes/tls/fintracker.com.pem \
        -key-file  volumes/tls/fintracker.com-key.pem fintracker.com
+cp "$(mkcert -CAROOT)/rootCA.pem" volumes/tls/   # trusted by the frontend server
 
 cp .env.template .env       # then fill it in, see Configuration
 

@@ -121,8 +121,11 @@ services:
       KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
       AUTH_SECRET: ${FRONTEND_AUTH_SECRET}
       API: http://api:8080/api/v1
-      #to be removed when deployed to production:
-      NODE_TLS_REJECT_UNAUTHORIZED: 0
+      # Server-side calls to Keycloak go through nginx over HTTPS. Trust the
+      # local mkcert root explicitly instead of disabling verification.
+      NODE_EXTRA_CA_CERTS: /etc/tls/rootCA.pem
+    volumes:
+      - ./volumes/tls/rootCA.pem:/etc/tls/rootCA.pem:ro
     networks:
       - reverse-proxy-frontend-network
       - frontend-api-network
