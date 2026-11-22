@@ -1,6 +1,4 @@
 import { env } from "$env/dynamic/private";
-import { redirect } from "@sveltejs/kit";
-import type { Session } from "@auth/sveltekit";
 
 export const get = async (path: string, access_token: string) => {
   return await fetch(env.API + path, {
@@ -51,7 +49,4 @@ export const remove = async (path: string, access_token: string) => {
   });
 };
 
-export const getAccessToken = (session: Session | null) => {
-  if (!session) redirect(302, "/");
-  return session.access_token;
-};
+export { getAccessToken } from "./session";
