@@ -29,6 +29,12 @@ export const validateRepetitionForm = (
       field: "endingCount"
     };
   }
+  if (form.get("endingType")?.toString() === "date" && !form.get("endingDate")?.toString()) {
+    return {
+      message: "With selected ending condition type you should provide an end date!",
+      field: "endingDate"
+    };
+  }
   if (!form.get("startDate")?.toString()) {
     return { message: "You should provide a starting date!", field: "startDate" };
   }

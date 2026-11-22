@@ -60,8 +60,7 @@ describe("transaction schemas", () => {
     expect(addTransactionSchema.safeParse(form({ name: "x", amount: "-1" })).success).toBe(false);
   });
 
-  // test.fails: correct behaviour, expected to fail while the row stands.
-  it.fails("reject a zero amount, known-issues S3: min(0) where the API requires > 0", () => {
+  it("reject a zero amount, which the API would refuse anyway", () => {
     expect(addTransactionSchema.safeParse(form({ name: "x", amount: "0" })).success).toBe(false);
   });
 });

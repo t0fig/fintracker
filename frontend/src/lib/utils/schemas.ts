@@ -1,9 +1,6 @@
 import { zfd } from "zod-form-data";
 import { z } from "zod";
 
-// Moved verbatim from the form actions, wording differences included. The
-// amount rule is min(0) while its message says positive; see schemas.test.ts.
-
 const name = (minMessage: string) =>
   zfd.text(z.string({ required_error: "Name is required!" }).min(1, { message: minMessage }));
 
@@ -11,7 +8,7 @@ const amount = (requiredError: string) =>
   zfd.numeric(
     z
       .number({ required_error: requiredError })
-      .min(0, { message: "Amount must be a positive number!" })
+      .positive({ message: "Amount must be a positive number!" })
   );
 
 /** Account add and tag add. */

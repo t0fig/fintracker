@@ -77,8 +77,7 @@ describe("validateRepetitionForm", () => {
     );
   });
 
-  // test.fails: correct behaviour, expected to fail while the row stands.
-  it.fails("requires an end date when ending on a date, known-issues S3: unchecked", () => {
+  it("requires an end date when ending on a date", () => {
     expect(
       validateRepetitionForm(
         form([
