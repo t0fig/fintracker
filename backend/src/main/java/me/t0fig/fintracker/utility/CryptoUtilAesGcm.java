@@ -3,6 +3,7 @@ package me.t0fig.fintracker.utility;
 import java.nio.ByteBuffer;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
@@ -10,6 +11,7 @@ import java.security.SecureRandom;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.KeySpec;
 import java.util.Base64;
+import javax.crypto.AEADBadTagException;
 import javax.crypto.Cipher;
 import javax.crypto.NoSuchPaddingException;
 import javax.crypto.SecretKey;
@@ -28,7 +30,8 @@ public class CryptoUtilAesGcm {
   private static final int SALT_LENGTH_BYTE = 16;
   private static final String ALGORITHM_TYPE = "AES";
   private static final int KEY_LENGTH = 256;
-  private static final int ITERATION_COUNT = 65536;
+  private static final int ITERATION_COUNT = 600_000;
+  private static final int LEGACY_ITERATION_COUNT = 65_536;
   private static final Charset UTF_8 = StandardCharsets.UTF_8;
 
   public static byte[] getRandomNonce(int length) {
@@ -39,16 +42,29 @@ public class CryptoUtilAesGcm {
 
   public static SecretKey getSecretKey(String password, byte[] salt)
       throws NoSuchAlgorithmException, InvalidKeySpecException {
-    KeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATION_COUNT, KEY_LENGTH);
+    return getSecretKey(password, salt, ITERATION_COUNT);
+  }
+
+  private static SecretKey getSecretKey(String password, byte[] salt, int iterations)
+      throws NoSuchAlgorithmException, InvalidKeySpecException {
+    KeySpec spec = new PBEKeySpec(password.toCharArray(), salt, iterations, KEY_LENGTH);
 
     SecretKeyFactory factory = SecretKeyFactory.getInstance(FACTORY_INSTANCE);
     return new SecretKeySpec(factory.generateSecret(spec).getEncoded(), ALGORITHM_TYPE);
   }
 
   public static String encrypt(String password, String plainMessage) {
+    return encrypt(password, plainMessage, ITERATION_COUNT);
+  }
+
+  static String encryptLegacy(String password, String plainMessage) {
+    return encrypt(password, plainMessage, LEGACY_ITERATION_COUNT);
+  }
+
+  private static String encrypt(String password, String plainMessage, int iterations) {
     try {
       byte[] salt = getRandomNonce(SALT_LENGTH_BYTE);
-      SecretKey secretKey = getSecretKey(password, salt);
+      SecretKey secretKey = getSecretKey(password, salt, iterations);
 
       byte[] iv = getRandomNonce(IV_LENGTH_BYTE);
       Cipher cipher = initCipher(Cipher.ENCRYPT_MODE, secretKey, iv);
@@ -62,33 +78,40 @@ public class CryptoUtilAesGcm {
               .put(encryptedMessageByte)
               .array();
       return Base64.getEncoder().encodeToString(cipherByte);
-    } catch (Exception e) {
-      throw new WrongFilePasswordException("Wrong password provided for file encryption!");
+    } catch (GeneralSecurityException e) {
+      throw new IllegalStateException("File encryption failed!", e);
     }
   }
 
   public static String decrypt(String password, String cipherMessage) {
+    byte[] iv = new byte[IV_LENGTH_BYTE];
+    byte[] salt = new byte[SALT_LENGTH_BYTE];
+    byte[] encryptedByte;
     try {
-      byte[] decodedCipherByte = Base64.getDecoder().decode(cipherMessage.getBytes(UTF_8));
-      ByteBuffer byteBuffer = ByteBuffer.wrap(decodedCipherByte);
-
-      byte[] iv = new byte[IV_LENGTH_BYTE];
+      ByteBuffer byteBuffer =
+          ByteBuffer.wrap(Base64.getMimeDecoder().decode(cipherMessage.strip().getBytes(UTF_8)));
+      if (byteBuffer.remaining() <= IV_LENGTH_BYTE + SALT_LENGTH_BYTE + TAG_LENGTH_BIT / 8) {
+        throw new IllegalArgumentException("too short");
+      }
       byteBuffer.get(iv);
-
-      byte[] salt = new byte[SALT_LENGTH_BYTE];
       byteBuffer.get(salt);
-
-      byte[] encryptedByte = new byte[byteBuffer.remaining()];
+      encryptedByte = new byte[byteBuffer.remaining()];
       byteBuffer.get(encryptedByte);
-
-      SecretKey secretKey = getSecretKey(password, salt);
-      Cipher cipher = initCipher(Cipher.DECRYPT_MODE, secretKey, iv);
-
-      byte[] decryptedMessageByte = cipher.doFinal(encryptedByte);
-      return new String(decryptedMessageByte, UTF_8);
-    } catch (Exception e) {
-      throw new WrongFilePasswordException("Wrong password provided for file decryption!");
+    } catch (IllegalArgumentException e) {
+      throw new IllegalArgumentException("The file is not an encrypted Fintracker export!");
     }
+    for (int iterations : new int[] {ITERATION_COUNT, LEGACY_ITERATION_COUNT}) {
+      try {
+        Cipher cipher =
+            initCipher(Cipher.DECRYPT_MODE, getSecretKey(password, salt, iterations), iv);
+        return new String(cipher.doFinal(encryptedByte), UTF_8);
+      } catch (AEADBadTagException e) {
+        continue;
+      } catch (GeneralSecurityException e) {
+        throw new IllegalStateException("File decryption failed!", e);
+      }
+    }
+    throw new WrongFilePasswordException("Wrong password provided for file decryption!");
   }
 
   private static Cipher initCipher(int mode, SecretKey secretKey, byte[] iv)

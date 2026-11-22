@@ -251,10 +251,6 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  @Disabled(
-      "known-issues S2: encrypt and decrypt both catch Exception and rethrow"
-          + " WrongFilePasswordException, so corrupt input is indistinguishable from a bad"
-          + " password")
   void corruptInputIsNotReportedAsAWrongPassword() {
     MockMultipartFile file = csvFile("this is not base64 ciphertext at all");
 
