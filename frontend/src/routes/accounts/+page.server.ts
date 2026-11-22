@@ -1,7 +1,6 @@
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
-import { zfd } from "zod-form-data";
-import { z } from "zod";
+import { nameSchema, renameAccountSchema } from "$lib/utils/schemas";
 
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
@@ -40,13 +39,7 @@ export const actions: Actions = {
     const session = await event.locals.auth();
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    const schema = zfd.formData({
-      name: zfd.text(
-        z
-          .string({ required_error: "Name is required!" })
-          .min(1, { message: "Name must be at least 1 character long!" })
-      )
-    });
+    const schema = nameSchema;
     const result = schema.safeParse(formData);
     if (!result.success) {
       const data = {
@@ -103,18 +96,7 @@ export const actions: Actions = {
     const session = await event.locals.auth();
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    const schema = zfd.formData({
-      id: zfd.numeric(
-        z
-          .number({ required_error: "Id is required!" })
-          .min(1, { message: "Id must be a positive integer!" })
-      ),
-      name: zfd.text(
-        z
-          .string({ required_error: "Name is required!" })
-          .min(1, { message: "Name must be at least 1 character long!" })
-      )
-    });
+    const schema = renameAccountSchema;
     const result = schema.safeParse(formData);
     if (!result.success) {
       const data = {

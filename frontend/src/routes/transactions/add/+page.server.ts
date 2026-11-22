@@ -1,7 +1,6 @@
 import { fail, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
-import { zfd } from "zod-form-data";
-import { z } from "zod";
+import { addTransactionSchema } from "$lib/utils/schemas";
 
 import "$lib/utils/requestHelpers";
 import { getAccessToken } from "$lib/utils/requestHelpers";
@@ -32,18 +31,7 @@ export const actions: Actions = {
     const session = await event.locals.auth();
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    const schema = zfd.formData({
-      name: zfd.text(
-        z
-          .string({ required_error: "Name is required!" })
-          .min(1, { message: "Transaction name must be at least 1 character long!" })
-      ),
-      amount: zfd.numeric(
-        z
-          .number({ required_error: "Amount is required" })
-          .min(0, { message: "Amount must be a positive number!" })
-      )
-    });
+    const schema = addTransactionSchema;
     const result = schema.safeParse(formData);
     if (!result.success) {
       const data = {
