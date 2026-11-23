@@ -81,7 +81,10 @@ docker compose down -v      # deletes both databases
 ```
 
 `down -v` is also the only way to apply edits to the Keycloak realm import,
-since Keycloak imports a realm only when it does not already exist.
+since Keycloak imports a realm only when it does not already exist. It is
+required once after upgrading past the 2024 schema too: Flyway creates the
+application schema from its own baseline and refuses a database Hibernate
+built.
 
 ## Configuration
 
