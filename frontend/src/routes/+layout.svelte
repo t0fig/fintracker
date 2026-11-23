@@ -39,7 +39,7 @@
         </form>
       {:else}
         <form action="/signin" method="POST">
-          <input name="providerId" type="hidden" value="" />
+          <input name="providerId" type="hidden" value="keycloak" />
           <button class="btn btn-primary btn-sm" type="submit">Sign in</button>
         </form>
       {/if}
