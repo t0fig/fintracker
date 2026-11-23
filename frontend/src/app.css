@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@font-face {
+  font-family: "Quicksand";
+  src: url("/fonts/Quicksand.ttf");
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: "Quicksand", ui-sans-serif, system-ui, sans-serif;
+  --color-primary-50: oklch(0.98 0.03 85);
+  --color-primary-100: oklch(0.95 0.07 85);
+  --color-primary-200: oklch(0.9 0.12 85);
+  --color-primary-300: oklch(0.85 0.15 82);
+  --color-primary-400: oklch(0.8 0.16 78);
+  --color-primary-500: oklch(0.74 0.16 72);
+  --color-primary-600: oklch(0.65 0.15 65);
+  --color-primary-700: oklch(0.54 0.13 60);
+  --color-primary-800: oklch(0.44 0.1 58);
+  --color-primary-900: oklch(0.37 0.08 56);
+}
+
+@layer base {
+  html,
+  body {
+    @apply h-full;
+  }
+  body {
+    @apply bg-slate-50 font-sans text-slate-900 dark:bg-slate-900 dark:text-slate-100;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-500 disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-primary-500 text-slate-900 hover:bg-primary-400;
+  }
+  .btn-ghost {
+    @apply border border-slate-300 hover:bg-slate-200 dark:border-slate-600 dark:hover:bg-slate-700;
+  }
+  .btn-sm {
+    @apply px-3 py-1 text-sm;
+  }
+  .input {
+    @apply rounded-xl border-slate-300 bg-white text-slate-900 focus:border-primary-500 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100;
+  }
+  .input-error {
+    @apply border-red-500 ring-1 ring-red-500;
+  }
+  .panel {
+    @apply rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800;
+  }
+  .field-label {
+    @apply mb-1 block text-sm font-semibold text-slate-600 dark:text-slate-300;
+  }
+  .badge {
+    @apply inline-block rounded-full bg-primary-500 px-2 py-0.5 text-xs font-semibold text-slate-900;
+  }
+  .alert {
+    @apply rounded-2xl bg-red-100 p-3 text-center text-red-900 dark:bg-red-950 dark:text-red-100;
+  }
+  .data-table {
+    @apply w-full text-center text-sm;
+  }
+  .data-table th {
+    @apply border-b border-slate-300 p-2 dark:border-slate-600;
+  }
+  .data-table td {
+    @apply p-2;
+  }
+  .data-table tbody tr {
+    @apply odd:bg-slate-100 hover:bg-primary-100 dark:odd:bg-slate-800/60 dark:hover:bg-slate-700;
+  }
+}

@@ -1,86 +1,73 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
-  import { ListBox, ListBoxItem } from "@skeletonlabs/skeleton";
+  import Alerts from "$lib/components/Alerts.svelte";
 
-  export let data: PageData;
-  export let form: ActionData;
-  $: accounts = data.accounts || [];
-  $: selectedAccountId = data?.current?.id || 0;
+  let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  function onSubmit({ formData }: { formData: FormData }) {
-    formData.set("id", selectedAccountId.toString());
-  }
+  const accounts = $derived(data.accounts ?? []);
+  const currentId = $derived(data.current?.id ?? 0);
 </script>
 
-<div class="flex flex-col justify-center items-center">
-  <ListBox class="bg-surface-100-800-token p-6 m-8 w-96 font-bold">
-    {#each accounts as { id, name } (id)}
-      <form action="?/switch" method="post" use:enhance>
-        <input hidden type="number" name="id" bind:value={id} />
-        <button class="mb-3 w-full" type="submit">
-          <ListBoxItem bind:group={selectedAccountId} name="x" value={id}>
-            {name}
-            <svelte:fragment slot="trail">
-              <form class="w-3" action="?/remove" method="post" use:enhance>
-                <input hidden type="number" name="id" bind:value={id} />
-                {#if id !== selectedAccountId}
-                  <button type="submit">ㄨ</button>
-                {/if}
-              </form>
-            </svelte:fragment>
-          </ListBoxItem>
-        </button>
-      </form>
-    {/each}
-    <div class="flex justify-around">
-      <span class="badge variant-filled-primary">Income: {data?.income}</span>
-      <span class="badge variant-filled-primary">Expense: {data?.expense}</span>
-      <span class="badge variant-filled-primary">Balance: {data?.balance}</span>
-    </div>
-  </ListBox>
+<div class="mx-auto flex max-w-md flex-col gap-6 p-6">
+  <section aria-labelledby="accounts-heading" class="panel">
+    <h1 class="mb-3 text-lg font-bold" id="accounts-heading">Accounts</h1>
+    <ul class="flex flex-col gap-1">
+      {#each accounts as account (account.id)}
+        <li class="flex items-center gap-2">
+          <form action="?/switch" class="flex-1" method="post" use:enhance>
+            <input name="id" type="hidden" value={account.id} />
+            <button
+              aria-current={account.id === currentId ? "true" : undefined}
+              class="w-full rounded-xl px-3 py-2 text-left font-semibold hover:bg-primary-100 aria-[current=true]:bg-primary-500 aria-[current=true]:text-slate-900 dark:hover:bg-slate-700"
+              type="submit"
+            >
+              {account.name}
+            </button>
+          </form>
+          {#if account.id !== currentId}
+            <form action="?/remove" method="post" use:enhance>
+              <input name="id" type="hidden" value={account.id} />
+              <button aria-label="Delete account {account.name}" class="btn btn-ghost btn-sm">
+                ×
+              </button>
+            </form>
+          {/if}
+        </li>
+      {/each}
+    </ul>
+    <dl class="mt-4 flex justify-around gap-2 text-center text-sm">
+      <div>
+        <dt class="font-semibold">Income</dt>
+        <dd>{data.income?.toFixed(2)}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Expense</dt>
+        <dd>{data.expense?.toFixed(2)}</dd>
+      </div>
+      <div>
+        <dt class="font-semibold">Balance</dt>
+        <dd>{data.balance?.toFixed(2)}</dd>
+      </div>
+    </dl>
+  </section>
 
-  <form class="mt-3 mb-3" method="post" use:enhance={onSubmit}>
-    <input hidden name="id" type="number" value={selectedAccountId} />
-    <div class="flex flex-col items-center">
+  <form class="flex flex-col items-center gap-3" method="post" use:enhance>
+    <input name="id" type="hidden" value={currentId} />
+    <label class="w-64">
+      <span class="field-label">Account name</span>
       <input
-        class="input w-64 {form?.errorFields?.includes('name') ? 'input-error' : ''}"
+        class="input w-full {form?.errorFields?.includes('name') ? 'input-error' : ''}"
         name="name"
-        placeholder="Name"
         type="text"
         value={form?.data?.name ?? ""}
       />
-      <div class="flex justify-center">
-        <button
-          class="btn variant-filled-primary mt-4 ml-2 mr-2 w-20"
-          formaction="?/add"
-          type="submit"
-          >Add
-        </button>
-        <button
-          class="btn variant-filled-primary mt-4 ml-2 mr-2 w-20"
-          formaction="?/rename"
-          type="submit"
-          >Rename
-        </button>
-      </div>
+    </label>
+    <div class="flex gap-3">
+      <button class="btn btn-primary" formaction="?/add" type="submit">Add</button>
+      <button class="btn btn-primary" formaction="?/rename" type="submit">Rename current</button>
     </div>
   </form>
 
-  {#each form?.errors || [] as error}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-      {error.message}
-    </div>
-  {/each}
-
-  {#if form?.errorMsg}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-      {form.errorMsg}
-    </div>
-  {/if}
-  {#if data?.errorMsg}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center">
-      {data.errorMsg}
-    </div>
-  {/if}
+  <Alerts {data} {form} />
 </div>

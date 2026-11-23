@@ -1,91 +1,90 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
-  import { type PaginationSettings, Paginator } from "@skeletonlabs/skeleton";
   import { enhance } from "$app/forms";
-  import type { Repetition } from "$lib/api";
+  import Alerts from "$lib/components/Alerts.svelte";
+  import Paginator from "$lib/components/Paginator.svelte";
+  import { pageSlice } from "$lib/utils/pagination";
 
-  export let data: PageData;
-  export let form: ActionData;
-  let repetitions: Repetition[] = [];
-  $: {
-    repetitions = data.repetitions || [];
-  }
-  let paginationSettings: PaginationSettings = {
-    page: 0,
-    limit: 5,
-    size: repetitions.length,
-    amounts: [1, 2, 5, 10]
+  let { data, form }: { data: PageData; form: ActionData } = $props();
+
+  const repetitions = $derived(data.repetitions ?? []);
+  let page = $state(0);
+  let size = $state(5);
+  const visible = $derived(pageSlice(repetitions, page, size));
+
+  const units: Record<string, string> = {
+    daily: "day",
+    weekly: "week",
+    monthly: "month",
+    yearly: "year"
   };
-  $: paginatedSource = repetitions.slice(
-    paginationSettings.page * paginationSettings.limit,
-    paginationSettings.page * paginationSettings.limit + paginationSettings.limit
-  );
-  $: paginationSettings.size = repetitions.length;
+  const every = (type?: string, value?: number) =>
+    type ? `every ${value ?? 1} ${units[type] ?? type}${(value ?? 1) === 1 ? "" : "s"}` : "";
+  const ends = (end: { ending_type?: string; ending_date?: string; count?: number }) =>
+    end.ending_type === "count"
+      ? `after ${end.count} times`
+      : end.ending_type === "date"
+        ? `on ${end.ending_date}`
+        : "never";
 </script>
 
-<div class="table-container">
-  <table class="table table-hover mb-3 text-center">
-    <thead>
-      <tr>
-        <th class="text-center">Name</th>
-        <th class="text-center">Category</th>
-        <th class="text-center">Amount</th>
-        <th class="text-center">Start date</th>
-        <th class="text-center">Has ended</th>
-        <th class="text-center">Frequency</th>
-        <th class="text-center">...</th>
-        <th class="flex justify-center">
-          <form action="?/add" method="post" use:enhance>
-            <button class="btn rounded-2xl variant-filled-primary" type="submit">Add</button>
-          </form>
-        </th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody class="font-bold">
-      {#each paginatedSource as row (row.id)}
+<div class="flex flex-col gap-4 p-4">
+  <div class="panel overflow-x-auto">
+    <table class="data-table">
+      <caption class="sr-only">Scheduled transactions</caption>
+      <thead>
         <tr>
-          <td>{row.transaction.name}</td>
-          <td>{row.transaction.category === 0 ? "INCOME" : "EXPENSE"}</td>
-          <td>{row.transaction.amount}</td>
-          <td>{row.start_date}</td>
-          <td>{row.ended ? "YES" : "NO"}</td>
-          <td>...</td>
-          <td>...</td>
-          <th>
-            <form method="POST" action="?/modify" use:enhance>
-              <input type="hidden" name="id" bind:value={row.id} />
-              <button class="btn-sm rounded-2xl variant-filled-primary w-28" type="submit"
-                >View/Modify
-              </button>
-            </form>
-          </th>
-          <th>
-            <form method="POST" action="?/remove" use:enhance>
-              <input type="hidden" name="id" bind:value={row.id} />
-              <button class="btn-sm rounded-2xl variant-filled-primary" type="submit">ㄨ</button>
+          <th scope="col">Name</th>
+          <th scope="col">Category</th>
+          <th scope="col">Amount</th>
+          <th scope="col">Start date</th>
+          <th scope="col">Repeats</th>
+          <th scope="col">Ends</th>
+          <th scope="col">Has ended</th>
+          <th scope="col" colspan="2">
+            <form action="?/add" method="post" use:enhance>
+              <button class="btn btn-primary btn-sm" type="submit">Add</button>
             </form>
           </th>
         </tr>
-      {/each}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {#each visible as row (row.id)}
+          <tr>
+            <td>{row.transaction.name}</td>
+            <td>{row.transaction.category === 0 ? "INCOME" : "EXPENSE"}</td>
+            <td class="tabular-nums">{Number(row.transaction.amount).toFixed(2)}</td>
+            <td>{row.start_date}</td>
+            <td>{every(row.frequency.type, row.frequency.value)}</td>
+            <td>{ends(row.ending_condition)}</td>
+            <td>{row.ended ? "YES" : "NO"}</td>
+            <td>
+              <form action="?/modify" method="POST" use:enhance>
+                <input name="id" type="hidden" value={row.id} />
+                <button class="btn btn-primary btn-sm" type="submit">View/Modify</button>
+              </form>
+            </td>
+            <td>
+              <form action="?/remove" method="POST" use:enhance>
+                <input name="id" type="hidden" value={row.id} />
+                <button
+                  aria-label="Delete {row.transaction.name}"
+                  class="btn btn-ghost btn-sm"
+                  type="submit"
+                >
+                  ×
+                </button>
+              </form>
+            </td>
+          </tr>
+        {:else}
+          <tr><td colspan="9">No scheduled transactions.</td></tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+
+  <Paginator bind:page bind:size total={repetitions.length} />
+
+  <Alerts {data} {form} />
 </div>
-
-<Paginator
-  bind:settings={paginationSettings}
-  class="p-3"
-  showFirstLastButtons={true}
-  showPreviousNextButtons={true}
-/>
-
-{#if form?.errorMsg}
-  <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-    {form.errorMsg}
-  </div>
-{/if}
-{#if data?.errorMsg}
-  <div class="bg-error-50-900-token rounded-2xl p-3 text-center">
-    {data.errorMsg}
-  </div>
-{/if}

@@ -1,72 +1,70 @@
 <script lang="ts">
-  import "../app.postcss";
-  import {
-    AppBar,
-    AppShell,
-    Drawer,
-    getDrawerStore,
-    initializeStores,
-    LightSwitch
-  } from "@skeletonlabs/skeleton";
+  import "../app.css";
+  import type { Snippet } from "svelte";
+  import { page } from "$app/state";
   import Navigation from "$lib/components/Navigation.svelte";
-  import { page } from "$app/stores";
-  import { SignIn, SignOut } from "@auth/sveltekit/components";
+  import ThemeToggle from "$lib/components/ThemeToggle.svelte";
 
-  initializeStores();
-  const drawerStore = getDrawerStore();
+  let { children }: { children: Snippet } = $props();
 
-  function drawerOpen(): void {
-    drawerStore.open({});
-  }
+  let drawer: HTMLDialogElement | undefined = $state();
+  const signedIn = $derived(Boolean(page.data.session));
 </script>
 
-{#if $page.data.session}
-  <Drawer>
-    <Navigation />
-  </Drawer>
-{/if}
-<AppShell slotSidebarLeft={"bg-surface-500/5 w-0" + ($page.data.session ? " lg:w-64" : "")}>
-  <svelte:fragment slot="header">
-    <AppBar>
-      <div class="flex justify-end font-bold">
-        {#if $page.data.currentAccount}
-          <span class="badge-glass p-2 bg-surface-200-700-token rounded-2xl text-xs lg:text-base"
-            >Account: {$page.data.currentAccount.name}</span
-          >
-        {/if}
-      </div>
-      <svelte:fragment slot="lead">
-        <div class="flex items-center">
-          {#if $page.data.session}
-            <button class="lg:hidden btn btn-sm mr-4" on:click={drawerOpen}>
-              <span>
-                <svg class="fill-token w-4 h-4" viewBox="0 0 100 80">
-                  <rect height="20" width="100" />
-                  <rect height="20" width="100" y="30" />
-                  <rect height="20" width="100" y="60" />
-                </svg>
-              </span>
-            </button>
-          {/if}
-          <strong class="text-xl uppercase hidden lg:contents">Fintracker</strong>
-        </div>
-      </svelte:fragment>
-      <svelte:fragment slot="trail">
-        {#if $page.data.session}
-          <SignOut>
-            <div class="btn btn-sm variant-ghost-surface" slot="submitButton">Sign out</div>
-          </SignOut>
-        {:else}
-          <SignIn>
-            <div class="btn btn-sm variant-ghost-surface" slot="submitButton">Sign in</div>
-          </SignIn>
-        {/if}
-        <LightSwitch />
-      </svelte:fragment>
-    </AppBar>
-  </svelte:fragment>
-  <svelte:fragment slot="sidebarLeft">
-    <Navigation />
-  </svelte:fragment>
-  <slot />
-</AppShell>
+<div class="flex h-full flex-col">
+  <header
+    class="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-800"
+  >
+    <div class="flex items-center gap-3">
+      {#if signedIn}
+        <button
+          aria-label="Open menu"
+          class="btn btn-ghost btn-sm lg:hidden"
+          onclick={() => drawer?.showModal()}
+          type="button"
+        >
+          ☰
+        </button>
+      {/if}
+      <strong class="text-xl uppercase">Fintracker</strong>
+    </div>
+    <div class="flex items-center gap-3">
+      {#if page.data.currentAccount}
+        <span class="badge text-sm">Account: {page.data.currentAccount.name}</span>
+      {/if}
+      <!-- Plain posts: the routes redirect to Keycloak, which a full page load follows. -->
+      {#if signedIn}
+        <form action="/signout" method="POST">
+          <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+        </form>
+      {:else}
+        <form action="/signin" method="POST">
+          <input name="providerId" type="hidden" value="" />
+          <button class="btn btn-primary btn-sm" type="submit">Sign in</button>
+        </form>
+      {/if}
+      <ThemeToggle />
+    </div>
+  </header>
+
+  <div class="flex min-h-0 flex-1">
+    {#if signedIn}
+      <aside
+        class="hidden w-64 shrink-0 overflow-y-auto border-r border-slate-200 bg-white lg:block dark:border-slate-700 dark:bg-slate-800"
+      >
+        <Navigation />
+      </aside>
+      <dialog
+        aria-label="Menu"
+        bind:this={drawer}
+        class="m-0 h-full max-h-none w-64 bg-white backdrop:bg-black/50 dark:bg-slate-800 dark:text-slate-100"
+        onclick={(event) => event.target === drawer && drawer.close()}
+      >
+        <Navigation onNavigate={() => drawer?.close()} />
+      </dialog>
+    {/if}
+    <main class="min-w-0 flex-1 overflow-y-auto">
+      {@render children()}
+    </main>
+  </div>
+</div>

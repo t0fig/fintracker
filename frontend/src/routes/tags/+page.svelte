@@ -1,56 +1,44 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
-  import { ListBox, ListBoxItem } from "@skeletonlabs/skeleton";
+  import Alerts from "$lib/components/Alerts.svelte";
 
-  export let data: PageData;
-  export let form: ActionData;
-  $: tags = data.tags || [];
-  let selected = 0;
+  let { data, form }: { data: PageData; form: ActionData } = $props();
+
+  const tags = $derived(data.tags ?? []);
 </script>
 
-<div class="flex flex-col justify-center items-center">
-  <ListBox
-    class="bg-surface-100-800-token p-6 m-8 w-96 text-surface-900-50-token font-bold text-2xl"
-    disabled
-  >
-    {#each tags as { id, name } (id)}
-      <ListBoxItem bind:group={selected} name="x" value={id}>
-        {name}
-        <svelte:fragment slot="trail">
-          <form class="w-3" action="?/remove" method="post" use:enhance>
-            <input hidden type="number" name="id" bind:value={id} />
-            <button type="submit">ㄨ</button>
+<div class="mx-auto flex max-w-md flex-col gap-6 p-6">
+  <section aria-labelledby="tags-heading" class="panel">
+    <h1 class="mb-3 text-lg font-bold" id="tags-heading">Tags</h1>
+    {#if tags.length === 0}
+      <p class="text-slate-500">No tags yet.</p>
+    {/if}
+    <ul class="flex flex-col gap-1">
+      {#each tags as tag (tag.id)}
+        <li class="flex items-center justify-between rounded-xl px-3 py-2 font-semibold">
+          {tag.name}
+          <form action="?/remove" method="post" use:enhance>
+            <input name="id" type="hidden" value={tag.id} />
+            <button aria-label="Delete tag {tag.name}" class="btn btn-ghost btn-sm">×</button>
           </form>
-        </svelte:fragment>
-      </ListBoxItem>
-    {/each}
-  </ListBox>
-  <form action="?/add" class="flex justify-center mb-3" method="post" use:enhance>
-    <input
-      class="input w-64 {form?.errorFields?.includes('name') ? 'input-error' : ''}"
-      name="name"
-      placeholder="Name of new tag"
-      type="text"
-      value={form?.data?.name ?? ""}
-    />
-    <button class="btn variant-filled-primary ml-4 w-20" type="submit">Add</button>
+        </li>
+      {/each}
+    </ul>
+  </section>
+
+  <form action="?/add" class="flex items-end justify-center gap-3" method="post" use:enhance>
+    <label class="w-64">
+      <span class="field-label">New tag</span>
+      <input
+        class="input w-full {form?.errorFields?.includes('name') ? 'input-error' : ''}"
+        name="name"
+        type="text"
+        value={form?.data?.name ?? ""}
+      />
+    </label>
+    <button class="btn btn-primary" type="submit">Add</button>
   </form>
 
-  {#each form?.errors || [] as error}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-      {error.message}
-    </div>
-  {/each}
-
-  {#if form?.errorMsg}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-      {form.errorMsg}
-    </div>
-  {/if}
-  {#if data?.errorMsg}
-    <div class="bg-error-50-900-token rounded-2xl p-3 text-center mb-1">
-      {data.errorMsg}
-    </div>
-  {/if}
+  <Alerts {data} {form} />
 </div>

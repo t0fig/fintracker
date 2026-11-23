@@ -18,7 +18,7 @@ export const load: PageServerLoad = async (event) => {
     return {
       tags: await getTags(access_token)
     };
-  } catch (e) {
+  } catch {
     return {
       errorMsg:
         "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
@@ -56,7 +56,7 @@ export const actions: Actions = {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }
-    } catch (e) {
+    } catch {
       return {
         errorMsg:
           "Unexpected error occurred while adding account. Please try again and refresh page if needed."
