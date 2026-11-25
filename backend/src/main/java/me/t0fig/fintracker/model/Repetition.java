@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.Table;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,7 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 @Data
 @NoArgsConstructor
 @Entity
+@Table(name = "repetitions")
 @ToString(exclude = {"account"})
 public class Repetition {
 
