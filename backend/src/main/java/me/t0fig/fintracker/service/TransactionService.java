@@ -169,7 +169,7 @@ public class TransactionService {
             (originalTransaction) -> {
               transaction.setId(id);
               Set<Tag> tags = transaction.getTags();
-              transaction.removeTags(Set.copyOf(originalTransaction.getTags()));
+              transaction.removeTags(originalTransaction.getTags());
               transaction.setTags(new LinkedHashSet<>());
               addTagsToTransaction(account, tags, transaction);
               accountRepository.save(account);

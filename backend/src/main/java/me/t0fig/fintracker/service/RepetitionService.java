@@ -71,7 +71,7 @@ public class RepetitionService {
     Transaction transaction = repetition.getTransaction();
     transaction.setId(originalTransaction.getId());
     List<Tag> tags = List.copyOf(transaction.getTags());
-    transaction.removeTags(Set.copyOf(originalTransaction.getTags()));
+    transaction.removeTags(originalTransaction.getTags());
     transaction.setTags(new LinkedHashSet<>());
     addTagsToTransaction(account, tags, transaction);
     accountRepository.save(account);

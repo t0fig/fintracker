@@ -18,6 +18,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -96,8 +97,8 @@ public class Transaction {
     tag.getTransactions().remove(this);
   }
 
-  public void removeTags(Set<Tag> tags) {
-    tags.forEach(this::removeTag);
+  public void removeTags(Set<Tag> toRemove) {
+    List.copyOf(toRemove).forEach(this::removeTag);
   }
 
   public TransactionDTO toDTO() {
