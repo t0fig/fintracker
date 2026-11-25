@@ -2,7 +2,6 @@ import { fail, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { modifyTransactionSchema } from "#lib/utils/schemas.ts";
 
-import "#lib/utils/requestHelpers.ts";
 import { getAccessToken } from "#lib/utils/requestHelpers.ts";
 import { parseApiError } from "#lib/utils/apiError.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";

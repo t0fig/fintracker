@@ -2,7 +2,6 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { nameSchema } from "#lib/utils/schemas.ts";
 
-import "#lib/utils/requestHelpers.ts";
 import { getAccessToken } from "#lib/utils/requestHelpers.ts";
 import { parseApiError } from "#lib/utils/apiError.ts";
 import { addTag, getTags, removeTag } from "#lib/utils/tagRequests.ts";
