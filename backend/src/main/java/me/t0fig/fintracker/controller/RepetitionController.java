@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
@@ -37,7 +38,8 @@ public class RepetitionController {
   }
 
   @PostMapping
-  public ResponseEntity<Long> add(Authentication auth, @RequestBody RepetitionDTO repetitionDTO) {
+  public ResponseEntity<Long> add(
+      Authentication auth, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     return ResponseEntity.ok(
         repetitionService.add(
             userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition()));
@@ -45,7 +47,7 @@ public class RepetitionController {
 
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
-      Authentication auth, @PathVariable Long id, @RequestBody RepetitionDTO repetitionDTO) {
+      Authentication auth, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     repetitionService.updateByIdAndAccount(
         id, userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition());
     return ResponseEntity.ok().build();

@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.dto.TagDTO;
@@ -37,7 +38,7 @@ public class TagController {
   }
 
   @PostMapping
-  public ResponseEntity<Long> add(Authentication auth, @RequestBody TagDTO tagDTO) {
+  public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody TagDTO tagDTO) {
     return ResponseEntity.ok(
         tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth)));
   }

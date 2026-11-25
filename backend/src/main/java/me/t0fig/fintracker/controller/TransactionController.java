@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -87,7 +88,7 @@ public class TransactionController {
 
   @PostMapping
   ResponseEntity<Long> add(
-      Authentication authentication, @RequestBody TransactionDTO transactionDTO) {
+      Authentication authentication, @Valid @RequestBody TransactionDTO transactionDTO) {
     return ResponseEntity.ok(
         transactionService.add(
             userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction()));
@@ -97,7 +98,7 @@ public class TransactionController {
   ResponseEntity<Void> update(
       Authentication authentication,
       @PathVariable long id,
-      @RequestBody TransactionDTO transactionDTO) {
+      @Valid @RequestBody TransactionDTO transactionDTO) {
     transactionService.updateByIdAndAccount(
         id, userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
     return ResponseEntity.ok().build();

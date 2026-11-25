@@ -10,6 +10,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Size;
 import java.util.HashSet;
 import java.util.Set;
 import lombok.Data;
@@ -29,6 +30,7 @@ public class Tag {
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
 
+  @Size(max = 255, message = "Tag name must be at most 255 characters!")
   private String name;
 
   @ManyToOne(fetch = FetchType.LAZY)

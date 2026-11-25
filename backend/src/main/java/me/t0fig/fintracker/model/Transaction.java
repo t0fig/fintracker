@@ -13,6 +13,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -51,7 +53,9 @@ public class Transaction {
 
   @NonNull @Builder.Default private LocalDate date = LocalDate.now();
 
-  @NonNull private String name;
+  @NonNull
+  @Size(max = 255, message = "Transaction name must be at most 255 characters!")
+  private String name;
 
   @Enumerated(EnumType.STRING)
   @NonNull
@@ -60,9 +64,16 @@ public class Transaction {
 
   @NonNull
   @Column(precision = 19, scale = 2)
+  @DecimalMax(
+      value = "100000000000000000",
+      inclusive = false,
+      message = "Transaction amount must be less than 100000000000000000!")
   private BigDecimal amount;
 
-  @NonNull @Builder.Default private String description = "";
+  @NonNull
+  @Builder.Default
+  @Size(max = 255, message = "Transaction description must be at most 255 characters!")
+  private String description = "";
 
   public Transaction(Transaction transaction) {
     this.id = transaction.id;

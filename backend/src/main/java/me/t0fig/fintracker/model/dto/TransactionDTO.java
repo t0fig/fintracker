@@ -2,6 +2,8 @@ package me.t0fig.fintracker.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -14,11 +16,16 @@ import me.t0fig.fintracker.model.Transaction;
 
 public record TransactionDTO(
     Long id,
-    String name,
-    String description,
+    @Size(max = 255, message = "Transaction name must be at most 255 characters!") String name,
+    @Size(max = 255, message = "Transaction description must be at most 255 characters!")
+        String description,
     @JsonProperty("category") Integer categoryId,
-    BigDecimal amount,
-    List<String> tags,
+    @DecimalMax(
+            value = "100000000000000000",
+            inclusive = false,
+            message = "Transaction amount must be less than 100000000000000000!")
+        BigDecimal amount,
+    List<@Size(max = 255, message = "Tag name must be at most 255 characters!") String> tags,
     @JsonFormat(pattern = "dd.MM.yyyy") LocalDate date) {
 
   public Transaction toTransaction() {

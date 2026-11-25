@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.service.AccountService;
@@ -36,13 +37,13 @@ public class AccountController {
   }
 
   @PostMapping
-  public ResponseEntity<Long> add(Authentication auth, @RequestBody AccountDTO accountDTO) {
+  public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody AccountDTO accountDTO) {
     return ResponseEntity.ok(accountService.add(accountDTO.name(), userService.getUser(auth)));
   }
 
   @PutMapping("/{id}")
   public ResponseEntity<Void> rename(
-      Authentication auth, @PathVariable Long id, @RequestBody AccountDTO accountDTO) {
+      Authentication auth, @PathVariable Long id, @Valid @RequestBody AccountDTO accountDTO) {
     accountService.renameByIdAndOwner(id, accountDTO.name(), userService.getUser(auth));
     return ResponseEntity.ok().build();
   }

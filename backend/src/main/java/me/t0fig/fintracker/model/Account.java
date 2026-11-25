@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
@@ -29,6 +30,7 @@ public class Account {
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
 
+  @Size(max = 255, message = "Account name must be at most 255 characters!")
   private String name;
 
   @ManyToOne(fetch = FetchType.LAZY)
