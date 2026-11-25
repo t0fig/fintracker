@@ -71,6 +71,7 @@ services:
       KC_PROXY_HEADERS: xforwarded
       # One node: no cluster discovery, so a restart never waits on stale peers.
       KC_CACHE: local
+      KC_HEALTH_ENABLED: true
       # Bare hostname, substituted into the realm import's redirect URIs.
       FINTRACKER_HOST: ${HOST}
     volumes:
@@ -82,6 +83,17 @@ services:
     depends_on:
       iam-database:
         condition: service_healthy
+    # The image has no curl, so bash speaks HTTP to the management port.
+    healthcheck:
+      test:
+        - "CMD"
+        - "bash"
+        - "-c"
+        - "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /auth/health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
 
   api:
     image: fintracker_api
@@ -105,7 +117,13 @@ services:
       api-database:
         condition: service_healthy
       iam:
-        condition: service_started
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8080"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
 
   frontend:
     image: fintracker_frontend
@@ -125,8 +143,6 @@ services:
       KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
       API: http://api:8080/api/v1
       BODY_SIZE_LIMIT: 1M
-      # Server-side calls to Keycloak go through nginx over HTTPS. Trust the
-      # local mkcert root explicitly instead of disabling verification.
       NODE_EXTRA_CA_CERTS: /etc/tls/rootCA.pem
     volumes:
       - ./volumes/tls/rootCA.pem:/etc/tls/rootCA.pem:ro
@@ -134,7 +150,20 @@ services:
       - reverse-proxy-frontend-network
       - frontend-api-network
     depends_on:
-      - api
+      api:
+        condition: service_healthy
+      iam:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - "CMD"
+        - "node"
+        - "-e"
+        - "fetch('http://localhost:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
 
 #this service name is a temporary hack for local deployment (it is changed to be equal to host name)
 #it can be changed to anything when deployed to production
@@ -153,8 +182,12 @@ services:
     networks:
       - reverse-proxy-frontend-network
       - reverse-proxy-iam-network
+    # nginx resolves its upstreams at startup and exits if one is missing.
     depends_on:
-      - frontend
+      frontend:
+        condition: service_healthy
+      iam:
+        condition: service_healthy
 
 volumes:
   api-volume:
