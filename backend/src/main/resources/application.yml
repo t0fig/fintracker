@@ -26,4 +26,4 @@ com:
             authorities:
               - path: $.realm_access.roles
             username-claim: $.preferred_username
-            aud:
+            aud: fintracker-api
