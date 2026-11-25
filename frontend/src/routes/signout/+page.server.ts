@@ -1,29 +1,13 @@
-import { signOut } from "../../auth";
-import type { Actions } from "./$types";
-import { env } from "$env/dynamic/private";
 import { redirect } from "@sveltejs/kit";
+import { clearOptions, getAuth, SESSION_COOKIE } from "$lib/server/auth";
+import type { Actions } from "./$types";
 
 export const actions = {
-  default: async (event) => {
-    const session = await event.locals.auth();
-    if (!session) {
-      throw redirect(302, "/");
-    }
-    if (session.id_token) {
-      await logoutKeycloak(session.id_token);
-    }
-    return signOut(event);
+  // Redirects the browser to Keycloak's logout, so Keycloak sees its own
+  // cookie and ends the SSO session, then returns to the landing page.
+  default: async ({ cookies }) => {
+    const logoutUrl = await getAuth().endSession(cookies.get(SESSION_COOKIE));
+    cookies.delete(SESSION_COOKIE, clearOptions);
+    redirect(303, logoutUrl ?? "/");
   }
 } satisfies Actions;
-
-async function logoutKeycloak(idToken: string) {
-  await fetch(`${env.KEYCLOAK_ISSUER}/protocol/openid-connect/logout`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/x-www-form-urlencoded"
-    },
-    body: new URLSearchParams({
-      id_token_hint: idToken
-    })
-  });
-}

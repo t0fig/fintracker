@@ -54,26 +54,6 @@ server {
     proxy_pass http://frontend:3000/;
   }
 
-  location /auth/signin/ {
-    proxy_pass http://frontend:3000/auth/signin/;
-  }
-
-  location /auth/signout/ {
-    proxy_pass http://frontend:3000/auth/signout/;
-  }
-
-  location /auth/error/ {
-    proxy_pass http://frontend:3000/auth/error/;
-  }
-
-  location /auth/session/ {
-    proxy_pass http://frontend:3000/auth/session/;
-  }
-
-  location /auth/callback/keycloak {
-      proxy_pass http://frontend:3000/auth/callback/keycloak;
-  }
-
 	location /auth/ {
   		proxy_pass http://iam:8080/auth/;
   }

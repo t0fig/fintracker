@@ -114,12 +114,12 @@ services:
       - "3000"
     environment:
       NODE_ENV: production
-      AUTH_URL: https://${HOST}
-      AUTH_URL_INTERNAL: http://frontend:3000
+      # Public origin: fixes the request URL behind nginx and builds the OIDC
+      # redirect URI, which must never come from the Host header.
+      ORIGIN: https://${HOST}
       KEYCLOAK_CLIENT_ID: fintracker
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
       KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
-      AUTH_SECRET: ${FRONTEND_AUTH_SECRET}
       API: http://api:8080/api/v1
       # Server-side calls to Keycloak go through nginx over HTTPS. Trust the
       # local mkcert root explicitly instead of disabling verification.

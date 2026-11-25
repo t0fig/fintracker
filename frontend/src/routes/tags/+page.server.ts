@@ -8,7 +8,7 @@ import { parseApiError } from "$lib/utils/apiError";
 import { addTag, getTags, removeTag } from "$lib/utils/tagRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   try {
     return {
@@ -24,7 +24,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   add: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const schema = nameSchema;
@@ -54,7 +54,7 @@ export const actions: Actions = {
     };
   },
   remove: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const id = formData.get("id");

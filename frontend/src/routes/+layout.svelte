@@ -8,7 +8,7 @@
   let { children }: { children: Snippet } = $props();
 
   let drawer: HTMLDialogElement | undefined = $state();
-  const signedIn = $derived(Boolean(page.data.session));
+  const signedIn = $derived(Boolean(page.data.signedIn));
 </script>
 
 <div class="flex h-full flex-col">
@@ -39,7 +39,6 @@
         </form>
       {:else}
         <form action="/signin" method="POST">
-          <input name="providerId" type="hidden" value="keycloak" />
           <button class="btn btn-primary btn-sm" type="submit">Sign in</button>
         </form>
       {/if}

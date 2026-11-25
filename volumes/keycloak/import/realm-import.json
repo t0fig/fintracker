@@ -692,7 +692,7 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "${KEYCLOAK_CLIENT_SECRET}",
       "redirectUris": [
-        "https://${KC_HOSTNAME}/auth/callback/keycloak"
+        "https://${KC_HOSTNAME}/signin/callback"
       ],
       "webOrigins": [
         "https://${KC_HOSTNAME}"
@@ -712,6 +712,7 @@
         "client.secret.creation.time": "1712868544",
         "backchannel.logout.session.required": "true",
         "post.logout.redirect.uris": "https://${KC_HOSTNAME}/",
+        "pkce.code.challenge.method": "S256",
         "display.on.consent.screen": "false",
         "oauth2.device.authorization.grant.enabled": "false",
         "backchannel.logout.revoke.offline.tokens": "false"

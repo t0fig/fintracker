@@ -12,7 +12,7 @@ import { getTransaction, modifyTransaction } from "$lib/utils/transactionRequest
 import { getTags } from "$lib/utils/tagRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   try {
     return {
@@ -29,7 +29,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   modify: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const schema = modifyTransactionSchema;
@@ -58,7 +58,7 @@ export const actions: Actions = {
     redirect(302, "/transactions");
   },
   go_back: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }

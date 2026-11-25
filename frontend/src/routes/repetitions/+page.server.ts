@@ -6,7 +6,7 @@ import { redirect } from "@sveltejs/kit";
 import { getRepetitions, removeRepetition } from "$lib/utils/repetitionRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   try {
     return {
@@ -23,14 +23,14 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   add: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }
     redirect(302, "/repetitions/add/");
   },
   remove: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const id = (await event.request.formData()).get("id");
     if (!id) {
@@ -56,7 +56,7 @@ export const actions: Actions = {
     };
   },
   modify: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }

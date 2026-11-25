@@ -26,7 +26,7 @@ encrypted session cookie and attaches it per request.
             nginx (TLS termination)
              /                   \
       SvelteKit SSR            Keycloak
-      (Auth.js, OIDC)            /auth
+      (OIDC client)              /auth
             |                      |
      Bearer token              Postgres
             |
@@ -39,8 +39,10 @@ encrypted session cookie and attaches it per request.
 Six containers on six networks. Only nginx is published. The frontend cannot
 reach either database, and the API reaches Keycloak privately.
 
-nginx routes `/auth/*` to Keycloak, except the Auth.js callback paths, which go
-to the frontend.
+nginx routes `/auth/` to Keycloak and everything else to the frontend. The
+frontend is a confidential OIDC client using
+[openid-client](https://github.com/panva/openid-client): tokens stay in server
+memory and the browser holds only an opaque session cookie.
 
 ## Stack
 
@@ -48,7 +50,7 @@ to the frontend.
 |---|---|
 | API | Java 21, Spring Boot 3.5, Spring Data JPA, OAuth2 resource server |
 | Frontend | SvelteKit 2, Svelte 5, TypeScript, Tailwind 4 |
-| Auth | Keycloak 23, Auth.js |
+| Auth | Keycloak 23, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
 | Reports | Thymeleaf rendered to PDF with iText 9 |
 | Runtime | Docker Compose behind nginx |
@@ -90,12 +92,11 @@ built.
 
 | Variable | Purpose |
 |---|---|
-| `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the Auth.js URL |
+| `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the frontend's public origin |
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
 | `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
 | `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Application database |
 | `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Keycloak database |
-| `FRONTEND_AUTH_SECRET` | Auth.js cookie key. Generate with `openssl rand -base64 32` |
 | `KEYCLOAK_ADMIN_EMAIL`, `..._APPLICATION_PASSWORD` | SMTP, needed only if email verification is enabled |
 | `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
 
@@ -116,7 +117,8 @@ cd frontend && npm ci && npm run dev
 The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`,
 `ISSUER` and `JWK_SET_URI`. The frontend reads a `frontend/.env` containing
 `API`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` and
-`AUTH_SECRET`.
+`ORIGIN`. Signing in also needs `${ORIGIN}/signin/callback` among the
+`fintracker` client's redirect URIs in Keycloak.
 
 Tool versions are pinned in `mise.toml`. Without a local JDK, Gradle build and
 format tasks can run in a container instead:

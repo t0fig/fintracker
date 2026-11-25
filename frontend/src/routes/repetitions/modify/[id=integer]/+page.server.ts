@@ -12,7 +12,7 @@ import { getTags } from "$lib/utils/tagRequests";
 import { getRepetitions, modifyRepetition } from "$lib/utils/repetitionRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   const repetitions = await getRepetitions("", access_token);
   const repetition = repetitions.filter((r) => r.id?.toString() === event.params.id)[0];
@@ -31,7 +31,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   modify: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const schema = repetitionSchema;
@@ -68,7 +68,7 @@ export const actions: Actions = {
     redirect(302, "/repetitions/");
   },
   go_back: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }

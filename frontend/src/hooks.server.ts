@@ -1,1 +1,9 @@
-export { handle } from "./auth";
+import type { Handle } from "@sveltejs/kit";
+import { clearOptions, getAuth, SESSION_COOKIE } from "$lib/server/auth";
+
+export const handle: Handle = async ({ event, resolve }) => {
+  const id = event.cookies.get(SESSION_COOKIE);
+  event.locals.session = await getAuth().resolveSession(id);
+  if (id && !event.locals.session) event.cookies.delete(SESSION_COOKIE, clearOptions);
+  return resolve(event);
+};

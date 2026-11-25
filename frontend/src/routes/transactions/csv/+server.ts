@@ -4,7 +4,7 @@ import { buildExportQuery } from "$lib/utils/filters";
 
 export async function GET(event) {
   const query = buildExportQuery(event.url.searchParams);
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   const res = await getCsv(query, access_token);
   const options: ResponseInit = {

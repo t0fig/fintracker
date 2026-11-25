@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   try {
     return {
@@ -24,14 +24,14 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   add: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }
     redirect(302, "/transactions/add");
   },
   remove: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const id = (await event.request.formData()).get("id");
     if (!id) {
@@ -57,7 +57,7 @@ export const actions: Actions = {
     };
   },
   filter: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const query = buildFilterQuery(formData);
@@ -76,7 +76,7 @@ export const actions: Actions = {
     }
   },
   modify: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }
@@ -90,7 +90,7 @@ export const actions: Actions = {
     redirect(302, `/transactions/modify/${id}`);
   },
   csvImport: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     if (!session) {
       redirect(302, "/");
     }

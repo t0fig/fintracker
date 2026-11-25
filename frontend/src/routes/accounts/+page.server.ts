@@ -16,7 +16,7 @@ import {
 import { getBalance, getIncome, getSpending } from "$lib/utils/transactionRequests";
 
 export const load: PageServerLoad = async (event) => {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   try {
     return {
@@ -36,7 +36,7 @@ export const load: PageServerLoad = async (event) => {
 
 export const actions: Actions = {
   add: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const schema = nameSchema;
@@ -66,7 +66,7 @@ export const actions: Actions = {
     };
   },
   switch: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const id = formData.get("id");
@@ -93,7 +93,7 @@ export const actions: Actions = {
     };
   },
   rename: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const schema = renameAccountSchema;
@@ -123,7 +123,7 @@ export const actions: Actions = {
     };
   },
   remove: async (event) => {
-    const session = await event.locals.auth();
+    const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
     const id = formData.get("id");

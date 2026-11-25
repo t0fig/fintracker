@@ -3,7 +3,7 @@ import { getPdfReport } from "$lib/utils/transactionRequests";
 import { buildExportQuery } from "$lib/utils/filters";
 
 export async function GET(event) {
-  const session = await event.locals.auth();
+  const session = event.locals.session;
   const access_token = getAccessToken(session);
   const res = await getPdfReport(buildExportQuery(event.url.searchParams), access_token);
   const options: ResponseInit = {
