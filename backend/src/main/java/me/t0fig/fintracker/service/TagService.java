@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.service;
 
 import java.util.List;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -47,17 +48,17 @@ public class TagService {
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    tagRepository
-        .findByIdAndAccount(id, account)
-        .ifPresent(
-            tag -> {
-              List<Transaction> transactions = List.copyOf(tag.getTransactions());
-              for (Transaction transaction : transactions) {
-                transaction.removeTag(tag);
-                transactionRepository.save(transaction);
-              }
-              account.removeTag(tag);
-              accountRepository.save(account);
-            });
+    Tag tag =
+        tagRepository
+            .findByIdAndAccount(id, account)
+            .orElseThrow(
+                () -> new NotFoundException(String.format("Tag with id %d not found!", id)));
+    List<Transaction> transactions = List.copyOf(tag.getTransactions());
+    for (Transaction transaction : transactions) {
+      transaction.removeTag(tag);
+      transactionRepository.save(transaction);
+    }
+    account.removeTag(tag);
+    accountRepository.save(account);
   }
 }

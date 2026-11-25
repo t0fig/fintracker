@@ -51,23 +51,21 @@ public class AccountService {
   }
 
   public void deleteByIdAndOwner(Long id, User user) {
-    accountRepository
-        .findByIdAndOwner(id, user)
-        .ifPresent(
-            account -> {
-              if (account.equals(user.getCurrentAccount())) {
-                Account next =
-                    user.getAccounts().stream()
-                        .filter(a -> !a.equals(account))
-                        .findFirst()
-                        .orElseThrow(
-                            () ->
-                                new IllegalArgumentException(
-                                    "You cannot delete your only account!"));
-                user.setCurrentAccount(next);
-              }
-              user.removeAccount(account);
-              userRepository.save(user);
-            });
+    Account account =
+        accountRepository
+            .findByIdAndOwner(id, user)
+            .orElseThrow(
+                () -> new NotFoundException(String.format("Account with id %d not found!", id)));
+    if (account.equals(user.getCurrentAccount())) {
+      Account next =
+          user.getAccounts().stream()
+              .filter(a -> !a.equals(account))
+              .findFirst()
+              .orElseThrow(
+                  () -> new IllegalArgumentException("You cannot delete your only account!"));
+      user.setCurrentAccount(next);
+    }
+    user.removeAccount(account);
+    userRepository.save(user);
   }
 }

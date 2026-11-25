@@ -137,8 +137,9 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   }
 
   @Test
-  void deletingAnotherAccountsTagLeavesItInPlace() {
-    tagService.deleteByIdAndAccount(bob.tagId(), alice.account());
+  void deletingAnotherAccountsTagIsNotFoundAndLeavesItInPlace() {
+    assertThatThrownBy(() -> tagService.deleteByIdAndAccount(bob.tagId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
 
     assertThat(tagRepository.findByIdAndAccount(bob.tagId(), bob.account())).isPresent();
   }
@@ -165,8 +166,9 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   }
 
   @Test
-  void deletingAnotherOwnersAccountLeavesItInPlace() {
-    accountService.deleteByIdAndOwner(bob.account().getId(), alice.user());
+  void deletingAnotherOwnersAccountIsNotFoundAndLeavesItInPlace() {
+    assertThatThrownBy(() -> accountService.deleteByIdAndOwner(bob.account().getId(), alice.user()))
+        .isInstanceOf(NotFoundException.class);
 
     assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user())).isPresent();
   }
