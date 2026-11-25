@@ -2,7 +2,6 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { nameSchema, renameAccountSchema } from "#lib/utils/schemas.ts";
 
-import "#lib/utils/requestHelpers.ts";
 import { getAccessToken } from "#lib/utils/requestHelpers.ts";
 import { parseApiError } from "#lib/utils/apiError.ts";
 import {
@@ -69,15 +68,15 @@ export const actions: Actions = {
     const session = event.locals.session;
     const access_token = getAccessToken(session);
     const formData = await event.request.formData();
-    const id = formData.get("id");
-    if (!id) {
+    const id = Number(formData.get("id"));
+    if (!Number.isInteger(id) || id <= 0) {
       return {
         errorMsg:
           "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
       };
     }
     try {
-      const res = await switchAccount(id.toString(), access_token);
+      const res = await switchAccount(id, access_token);
       if (res.status !== 200) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };

@@ -13,8 +13,8 @@ export const addAccount = async (name: string, access_token: string) => {
 export const renameAccount = async (id: number, name: string, access_token: string) => {
   return await put(`/accounts/${id}`, { name: name.toUpperCase() }, access_token);
 };
-export const switchAccount = async (id: string, access_token: string) => {
-  return await put("/user/current-account", { id: id }, access_token);
+export const switchAccount = async (id: number, access_token: string) => {
+  return await put("/user/current-account", { id }, access_token);
 };
 export const removeAccount = async (id: string, access_token: string) => {
   return await remove(`/accounts/${id}`, access_token);
