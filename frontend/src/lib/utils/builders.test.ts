@@ -25,7 +25,7 @@ describe("buildTransaction", () => {
     ).toEqual({
       name: "coffee",
       amount: 4.5,
-      date: "09.03.2026",
+      date: "2026-03-09",
       category: 0,
       tags: ["food", "work"],
       description: "morning"
@@ -103,7 +103,7 @@ describe("buildRepetition", () => {
     );
 
     expect(repetition).toEqual({
-      start_date: "01.03.2026",
+      start_date: "2026-03-01",
       ending_condition: { ending_type: "count", ending_date: undefined, count: 3 },
       transaction: { name: "rent", amount: 800, category: 1, tags: [], description: undefined },
       frequency: { type: "monthly", value: 1 }

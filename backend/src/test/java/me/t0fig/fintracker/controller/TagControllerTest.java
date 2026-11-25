@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,7 +70,7 @@ class TagControllerTest {
   }
 
   @Test
-  void creatingReturnsTheNewId() throws Exception {
+  void creatingReturnsCreatedWithLocationAndId() throws Exception {
     when(tagService.add("food", account)).thenReturn(4L);
 
     mockMvc
@@ -78,17 +79,38 @@ class TagControllerTest {
                 .contentType("application/json")
                 .content("{\"name\":\"food\"}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/api/v1/tags/4"))
         .andExpect(content().string("4"));
   }
 
   @Test
-  void deletingReturnsAnEmptyOk() throws Exception {
+  void deletingReturnsNoContent() throws Exception {
     mockMvc
         .perform(delete("/api/v1/tags/3").with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(tagService).deleteByIdAndAccount(3L, account);
+  }
+
+  @Test
+  void aTagCanBeReadByItsId() throws Exception {
+    Tag tag = new Tag("food");
+    tag.setId(3L);
+    when(tagService.getByIdAndAccount(3L, account)).thenReturn(tag);
+
+    mockMvc
+        .perform(get("/api/v1/tags/3").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.name").value("food"));
+  }
+
+  @Test
+  void anotherAccountsTagIsNotFound() throws Exception {
+    when(tagService.getByIdAndAccount(4L, account))
+        .thenThrow(new me.t0fig.fintracker.exception.NotFoundException("Tag with id 4 not found!"));
+
+    mockMvc.perform(get("/api/v1/tags/4").with(bearer())).andExpect(status().isNotFound());
   }
 }

@@ -33,14 +33,15 @@ public class CSVImportExportController {
   @GetMapping
   public ResponseEntity<String> export(
       Authentication auth,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
-      @RequestParam(required = false) String fieldSeparator,
-      @RequestParam(required = false) Boolean includeHeader,
+      @RequestParam(name = "field_separator", required = false) String fieldSeparator,
+      @RequestParam(name = "include_header", required = false) Boolean includeHeader,
       @RequestParam(required = false) Boolean encrypted,
       @RequestParam(required = false) String password) {
     String csv =
@@ -70,11 +71,11 @@ public class CSVImportExportController {
   public ResponseEntity<Void> importCSV(
       Authentication auth,
       @RequestParam("file") MultipartFile file,
-      @RequestParam(required = false) String fieldSeparator,
+      @RequestParam(name = "field_separator", required = false) String fieldSeparator,
       @RequestParam(required = false) Boolean encrypted,
       @RequestParam(required = false) String password) {
     csvImportExportService.importCSV(
         userService.getCurrentAccountOfUser(auth), file, fieldSeparator, encrypted, password);
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 }

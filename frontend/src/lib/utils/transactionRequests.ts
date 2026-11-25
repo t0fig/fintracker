@@ -9,7 +9,9 @@ export const getTransactions = async (
 };
 
 export const getTransaction = async (id: string, access_token: string): Promise<Transaction> => {
-  return await get(`/transactions/${id}`, access_token).then((res) => res.json());
+  const res = await get(`/transactions/${id}`, access_token);
+  if (!res.ok) throw new Error(`Transaction ${id} could not be loaded: ${res.status}`);
+  return res.json();
 };
 
 export const getSpending = async (access_token: string): Promise<number> => {

@@ -42,7 +42,7 @@ export const actions: Actions = {
     }
     try {
       const res = await removeTransaction(id.toString(), access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }
@@ -120,7 +120,7 @@ export const actions: Actions = {
     body.append("file", file);
     try {
       const res = await importCsv(query, body, access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }

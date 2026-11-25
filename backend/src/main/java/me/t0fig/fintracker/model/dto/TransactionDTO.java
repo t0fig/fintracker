@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.model.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Size;
@@ -26,7 +25,7 @@ public record TransactionDTO(
             message = "Transaction amount must be less than 100000000000000000!")
         BigDecimal amount,
     List<@Size(max = 255, message = "Tag name must be at most 255 characters!") String> tags,
-    @JsonFormat(pattern = "dd.MM.yyyy") LocalDate date) {
+    LocalDate date) {
 
   public Transaction toTransaction() {
     if (name == null || name.isBlank()) {

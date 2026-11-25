@@ -43,6 +43,14 @@ public class RepetitionService {
     return repetitionRepository.findAllByAccount(account).stream().toList();
   }
 
+  @Transactional(readOnly = true)
+  public Repetition getByIdAndAccount(Long id, Account account) {
+    return repetitionRepository
+        .findByIdAndAccount(id, account)
+        .orElseThrow(
+            () -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
+  }
+
   public Long add(Account account, Repetition repetition) {
     Transaction transaction = repetition.getTransaction();
     repetition.setTransaction(null);

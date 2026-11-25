@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,7 +39,7 @@ class RepetitionControllerTest {
   private static final String BODY =
       """
       {
-        "start_date": "01.03.2026",
+        "start_date": "2026-03-01",
         "frequency": { "type": "monthly", "value": 1 },
         "ending_condition": { "ending_type": "count", "count": 3 },
         "transaction": { "name": "rent", "amount": 800.0, "category": 1 }
@@ -89,7 +90,7 @@ class RepetitionControllerTest {
         .perform(get("/api/v1/repetitions").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(5))
-        .andExpect(jsonPath("$[0].start_date").value("01.03.2026"))
+        .andExpect(jsonPath("$[0].start_date").value("2026-03-01"))
         .andExpect(jsonPath("$[0].frequency.type").value("monthly"))
         .andExpect(jsonPath("$[0].frequency.value").value(1))
         .andExpect(jsonPath("$[0].ending_condition.ending_type").value("count"))
@@ -110,7 +111,7 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void creatingReturnsTheNewId() throws Exception {
+  void creatingReturnsCreatedWithLocationAndId() throws Exception {
     when(repetitionService.add(eq(account), any(Repetition.class))).thenReturn(11L);
 
     mockMvc
@@ -119,7 +120,8 @@ class RepetitionControllerTest {
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/api/v1/repetitions/11"))
         .andExpect(content().string("11"));
   }
 
@@ -133,7 +135,7 @@ class RepetitionControllerTest {
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
-        .andExpect(status().isOk());
+        .andExpect(status().isCreated());
 
     org.mockito.ArgumentCaptor<Repetition> captor =
         org.mockito.ArgumentCaptor.forClass(Repetition.class);
@@ -149,7 +151,7 @@ class RepetitionControllerTest {
     String body =
         """
         {
-          "start_date": "01.03.2026",
+          "start_date": "2026-03-01",
           "frequency": { "type": "monthly", "value": 1 },
           "ending_condition": { "count": 3 },
           "transaction": { "name": "rent", "amount": 800.0, "category": 1 }
@@ -167,14 +169,14 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void updatingReturnsAnEmptyOk() throws Exception {
+  void updatingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
             put("/api/v1/repetitions/5")
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(repetitionService)
@@ -183,12 +185,32 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void deletingReturnsAnEmptyOk() throws Exception {
+  void deletingReturnsNoContent() throws Exception {
     mockMvc
         .perform(delete("/api/v1/repetitions/5").with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(repetitionService).deleteByIdAndAccount(5L, account);
+  }
+
+  @Test
+  void aRepetitionCanBeReadByItsId() throws Exception {
+    when(repetitionService.getByIdAndAccount(5L, account)).thenReturn(stored());
+
+    mockMvc
+        .perform(get("/api/v1/repetitions/5").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(5))
+        .andExpect(jsonPath("$.start_date").value("2026-03-01"));
+  }
+
+  @Test
+  void anotherAccountsRepetitionIsNotFound() throws Exception {
+    when(repetitionService.getByIdAndAccount(6L, account))
+        .thenThrow(
+            new me.t0fig.fintracker.exception.NotFoundException("Repetition with id 6 not found!"));
+
+    mockMvc.perform(get("/api/v1/repetitions/6").with(bearer())).andExpect(status().isNotFound());
   }
 }

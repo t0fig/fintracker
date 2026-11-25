@@ -36,12 +36,12 @@ public class UserController {
   public ResponseEntity<Void> updateCurrentAccount(
       Authentication auth, @RequestBody AccountDTO accountDTO) {
     userService.setCurrentAccountOfUser(accountDTO.id(), userService.getUser(auth));
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping
   public ResponseEntity<Void> delete(Authentication auth) {
     userService.deleteUser(userService.getUser(auth));
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 }

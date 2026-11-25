@@ -2,7 +2,6 @@
   import type { Repetition } from "#lib/api.ts";
   import RadioGroup from "./RadioGroup.svelte";
   import TransactionFields from "./TransactionFields.svelte";
-  import { fromWireDate } from "#lib/utils/dates.ts";
 
   let {
     initial,
@@ -53,7 +52,7 @@
         class="input w-56 {invalid('startDate')}"
         name="startDate"
         type="date"
-        value={fromWireDate(initial?.start_date) ?? ""}
+        value={initial?.start_date ?? ""}
       />
     </label>
   </fieldset>
@@ -87,7 +86,7 @@
           class="input w-56 {invalid('endingDate')}"
           name="endingDate"
           type="date"
-          value={fromWireDate(initial?.ending_condition?.ending_date) ?? ""}
+          value={initial?.ending_condition?.ending_date ?? ""}
         />
       </label>
     {/if}

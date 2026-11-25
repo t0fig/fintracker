@@ -5,7 +5,6 @@ import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency
 import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.WEEKS;
 import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.YEARS;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -18,7 +17,7 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
 public record RepetitionDTO(
     Long id,
-    @JsonProperty("start_date") @JsonFormat(pattern = "dd.MM.yyyy") LocalDate startDate,
+    @JsonProperty("start_date") LocalDate startDate,
     RepeatingModifierDTO frequency,
     @JsonProperty("ending_condition") RepeatingEndDTO endingCondition,
     @JsonProperty("transaction") @Valid TransactionDTO transactionDTO,

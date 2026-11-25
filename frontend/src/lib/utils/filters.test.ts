@@ -8,7 +8,7 @@ const form = (entries: [string, string][]) => {
 };
 
 describe("buildFilterQuery", () => {
-  it("converts both dates to the wire format", () => {
+  it("passes ISO dates through unchanged", () => {
     const query = new URLSearchParams(
       buildFilterQuery(
         form([
@@ -18,15 +18,15 @@ describe("buildFilterQuery", () => {
       )
     );
 
-    expect(query.get("start")).toBe("01.03.2026");
-    expect(query.get("end")).toBe("31.03.2026");
+    expect(query.get("start")).toBe("2026-03-01");
+    expect(query.get("end")).toBe("2026-03-31");
   });
 
-  it("sends empty dates when the fields are missing", () => {
+  it("omits dates the form did not send", () => {
     const query = new URLSearchParams(buildFilterQuery(form([])));
 
-    expect(query.get("start")).toBe("");
-    expect(query.get("end")).toBe("");
+    expect(query.has("start")).toBe(false);
+    expect(query.has("end")).toBe(false);
   });
 
   it("maps the any-category option to an empty category", () => {

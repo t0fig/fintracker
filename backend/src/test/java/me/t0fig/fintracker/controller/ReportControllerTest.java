@@ -82,8 +82,8 @@ class ReportControllerTest {
     mockMvc
         .perform(
             get("/api/v1/report")
-                .param("start", "01.01.2026")
-                .param("end", "31.01.2026")
+                .param("start", "2026-01-01")
+                .param("end", "2026-01-31")
                 .param("category", "1")
                 .param("tags", "food")
                 .param("min", "5.0")

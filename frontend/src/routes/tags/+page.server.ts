@@ -38,7 +38,7 @@ export const actions: Actions = {
     }
     try {
       const res = await addTag(result.data.name, access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }
@@ -65,7 +65,7 @@ export const actions: Actions = {
     }
     try {
       const res = await removeTag(id.toString(), access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }

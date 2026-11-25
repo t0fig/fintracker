@@ -1,5 +1,4 @@
 import type { Repetition, Transaction } from "#lib/api.ts";
-import { toWireDate } from "./dates";
 
 type ParsedTransaction = { name: string; amount: number };
 type ParsedRepetition = ParsedTransaction & { frequencyValue: number; endingCount?: number };
@@ -15,7 +14,7 @@ const transactionFields = (form: FormData, parsed: ParsedTransaction): Transacti
 /** The transaction add and modify forms. */
 export const buildTransaction = (form: FormData, parsed: ParsedTransaction): Transaction => ({
   ...transactionFields(form, parsed),
-  date: toWireDate(form.get("date")?.toString())
+  date: form.get("date")?.toString()
 });
 
 /** Cross-field checks the schema cannot express. Returns the first problem. */
@@ -43,10 +42,10 @@ export const validateRepetitionForm = (
 
 /** The repetition add and modify forms. Call after validateRepetitionForm. */
 export const buildRepetition = (form: FormData, parsed: ParsedRepetition): Repetition => ({
-  start_date: toWireDate(form.get("startDate")?.toString()),
+  start_date: form.get("startDate")?.toString(),
   ending_condition: {
     ending_type: form.get("endingType")?.toString(),
-    ending_date: toWireDate(form.get("endingDate")?.toString()),
+    ending_date: form.get("endingDate")?.toString(),
     count: parsed.endingCount
   },
   transaction: transactionFields(form, parsed),

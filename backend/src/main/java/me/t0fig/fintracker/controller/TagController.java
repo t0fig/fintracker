@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.controller;
 
 import jakarta.validation.Valid;
+import java.net.URI;
 import java.util.List;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.dto.TagDTO;
@@ -37,15 +38,21 @@ public class TagController {
             .toList());
   }
 
+  @GetMapping("/{id}")
+  public ResponseEntity<TagDTO> get(Authentication auth, @PathVariable Long id) {
+    return ResponseEntity.ok(
+        tagService.getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth)).toDTO());
+  }
+
   @PostMapping
   public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody TagDTO tagDTO) {
-    return ResponseEntity.ok(
-        tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth)));
+    Long id = tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth));
+    return ResponseEntity.created(URI.create("/api/v1/tags/" + id)).body(id);
   }
 
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> get(Authentication auth, @PathVariable Long id) {
+  public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     tagService.deleteByIdAndAccount(id, userService.getCurrentAccountOfUser(auth));
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 }

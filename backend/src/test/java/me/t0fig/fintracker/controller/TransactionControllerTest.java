@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -94,7 +95,7 @@ class TransactionControllerTest {
         .andExpect(jsonPath("$[0].amount").value(4.5))
         .andExpect(jsonPath("$[0].category").value(1))
         .andExpect(jsonPath("$[0].tags[0]").value("food"))
-        .andExpect(jsonPath("$[0].date").value("09.03.2026"));
+        .andExpect(jsonPath("$[0].date").value("2026-03-09"));
   }
 
   @Test
@@ -110,12 +111,12 @@ class TransactionControllerTest {
   }
 
   @Test
-  void filterDatesAreParsedFromTheWireFormat() throws Exception {
+  void filterDatesAreParsedFromIsoDates() throws Exception {
     mockMvc
         .perform(
             get("/api/v1/transactions")
-                .param("start", "01.01.2026")
-                .param("end", "31.01.2026")
+                .param("start", "2026-01-01")
+                .param("end", "2026-01-31")
                 .with(bearer()))
         .andExpect(status().isOk());
 
@@ -216,7 +217,7 @@ class TransactionControllerTest {
   }
 
   @Test
-  void creatingReturnsTheNewId() throws Exception {
+  void creatingReturnsCreatedWithLocationAndId() throws Exception {
     when(transactionService.add(eq(account), any(Transaction.class))).thenReturn(7L);
 
     mockMvc
@@ -224,14 +225,15 @@ class TransactionControllerTest {
             post("/api/v1/transactions")
                 .contentType("application/json")
                 .content(
-                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"09.03.2026\"}")
+                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"2026-03-09\"}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/api/v1/transactions/7"))
         .andExpect(content().string("7"));
   }
 
   @Test
-  void aBodyDateIsParsedFromTheWireFormat() throws Exception {
+  void aBodyDateIsParsedFromIsoDates() throws Exception {
     when(transactionService.add(eq(account), any(Transaction.class))).thenReturn(7L);
 
     mockMvc
@@ -239,9 +241,9 @@ class TransactionControllerTest {
             post("/api/v1/transactions")
                 .contentType("application/json")
                 .content(
-                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"09.03.2026\"}")
+                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"2026-03-09\"}")
                 .with(bearer()))
-        .andExpect(status().isOk());
+        .andExpect(status().isCreated());
 
     org.mockito.ArgumentCaptor<Transaction> captor =
         org.mockito.ArgumentCaptor.forClass(Transaction.class);
@@ -275,14 +277,14 @@ class TransactionControllerTest {
   }
 
   @Test
-  void updatingReturnsAnEmptyOk() throws Exception {
+  void updatingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
             put("/api/v1/transactions/1")
                 .contentType("application/json")
                 .content("{\"name\":\"coffee\",\"amount\":4.5,\"category\":1}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(transactionService)
@@ -306,10 +308,10 @@ class TransactionControllerTest {
   }
 
   @Test
-  void deletingReturnsAnEmptyOk() throws Exception {
+  void deletingReturnsNoContent() throws Exception {
     mockMvc
         .perform(delete("/api/v1/transactions/1").with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(transactionService).deleteTransactionByIdAndAccount(1L, account);

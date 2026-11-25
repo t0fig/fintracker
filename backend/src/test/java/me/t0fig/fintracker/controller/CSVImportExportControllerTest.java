@@ -64,7 +64,7 @@ class CSVImportExportControllerTest {
   }
 
   @Test
-  void theSeparatorParameterIsCamelCaseNotSnakeCase() throws Exception {
+  void theCamelCaseSeparatorParameterIsIgnored() throws Exception {
     when(csvImportExportService.export(
             eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
         .thenReturn("");
@@ -75,11 +75,11 @@ class CSVImportExportControllerTest {
 
     verify(csvImportExportService)
         .export(
-            eq(account), any(), any(), any(), any(), any(), any(), eq(";"), any(), any(), any());
+            eq(account), any(), any(), any(), any(), any(), any(), isNull(), any(), any(), any());
   }
 
   @Test
-  void theSnakeCaseSeparatorParameterIsIgnored() throws Exception {
+  void theSeparatorParameterIsSnakeCase() throws Exception {
     when(csvImportExportService.export(
             eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
         .thenReturn("");
@@ -90,17 +90,17 @@ class CSVImportExportControllerTest {
 
     verify(csvImportExportService)
         .export(
-            eq(account), any(), any(), any(), any(), any(), any(), isNull(), any(), any(), any());
+            eq(account), any(), any(), any(), any(), any(), any(), eq(";"), any(), any(), any());
   }
 
   @Test
-  void theHeaderFlagIsCamelCaseToo() throws Exception {
+  void theHeaderFlagIsSnakeCaseToo() throws Exception {
     when(csvImportExportService.export(
             eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
         .thenReturn("");
 
     mockMvc
-        .perform(get("/api/v1/csv").param("includeHeader", "false").with(bearer()))
+        .perform(get("/api/v1/csv").param("include_header", "false").with(bearer()))
         .andExpect(status().isOk());
 
     verify(csvImportExportService)
@@ -113,7 +113,9 @@ class CSVImportExportControllerTest {
     MockMultipartFile file =
         new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
 
-    mockMvc.perform(multipart("/api/v1/csv").file(file).with(bearer())).andExpect(status().isOk());
+    mockMvc
+        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .andExpect(status().isNoContent());
 
     verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
   }

@@ -79,17 +79,17 @@ class UserControllerTest {
                 .contentType("application/json")
                 .content("{\"id\":2,\"name\":\"ignored\"}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(userService).setCurrentAccountOfUser(2L, user);
   }
 
   @Test
-  void deletingTheUserReturnsAnEmptyOk() throws Exception {
+  void deletingTheUserReturnsNoContent() throws Exception {
     mockMvc
         .perform(delete("/api/v1/user").with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(userService).deleteUser(user);

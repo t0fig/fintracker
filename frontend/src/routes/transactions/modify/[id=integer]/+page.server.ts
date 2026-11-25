@@ -44,7 +44,7 @@ export const actions: Actions = {
     const transaction: Transaction = buildTransaction(formData, result.data);
     try {
       const res = await modifyTransaction(event.params.id, transaction, access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }

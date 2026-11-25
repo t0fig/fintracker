@@ -26,6 +26,13 @@ public class AccountService {
     return accountRepository.findAllByOwner(user);
   }
 
+  public Account getByIdAndOwner(Long id, User user) {
+    return accountRepository
+        .findByIdAndOwner(id, user)
+        .orElseThrow(
+            () -> new NotFoundException(String.format("Account with id %d not found!", id)));
+  }
+
   public Long add(String accountName, User user) {
     if (accountRepository.existsAccountByNameAndOwner(accountName, user)) {
       throw new IllegalArgumentException(

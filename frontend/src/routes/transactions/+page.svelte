@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDate } from "#lib/utils/dates.ts";
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import Alerts from "#lib/components/Alerts.svelte";
@@ -56,7 +57,7 @@
             <td>{row.name}</td>
             <td>{row.category === 0 ? "INCOME" : "EXPENSE"}</td>
             <td class="tabular-nums">{Number(row.amount).toFixed(2)}</td>
-            <td>{row.date}</td>
+            <td>{formatDate(row.date)}</td>
             <td>
               {#each row.tags ?? [] as tag (tag)}
                 <span class="badge ml-0.5">{tag}</span>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { formatDate } from "#lib/utils/dates.ts";
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import Alerts from "#lib/components/Alerts.svelte";
@@ -24,7 +25,7 @@
     end.ending_type === "count"
       ? `after ${end.count} times`
       : end.ending_type === "date"
-        ? `on ${end.ending_date}`
+        ? `on ${formatDate(end.ending_date)}`
         : "never";
 </script>
 
@@ -54,7 +55,7 @@
             <td>{row.transaction.name}</td>
             <td>{row.transaction.category === 0 ? "INCOME" : "EXPENSE"}</td>
             <td class="tabular-nums">{Number(row.transaction.amount).toFixed(2)}</td>
-            <td>{row.start_date}</td>
+            <td>{formatDate(row.start_date)}</td>
             <td>{every(row.frequency.type, row.frequency.value)}</td>
             <td>{ends(row.ending_condition)}</td>
             <td>{row.ended ? "YES" : "NO"}</td>

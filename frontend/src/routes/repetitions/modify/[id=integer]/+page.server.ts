@@ -8,16 +8,14 @@ import { buildRepetition, validateRepetitionForm } from "#lib/utils/builders.ts"
 
 import type { Repetition } from "#lib/api.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
-import { getRepetitions, modifyRepetition } from "#lib/utils/repetitionRequests.ts";
+import { getRepetition, modifyRepetition } from "#lib/utils/repetitionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const session = event.locals.session;
   const access_token = getAccessToken(session);
-  const repetitions = await getRepetitions("", access_token);
-  const repetition = repetitions.filter((r) => r.id?.toString() === event.params.id)[0];
   try {
     return {
-      repetition: repetition,
+      repetition: await getRepetition(event.params.id, access_token),
       tags: await getTags(access_token)
     };
   } catch {
@@ -54,7 +52,7 @@ export const actions: Actions = {
     const repetition: Repetition = buildRepetition(formData, result.data);
     try {
       const res = await modifyRepetition(event.params.id, repetition, access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }

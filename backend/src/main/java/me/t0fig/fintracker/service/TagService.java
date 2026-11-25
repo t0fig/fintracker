@@ -37,6 +37,13 @@ public class TagService {
     return tagRepository.findAllByAccount(account);
   }
 
+  @Transactional(readOnly = true)
+  public Tag getByIdAndAccount(Long id, Account account) {
+    return tagRepository
+        .findByIdAndAccount(id, account)
+        .orElseThrow(() -> new NotFoundException(String.format("Tag with id %d not found!", id)));
+  }
+
   public Long add(String name, Account account) {
     if (tagRepository.existsByNameAndAccount(name, account)) {
       throw new IllegalArgumentException(String.format("Tag with name %s already exists!", name));

@@ -51,7 +51,7 @@ export const actions: Actions = {
     const repetition: Repetition = buildRepetition(formData, result.data);
     try {
       const res = await addRepetition(repetition, access_token);
-      if (res.status !== 200) {
+      if (!res.ok) {
         const text = await res.text();
         return { errorMsg: parseApiError(text) };
       }

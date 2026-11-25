@@ -2,7 +2,6 @@
   import type { Transaction } from "#lib/api.ts";
   import RadioGroup from "./RadioGroup.svelte";
   import TagInput from "./TagInput.svelte";
-  import { fromWireDate } from "#lib/utils/dates.ts";
 
   let {
     initial = {},
@@ -50,12 +49,7 @@
     {#if withDate}
       <label>
         <span class="field-label">Date</span>
-        <input
-          class="input w-56"
-          name="date"
-          type="date"
-          value={fromWireDate(initial.date) ?? ""}
-        />
+        <input class="input w-56" name="date" type="date" value={initial.date ?? ""} />
       </label>
     {/if}
   </div>

@@ -9,7 +9,9 @@ export const getRepetitions = async (
 };
 
 export const getRepetition = async (id: string, access_token: string): Promise<Repetition> => {
-  return await get(`/repetitions/${id}`, access_token).then((res) => res.json());
+  const res = await get(`/repetitions/${id}`, access_token);
+  if (!res.ok) throw new Error(`Repetition ${id} could not be loaded: ${res.status}`);
+  return res.json();
 };
 
 export const addRepetition = async (repetition: Repetition, access_token: string) => {

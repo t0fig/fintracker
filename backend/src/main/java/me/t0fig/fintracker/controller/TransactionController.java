@@ -2,6 +2,7 @@ package me.t0fig.fintracker.controller;
 
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.exception.NotFoundException;
@@ -41,8 +42,9 @@ public class TransactionController {
   @GetMapping
   ResponseEntity<List<TransactionDTO>> getAllFiltered(
       Authentication auth,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
       @RequestParam(required = false) Integer category,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
@@ -89,9 +91,10 @@ public class TransactionController {
   @PostMapping
   ResponseEntity<Long> add(
       Authentication authentication, @Valid @RequestBody TransactionDTO transactionDTO) {
-    return ResponseEntity.ok(
+    Long id =
         transactionService.add(
-            userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction()));
+            userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
+    return ResponseEntity.created(URI.create("/api/v1/transactions/" + id)).body(id);
   }
 
   @PutMapping("/{id}")
@@ -101,21 +104,22 @@ public class TransactionController {
       @Valid @RequestBody TransactionDTO transactionDTO) {
     transactionService.updateByIdAndAccount(
         id, userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")
   ResponseEntity<Void> delete(Authentication authentication, @PathVariable long id) {
     transactionService.deleteTransactionByIdAndAccount(
         id, userService.getCurrentAccountOfUser(authentication));
-    return ResponseEntity.ok().build();
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/spending")
   ResponseEntity<BigDecimal> getSpending(
       Authentication authentication,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max) {
@@ -127,8 +131,9 @@ public class TransactionController {
   @GetMapping("/income")
   ResponseEntity<BigDecimal> getIncome(
       Authentication authentication,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate start,
-      @RequestParam(required = false) @DateTimeFormat(pattern = "dd.MM.yyyy") LocalDate end,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max) {

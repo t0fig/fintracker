@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -78,7 +79,7 @@ class AccountControllerTest {
   }
 
   @Test
-  void creatingReturnsTheNewId() throws Exception {
+  void creatingReturnsCreatedWithLocationAndId() throws Exception {
     when(accountService.add("SAVINGS", user)).thenReturn(9L);
 
     mockMvc
@@ -87,29 +88,30 @@ class AccountControllerTest {
                 .contentType("application/json")
                 .content("{\"name\":\"SAVINGS\"}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isCreated())
+        .andExpect(header().string("Location", "/api/v1/accounts/9"))
         .andExpect(content().string("9"));
   }
 
   @Test
-  void renamingReturnsAnEmptyOk() throws Exception {
+  void renamingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
             put("/api/v1/accounts/1")
                 .contentType("application/json")
                 .content("{\"id\":1,\"name\":\"RENAMED\"}")
                 .with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(accountService).renameByIdAndOwner(eq(1L), eq("RENAMED"), eq(user));
   }
 
   @Test
-  void deletingReturnsAnEmptyOk() throws Exception {
+  void deletingReturnsNoContent() throws Exception {
     mockMvc
         .perform(delete("/api/v1/accounts/1").with(bearer()))
-        .andExpect(status().isOk())
+        .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
     verify(accountService).deleteByIdAndOwner(1L, user);
@@ -120,5 +122,25 @@ class AccountControllerTest {
     mockMvc
         .perform(delete("/api/v1/accounts/not-a-number").with(bearer()))
         .andExpect(status().isBadRequest());
+  }
+
+  @Test
+  void anAccountCanBeReadByItsId() throws Exception {
+    when(accountService.getByIdAndOwner(2L, user)).thenReturn(account(2, "SAVINGS"));
+
+    mockMvc
+        .perform(get("/api/v1/accounts/2").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(2))
+        .andExpect(jsonPath("$.name").value("SAVINGS"));
+  }
+
+  @Test
+  void anotherOwnersAccountIsNotFound() throws Exception {
+    when(accountService.getByIdAndOwner(3L, user))
+        .thenThrow(
+            new me.t0fig.fintracker.exception.NotFoundException("Account with id 3 not found!"));
+
+    mockMvc.perform(get("/api/v1/accounts/3").with(bearer())).andExpect(status().isNotFound());
   }
 }
