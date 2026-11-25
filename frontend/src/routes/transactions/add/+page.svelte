@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
-  import Alerts from "$lib/components/Alerts.svelte";
-  import TransactionFields from "$lib/components/TransactionFields.svelte";
+  import Alerts from "#lib/components/Alerts.svelte";
+  import TransactionFields from "#lib/components/TransactionFields.svelte";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 </script>

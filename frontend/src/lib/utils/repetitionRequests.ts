@@ -1,5 +1,5 @@
-import { get, post, put, remove } from "$lib/utils/requestHelpers";
-import type { Repetition } from "$lib/api";
+import { get, post, put, remove } from "#lib/utils/requestHelpers.ts";
+import type { Repetition } from "#lib/api.ts";
 
 export const getRepetitions = async (
   query: string,

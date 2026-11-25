@@ -1,6 +1,6 @@
 import type { LayoutServerLoad } from "./$types";
-import { getCurrentAccount } from "$lib/utils/accountRequests";
-import { getAccessToken } from "$lib/utils/requestHelpers";
+import { getCurrentAccount } from "#lib/utils/accountRequests.ts";
+import { getAccessToken } from "#lib/utils/requestHelpers.ts";
 
 // Never return the session: layout data is serialized into every page.
 export const load: LayoutServerLoad = async (event) => {

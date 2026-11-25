@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { addTag } from "$lib/utils/tags";
+  import { addTag } from "#lib/utils/tags.ts";
 
   let {
     name,

@@ -6,7 +6,7 @@ import {
   getAuth,
   SESSION_COOKIE,
   SIGNIN_COOKIE
-} from "$lib/server/auth";
+} from "#lib/server/auth/index.ts";
 import type { RequestHandler } from "./$types";
 
 export const GET: RequestHandler = async ({ url, cookies }) => {

@@ -49,7 +49,7 @@ memory and the browser holds only an opaque session cookie.
 | Layer | Choice |
 |---|---|
 | API | Java 21, Spring Boot 3.5, Spring Data JPA, OAuth2 resource server |
-| Frontend | SvelteKit 2, Svelte 5, TypeScript, Tailwind 4 |
+| Frontend | SvelteKit 3, Svelte 5, TypeScript, Tailwind 4 |
 | Auth | Keycloak 23, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
 | Reports | Thymeleaf rendered to PDF with iText 9 |

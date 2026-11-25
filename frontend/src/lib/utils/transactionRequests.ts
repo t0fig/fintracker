@@ -1,5 +1,5 @@
-import { get, post, postFile, put, remove } from "$lib/utils/requestHelpers";
-import type { Transaction } from "$lib/api";
+import { get, post, postFile, put, remove } from "#lib/utils/requestHelpers.ts";
+import type { Transaction } from "#lib/api.ts";
 
 export const getTransactions = async (
   query: string,

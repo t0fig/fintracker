@@ -1,12 +1,12 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
-  import Alerts from "$lib/components/Alerts.svelte";
-  import Paginator from "$lib/components/Paginator.svelte";
-  import RadioGroup from "$lib/components/RadioGroup.svelte";
-  import TagInput from "$lib/components/TagInput.svelte";
-  import Toggle from "$lib/components/Toggle.svelte";
-  import { pageSlice } from "$lib/utils/pagination";
+  import Alerts from "#lib/components/Alerts.svelte";
+  import Paginator from "#lib/components/Paginator.svelte";
+  import RadioGroup from "#lib/components/RadioGroup.svelte";
+  import TagInput from "#lib/components/TagInput.svelte";
+  import Toggle from "#lib/components/Toggle.svelte";
+  import { pageSlice } from "#lib/utils/pagination.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { browser } from "$app/environment";
+  import { browser } from "$app/env";
 
   // app.html sets the class before first paint; read it once on the client.
   let dark = $state(browser && document.documentElement.classList.contains("dark"));

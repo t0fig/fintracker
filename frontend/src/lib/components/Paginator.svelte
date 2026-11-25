@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { clampPage, pageCount } from "$lib/utils/pagination";
+  import { clampPage, pageCount } from "#lib/utils/pagination.ts";
 
   let {
     total,

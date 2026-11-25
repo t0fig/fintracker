@@ -1,15 +1,15 @@
 import { fail, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
-import { repetitionSchema } from "$lib/utils/schemas";
+import { repetitionSchema } from "#lib/utils/schemas.ts";
 
-import "$lib/utils/requestHelpers";
-import { getAccessToken } from "$lib/utils/requestHelpers";
-import { parseApiError } from "$lib/utils/apiError";
-import { buildRepetition, validateRepetitionForm } from "$lib/utils/builders";
+import "#lib/utils/requestHelpers.ts";
+import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { parseApiError } from "#lib/utils/apiError.ts";
+import { buildRepetition, validateRepetitionForm } from "#lib/utils/builders.ts";
 
-import type { Repetition } from "$lib/api";
-import { getTags } from "$lib/utils/tagRequests";
-import { addRepetition } from "$lib/utils/repetitionRequests";
+import type { Repetition } from "#lib/api.ts";
+import { getTags } from "#lib/utils/tagRequests.ts";
+import { addRepetition } from "#lib/utils/repetitionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const session = event.locals.session;

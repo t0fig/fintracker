@@ -1,4 +1,4 @@
-import type { Repetition, Transaction } from "$lib/api";
+import type { Repetition, Transaction } from "#lib/api.ts";
 import { toWireDate } from "./dates";
 
 type ParsedTransaction = { name: string; amount: number };

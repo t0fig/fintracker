@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Repetition } from "$lib/api";
+  import type { Repetition } from "#lib/api.ts";
   import RadioGroup from "./RadioGroup.svelte";
   import TransactionFields from "./TransactionFields.svelte";
-  import { fromWireDate } from "$lib/utils/dates";
+  import { fromWireDate } from "#lib/utils/dates.ts";
 
   let {
     initial,

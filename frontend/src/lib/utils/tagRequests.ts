@@ -1,5 +1,5 @@
-import { get, post, remove } from "$lib/utils/requestHelpers";
-import type { Tag } from "$lib/api";
+import { get, post, remove } from "#lib/utils/requestHelpers.ts";
+import type { Tag } from "#lib/api.ts";
 
 export const getTags = async (access_token: string): Promise<Tag[]> => {
   return await get("/tags", access_token).then((res) => res.json());

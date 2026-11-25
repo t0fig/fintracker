@@ -1,8 +1,8 @@
-import { getTransactions, importCsv, removeTransaction } from "$lib/utils/transactionRequests";
-import { getAccessToken } from "$lib/utils/requestHelpers";
-import { parseApiError } from "$lib/utils/apiError";
-import { buildFilterQuery } from "$lib/utils/filters";
-import { getTags } from "$lib/utils/tagRequests";
+import { getTransactions, importCsv, removeTransaction } from "#lib/utils/transactionRequests.ts";
+import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { parseApiError } from "#lib/utils/apiError.ts";
+import { buildFilterQuery } from "#lib/utils/filters.ts";
+import { getTags } from "#lib/utils/tagRequests.ts";
 import type { Actions, PageServerLoad } from "./$types";
 import { redirect } from "@sveltejs/kit";
 

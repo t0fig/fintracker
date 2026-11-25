@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { Transaction } from "$lib/api";
+  import type { Transaction } from "#lib/api.ts";
   import RadioGroup from "./RadioGroup.svelte";
   import TagInput from "./TagInput.svelte";
-  import { fromWireDate } from "$lib/utils/dates";
+  import { fromWireDate } from "#lib/utils/dates.ts";
 
   let {
     initial = {},

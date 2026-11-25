@@ -1,5 +1,10 @@
 import * as client from "openid-client";
-import { env } from "$env/dynamic/private";
+import {
+  KEYCLOAK_CLIENT_ID,
+  KEYCLOAK_CLIENT_SECRET,
+  KEYCLOAK_ISSUER,
+  ORIGIN
+} from "$app/env/private";
 import { createAuth, type PendingSignIn, type StoredSession } from "./oidc";
 import { createStore } from "./store";
 
@@ -12,11 +17,7 @@ export {
 } from "./cookies";
 export { describeError, type AppSession } from "./oidc";
 
-const required = (name: string) => {
-  const value = env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-};
+export const keycloakOrigin = () => new URL(KEYCLOAK_ISSUER).origin;
 
 let discovered: Promise<client.Configuration> | undefined;
 
@@ -25,10 +26,10 @@ let discovered: Promise<client.Configuration> | undefined;
 const getConfig = () => {
   discovered ??= client
     .discovery(
-      new URL(required("KEYCLOAK_ISSUER")),
-      required("KEYCLOAK_CLIENT_ID"),
+      new URL(KEYCLOAK_ISSUER),
+      KEYCLOAK_CLIENT_ID,
       undefined,
-      client.ClientSecretPost(required("KEYCLOAK_CLIENT_SECRET"))
+      client.ClientSecretPost(KEYCLOAK_CLIENT_SECRET)
     )
     .catch((error: unknown) => {
       discovered = undefined;
@@ -39,11 +40,10 @@ const getConfig = () => {
 
 let instance: ReturnType<typeof createAuth> | undefined;
 
-// Created on first request, not at import, so the build never reads runtime env.
 export const getAuth = () =>
   (instance ??= createAuth({
     getConfig,
     sessions: createStore<StoredSession>(),
     pending: createStore<PendingSignIn>(),
-    origin: required("ORIGIN")
+    origin: ORIGIN
   }));

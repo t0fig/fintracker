@@ -2,8 +2,8 @@
   import "../app.css";
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import Navigation from "$lib/components/Navigation.svelte";
-  import ThemeToggle from "$lib/components/ThemeToggle.svelte";
+  import Navigation from "#lib/components/Navigation.svelte";
+  import ThemeToggle from "#lib/components/ThemeToggle.svelte";
 
   let { children }: { children: Snippet } = $props();
 

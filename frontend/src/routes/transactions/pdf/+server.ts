@@ -1,6 +1,6 @@
-import { getAccessToken } from "$lib/utils/requestHelpers";
-import { getPdfReport } from "$lib/utils/transactionRequests";
-import { buildExportQuery } from "$lib/utils/filters";
+import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { getPdfReport } from "#lib/utils/transactionRequests.ts";
+import { buildExportQuery } from "#lib/utils/filters.ts";
 
 export async function GET(event) {
   const session = event.locals.session;

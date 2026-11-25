@@ -1,5 +1,5 @@
-import type { Handle } from "@sveltejs/kit";
-import { clearOptions, getAuth, SESSION_COOKIE } from "$lib/server/auth";
+import type { Handle } from "@sveltejs/kit/hooks";
+import { clearOptions, getAuth, SESSION_COOKIE } from "#lib/server/auth/index.ts";
 
 export const handle: Handle = async ({ event, resolve }) => {
   const id = event.cookies.get(SESSION_COOKIE);

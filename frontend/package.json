@@ -17,8 +17,9 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "@sveltejs/adapter-node": "5.5.8",
-    "@sveltejs/kit": "2.70.4",
+    "@sveltejs/adapter-node": "6.0.5",
+    "@sveltejs/kit": "3.4.0",
+    "@sveltejs/load-config": "0.2.3",
     "@sveltejs/vite-plugin-svelte": "7.3.1",
     "@tailwindcss/forms": "0.5.11",
     "@tailwindcss/vite": "4.3.5",
@@ -42,5 +43,9 @@
     "openid-client": "6.9.1",
     "zod": "4.6.7",
     "zod-form-data": "3.0.4"
+  },
+  "imports": {
+    "#lib": "./src/lib/index.js",
+    "#lib/*": "./src/lib/*"
   }
 }

@@ -1,5 +1,5 @@
-import { get, post, put, remove } from "$lib/utils/requestHelpers";
-import type { Account } from "$lib/api";
+import { get, post, put, remove } from "#lib/utils/requestHelpers.ts";
+import type { Account } from "#lib/api.ts";
 
 export const getAccounts = async (access_token: string): Promise<Account[]> => {
   return await get("/accounts", access_token).then((res) => res.json());

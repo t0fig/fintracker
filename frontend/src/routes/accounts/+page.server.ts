@@ -1,10 +1,10 @@
 import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
-import { nameSchema, renameAccountSchema } from "$lib/utils/schemas";
+import { nameSchema, renameAccountSchema } from "#lib/utils/schemas.ts";
 
-import "$lib/utils/requestHelpers";
-import { getAccessToken } from "$lib/utils/requestHelpers";
-import { parseApiError } from "$lib/utils/apiError";
+import "#lib/utils/requestHelpers.ts";
+import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { parseApiError } from "#lib/utils/apiError.ts";
 import {
   addAccount,
   getAccounts,
@@ -12,8 +12,8 @@ import {
   removeAccount,
   renameAccount,
   switchAccount
-} from "$lib/utils/accountRequests";
-import { getBalance, getIncome, getSpending } from "$lib/utils/transactionRequests";
+} from "#lib/utils/accountRequests.ts";
+import { getBalance, getIncome, getSpending } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const session = event.locals.session;
