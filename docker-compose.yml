@@ -124,6 +124,7 @@ services:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
       KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
       API: http://api:8080/api/v1
+      BODY_SIZE_LIMIT: 1M
       # Server-side calls to Keycloak go through nginx over HTTPS. Trust the
       # local mkcert root explicitly instead of disabling verification.
       NODE_EXTRA_CA_CERTS: /etc/tls/rootCA.pem

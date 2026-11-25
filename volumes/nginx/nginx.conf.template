@@ -1,3 +1,6 @@
+limit_req_zone $binary_remote_addr zone=general:10m rate=20r/s;
+limit_req_zone $binary_remote_addr zone=login:10m rate=10r/m;
+
 server {
   access_log /var/log/nginx/backend-access.log;
   error_log /var/log/nginx/backend-error.log;
@@ -50,11 +53,26 @@ server {
   proxy_set_header X-NginX-Proxy true;
   proxy_redirect off;
 
+  limit_req_status 429;
+
+  client_max_body_size 1m;
+
+  add_header Strict-Transport-Security "max-age=31536000" always;
+
   location / {
+    limit_req zone=general burst=100 nodelay;
     proxy_pass http://frontend:3000/;
   }
 
+  # Credential and registration posts. Keycloak's brute-force detection locks
+  # an account; this limits how fast one address can try.
+  location /auth/realms/fintracker/login-actions/ {
+    limit_req zone=login burst=10 nodelay;
+    proxy_pass http://iam:8080/auth/realms/fintracker/login-actions/;
+  }
+
 	location /auth/ {
+  		limit_req zone=general burst=100 nodelay;
   		proxy_pass http://iam:8080/auth/;
   }
 }
