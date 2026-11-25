@@ -88,13 +88,13 @@ public class Repetition {
       return endDate.isBefore(date);
     }
     if (repetitionEnd instanceof RepetitionEndAfterXTimes) {
-      final List<LocalDate> repeatingDates = getRepeatingDates(LocalDate.of(3000, 1, 1));
+      final List<LocalDate> repeatingDates = getRepeatingDates(LocalDate.MAX);
       final LocalDate lastDate = repeatingDates.getLast();
 
       return lastDate.isBefore(date);
     }
-    throw new RuntimeException(
-        String.format("Unexpected value for repetition end: %s !", repetitionEnd));
+    throw new IllegalStateException(
+        String.format("Unexpected value for repetition end: %s!", repetitionEnd));
   }
 
   public RepetitionDTO toDTO() {

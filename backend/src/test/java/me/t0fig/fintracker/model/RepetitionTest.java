@@ -89,6 +89,18 @@ class RepetitionTest {
   }
 
   @Test
+  void hasEndedBeforeCountsOccurrencesPastTheYear3000() {
+    Repetition repetition =
+        new Repetition(
+            LocalDate.of(2990, 1, 1),
+            new RepetitionFrequencyYears(1),
+            new RepetitionEndAfterXTimes(20));
+
+    assertThat(repetition.hasEndedBefore(LocalDate.of(3005, 1, 1))).isFalse();
+    assertThat(repetition.hasEndedBefore(LocalDate.of(3010, 1, 1))).isTrue();
+  }
+
+  @Test
   void everyCountYieldsExactlyThatManyOccurrences() {
     for (int times = 1; times <= 20; times++) {
       for (RepetitionFrequency frequency :
