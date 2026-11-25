@@ -33,7 +33,7 @@
   "verifyEmail": false,
   "loginWithEmailAllowed": true,
   "duplicateEmailsAllowed": false,
-  "resetPasswordAllowed": true,
+  "resetPasswordAllowed": false,
   "editUsernameAllowed": true,
   "bruteForceProtected": false,
   "permanentLockout": false,
@@ -692,10 +692,10 @@
       "clientAuthenticatorType": "client-secret",
       "secret": "${KEYCLOAK_CLIENT_SECRET}",
       "redirectUris": [
-        "https://${KC_HOSTNAME}/signin/callback"
+        "https://${FINTRACKER_HOST}/signin/callback"
       ],
       "webOrigins": [
-        "https://${KC_HOSTNAME}"
+        "https://${FINTRACKER_HOST}"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -711,7 +711,7 @@
         "oidc.ciba.grant.enabled": "false",
         "client.secret.creation.time": "1712868544",
         "backchannel.logout.session.required": "true",
-        "post.logout.redirect.uris": "https://${KC_HOSTNAME}/",
+        "post.logout.redirect.uris": "https://${FINTRACKER_HOST}/",
         "pkce.code.challenge.method": "S256",
         "display.on.consent.screen": "false",
         "oauth2.device.authorization.grant.enabled": "false",
@@ -1418,20 +1418,7 @@
     "xXSSProtection": "1; mode=block",
     "strictTransportSecurity": "max-age=31536000; includeSubDomains"
   },
-  "smtpServer": {
-    "replyToDisplayName": "",
-    "starttls": "true",
-    "auth": "true",
-    "envelopeFrom": "",
-    "ssl": "false",
-    "password": "${KEYCLOAK_ADMIN_EMAIL_APPLICATION_PASSWORD}",
-    "port": "587",
-    "host": "smtp.gmail.com",
-    "replyTo": "",
-    "from": "${KEYCLOAK_ADMIN_EMAIL}",
-    "fromDisplayName": "",
-    "user": "${KEYCLOAK_ADMIN_EMAIL}"
-  },
+  "smtpServer": {},
   "eventsEnabled": false,
   "eventsListeners": [
     "jboss-logging"

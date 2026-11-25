@@ -42,7 +42,7 @@ services:
       - iam-database-network
   
   iam:
-    image: quay.io/keycloak/keycloak:23.0.6
+    image: quay.io/keycloak/keycloak:26.8.2
     command:
       - "start"
       - "--import-realm"
@@ -55,21 +55,24 @@ services:
       KC_DB_URL: jdbc:postgresql://iam-database:5432/keycloak_db
       KC_DB_USERNAME: ${IAM_DATABASE_USER}
       KC_DB_PASSWORD: ${IAM_DATABASE_PASSWORD}
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
-      KEYCLOAK_ADMIN_EMAIL: ${KEYCLOAK_ADMIN_EMAIL}
-      KEYCLOAK_ADMIN_EMAIL_APPLICATION_PASSWORD: ${KEYCLOAK_ADMIN_EMAIL_APPLICATION_PASSWORD}
       KEYCLOAK_GOOGLE_CLIENT_ID: ${KEYCLOAK_GOOGLE_CLIENT_ID}
       KEYCLOAK_GOOGLE_CLIENT_SECRET: ${KEYCLOAK_GOOGLE_CLIENT_SECRET}
       KEYCLOAK_GITHUB_CLIENT_ID: ${KEYCLOAK_GITHUB_CLIENT_ID}
       KEYCLOAK_GITHUB_CLIENT_SECRET: ${KEYCLOAK_GITHUB_CLIENT_SECRET}
-      KC_HOSTNAME: ${HOST}
+      # Hostname v2: the full public URL, path included. Backchannel requests
+      # (the API fetching JWKS over the private network) resolve dynamically.
+      KC_HOSTNAME: https://${HOST}/auth
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: true
       KC_HTTP_RELATIVE_PATH: /auth
-      KEYCLOAK_FRONTEND_URL: https://${HOST}/auth
-      KC_HOSTNAME_STRICT_HTTPS: true
-      KC_HOSTNAME_STRICT: true
-      KC_PROXY: edge
+      KC_HTTP_ENABLED: true
+      KC_PROXY_HEADERS: xforwarded
+      # One node: no cluster discovery, so a restart never waits on stale peers.
+      KC_CACHE: local
+      # Bare hostname, substituted into the realm import's redirect URIs.
+      FINTRACKER_HOST: ${HOST}
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
     networks:

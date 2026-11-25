@@ -50,7 +50,7 @@ memory and the browser holds only an opaque session cookie.
 |---|---|
 | API | Java 21, Spring Boot 3.5, Spring Data JPA, OAuth2 resource server |
 | Frontend | SvelteKit 3, Svelte 5, TypeScript, Tailwind 4 |
-| Auth | Keycloak 23, openid-client |
+| Auth | Keycloak 26, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
 | Reports | Thymeleaf rendered to PDF with iText 9 |
 | Runtime | Docker Compose behind nginx |
@@ -97,7 +97,6 @@ built.
 | `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
 | `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Application database |
 | `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Keycloak database |
-| `KEYCLOAK_ADMIN_EMAIL`, `..._APPLICATION_PASSWORD` | SMTP, needed only if email verification is enabled |
 | `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
 
 ## Development
