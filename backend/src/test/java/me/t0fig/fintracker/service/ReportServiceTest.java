@@ -73,12 +73,13 @@ class ReportServiceTest {
 
     service.generateReport(
         account,
-        start,
-        end,
-        category,
-        tags,
-        min == null ? null : java.math.BigDecimal.valueOf(min),
-        max == null ? null : java.math.BigDecimal.valueOf(max));
+        me.t0fig.fintracker.model.TransactionFilter.of(
+            start,
+            end,
+            category,
+            tags,
+            min == null ? null : java.math.BigDecimal.valueOf(min),
+            max == null ? null : java.math.BigDecimal.valueOf(max)));
 
     ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
     verify(templateEngine).process(eq("report.html"), captor.capture());
@@ -177,7 +178,7 @@ class ReportServiceTest {
             5.0,
             50.0);
 
-    assertThat(context.getVariable("categories")).isEqualTo("INCOME");
+    assertThat(context.getVariable("categories")).isEqualTo("Income");
     assertThat(context.getVariable("tags")).isEqualTo("food, work");
     assertThat(context.getVariable("amount")).isEqualTo("5.0 - 50.0");
   }

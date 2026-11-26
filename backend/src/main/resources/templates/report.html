@@ -8,138 +8,85 @@
       font-size: 12px;
     }
 
-    .container {
-      max-width: 1000px;
-      margin-left: auto;
-      margin-right: auto;
-      padding-left: 10px;
-      padding-right: 10px;
-    }
-
     h2 {
-      margin-top: 5px;
-      margin-bottom: 10px;
+      margin: 5px 0 10px;
       text-align: center;
     }
 
-    .info-container1 {
-      display: flex;
-      flex-direction: column;
+    .filters,
+    .highlights {
       margin-bottom: 10px;
     }
 
-    .info-container2 {
-      display: flex;
-      justify-content: center;
+    .ledger {
+      width: 100%;
+      border-collapse: collapse;
       margin-bottom: 10px;
     }
 
-    .info1 {
-      flex-basis: 100%;
+    .ledger th {
+      background-color: #95a5a6;
+      text-align: left;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 5px;
     }
 
-    .info2 {
-      flex-basis: 25%;
+    .ledger td {
+      border-bottom: 1px solid #dddddd;
+      padding: 5px;
+    }
+
+    .totals {
+      width: 100%;
+      margin-bottom: 10px;
       text-align: center;
-    }
-
-    .responsive-table {
-      flex-direction: column;
-
-      .table-part {
-        border-radius: 3px;
-        padding: 5px;
-        margin-bottom: 10px;
-      }
-
-      .table-header {
-        background-color: #95A5A6;
-        text-transform: uppercase;
-        letter-spacing: 0.02em;
-        display: flex;
-        margin: 0;
-      }
-
-      .table-row {
-        background-color: #ffffff;
-        box-shadow: 0 0 9px 0 rgba(0, 0, 0, 0.1);
-        display: flex;
-        margin: 0;
-      }
-
-      .col-1 {
-        flex-basis: 10%;
-      }
-
-      .col-2 {
-        flex-basis: 20%;
-      }
-
-      .col-3 {
-        flex-basis: 15%;
-      }
-
-      .col-4 {
-        flex-basis: 15%;
-      }
-
-      .col-5 {
-        flex-basis: 30%;
-      }
-
-      .col-6 {
-        flex-basis: 10%;
-      }
     }
   </style>
 </head>
 <body>
-<div class="container">
-  <h2>Transactions</h2>
-  <div class="info-container">
-    <div class="info1">Covered time period: <span th:text="${time_period}">period</span></div>
-    <div class="info1">Included transaction categories: <span
-        th:text="${categories}">categories</span></div>
-    <div class="info1">Tags used for filtering transactions: <span th:text="${tags}">tags</span>
-    </div>
-    <div class="info1">Restrictions on the amount of included transactions: <span
-        th:text="${amount}">amount</span></div>
+<h2>Transactions</h2>
+<div class="filters">
+  <div>Covered time period: <span th:text="${time_period}">period</span></div>
+  <div>Included transaction categories: <span th:text="${categories}">categories</span></div>
+  <div>Tags used for filtering transactions: <span th:text="${tags}">tags</span></div>
+  <div>Restrictions on the amount of included transactions: <span th:text="${amount}">amount</span>
   </div>
-  <div class="responsive-table">
-    <div class="table-part table-header">
-      <div class="col-1">Id</div>
-      <div class="col-2">Name</div>
-      <div class="col-3">Category</div>
-      <div class="col-4">Amount</div>
-      <div class="col-5">Tags</div>
-      <div class="col-6">Date</div>
-    </div>
-    <div th:each="t : ${transactions}">
-      <div class="table-part table-row">
-        <div class="col-1" data-label="Id" th:text="${t.id}">0</div>
-        <div class="col-2" data-label="Name" th:text="${t.name}">name</div>
-        <div class="col-3" data-label="Category" th:text="${t.category}">category</div>
-        <div class="col-4" data-label="Amount" th:text="${t.amount}">0</div>
-        <div class="col-5" data-label="Tags" th:text="${t.tags}">tags</div>
-        <div class="col-6" data-label="Date" th:text="${t.date}">12.12.2022</div>
-      </div>
-    </div>
-
-  </div>
-  <div class="info-container2">
-    <div class="info2">Income: <span th:text="${income}">0</span></div>
-    <div class="info2">Expenses: <span th:text="${spending}">0</span></div>
-    <div class="info2">Saved amount: <span th:text="${saved}">0</span></div>
-  </div>
-  <div class="info-container1">
-    <div class="info1">Biggest speeding: <span th:text="${biggest_spending}">spending</span></div>
-    <div class="info1">Top 5 days by spent amount: <span th:text="${days_by_amount}">days</span>
-    </div>
-    <div class="info1">Top 5 tags by frequency: <span th:text="${tags_by_frequency}">tags</span>
-    </div>
-    <div class="info1">Top 5 tags by amount of spending: <span
-        th:text="${tags_by_amount}">tags</span></div>
-  </div>
+</div>
+<table class="ledger">
+  <thead>
+  <tr>
+    <th style="width: 20%">Name</th>
+    <th style="width: 10%">Category</th>
+    <th style="width: 12%">Amount</th>
+    <th style="width: 20%">Tags</th>
+    <th style="width: 26%">Description</th>
+    <th style="width: 12%">Date</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr th:each="t : ${transactions}">
+    <td th:text="${t.name}">name</td>
+    <td th:text="${t.category}">category</td>
+    <td th:text="${t.amount}">0</td>
+    <td th:text="${t.tags}">tags</td>
+    <td th:text="${t.description}">description</td>
+    <td th:text="${t.date}">date</td>
+  </tr>
+  </tbody>
+</table>
+<table class="totals">
+  <tr>
+    <td>Income: <span th:text="${income}">0</span></td>
+    <td>Expenses: <span th:text="${spending}">0</span></td>
+    <td>Saved amount: <span th:text="${saved}">0</span></td>
+  </tr>
+</table>
+<div class="highlights">
+  <div>Biggest spending: <span th:text="${biggest_spending}">spending</span></div>
+  <div>Top 5 days by spent amount: <span th:text="${days_by_amount}">days</span></div>
+  <div>Top 5 tags by frequency: <span th:text="${tags_by_frequency}">tags</span></div>
+  <div>Top 5 tags by amount of spending: <span th:text="${tags_by_amount}">tags</span></div>
 </div>
 </body>
 </html>

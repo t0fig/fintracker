@@ -1,14 +1,14 @@
 package me.t0fig.fintracker.controller;
 
-import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.service.ReportService;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -42,17 +42,18 @@ public class ReportController {
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max) {
-    ByteArrayOutputStream pdfStream =
+    byte[] pdf =
         reportService.generateReport(
-            userService.getCurrentAccountOfUser(auth), start, end, category, tags, min, max);
+            userService.getCurrentAccountOfUser(auth),
+            TransactionFilter.of(start, end, category, tags, min, max));
     return ResponseEntity.ok()
-        .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_PDF_VALUE)
-        .header(HttpHeaders.CONTENT_LENGTH, String.valueOf(pdfStream.size()))
+        .contentType(MediaType.APPLICATION_PDF)
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
-            String.format(
-                "attachment; filename=%s-report.pdf",
-                LocalDate.now(clock).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
-        .body(pdfStream.toByteArray());
+            ContentDisposition.attachment()
+                .filename(LocalDate.now(clock) + "-fintracker-report.pdf")
+                .build()
+                .toString())
+        .body(pdf);
   }
 }

@@ -3,26 +3,30 @@ package me.t0fig.fintracker.service;
 import com.itextpdf.html2pdf.HtmlConverter;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 @Service
-@Transactional(readOnly = true)
 public class ReportService {
+
+  static final int MAX_ROWS = 5000;
+  private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+  private static final String NONE = "none";
 
   private final TemplateEngine templateEngine;
   private final TransactionService transactionService;
@@ -32,152 +36,107 @@ public class ReportService {
     this.transactionService = transactionService;
   }
 
-  public ByteArrayOutputStream generateReport(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      Integer category,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
-
-    List<Transaction> transactions =
-        transactionService.list(
-            account,
-            TransactionFilter.of(startDate, endDate, category, tags, minAmount, maxAmount));
-    List<RecordTransaction> recordTransactions =
-        transactions.stream().map(RecordTransaction::new).toList();
-    BigDecimal income = sumOf(transactions, Category.INCOME);
-    BigDecimal spending = sumOf(transactions, Category.EXPENSE);
-    BigDecimal saved = income.subtract(spending);
-    String timePeriod = "all time";
-    if (startDate != null && endDate != null) {
-      timePeriod =
-          startDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-              + " - "
-              + endDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
-    } else if (startDate != null) {
-      timePeriod = "since " + startDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
-    } else if (endDate != null) {
-      timePeriod = "until " + endDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
+  public byte[] generateReport(Account account, TransactionFilter filter) {
+    List<Transaction> transactions = transactionService.list(account, filter);
+    if (transactions.size() > MAX_ROWS) {
+      throw new InvalidInputException(
+          String.format("A report can hold at most %d transactions, narrow the filter!", MAX_ROWS));
     }
-    String categoryName = "all";
-    if (category != null) {
-      categoryName = Category.fromId(category).name();
-    }
-    String tagsString = "none";
-    if (tags != null) {
-      tagsString = String.join(", ", tags);
-    }
-    String amount = "none";
-    if (minAmount != null && maxAmount != null) {
-      amount = minAmount + " - " + maxAmount;
-    } else if (minAmount != null) {
-      amount = ">= " + minAmount;
-    } else if (maxAmount != null) {
-      amount = "<= " + maxAmount;
-    }
-
     List<Transaction> expenses =
         transactions.stream().filter(t -> t.getCategory() == Category.EXPENSE).toList();
-    String biggestSpending = "none";
-    if (!expenses.isEmpty()) {
-      Transaction biggestSpendingTransaction =
-          expenses.stream().max(Comparator.comparing(Transaction::getAmount)).get();
-      biggestSpending =
-          biggestSpendingTransaction.getName()
-              + ", "
-              + biggestSpendingTransaction
-                  .getDate()
-                  .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
-              + ", "
-              + biggestSpendingTransaction.getAmount();
-    }
-    String top5DaysBySpentAmount = "none";
-    if (!expenses.isEmpty()) {
-      top5DaysBySpentAmount =
-          expenses.stream()
-              .collect(
-                  Collectors.groupingBy(
-                      Transaction::getDate,
-                      Collectors.reducing(
-                          BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)))
-              .entrySet()
-              .stream()
-              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-              .limit(5)
-              .map(
-                  e ->
-                      String.format(
-                          "%s (spent %s)",
-                          e.getKey().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")),
-                          e.getValue()))
-              .collect(Collectors.joining(", "));
-    }
-    String top5TagsBySpentAmount = "none";
-    if (!expenses.isEmpty()) {
-      top5TagsBySpentAmount =
-          expenses.stream()
-              .flatMap(
-                  t -> t.getTags().stream().map(tag -> Map.entry(tag.getName(), t.getAmount())))
-              .collect(
-                  Collectors.groupingBy(
-                      Entry::getKey,
-                      Collectors.reducing(BigDecimal.ZERO, Entry::getValue, BigDecimal::add)))
-              .entrySet()
-              .stream()
-              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-              .limit(5)
-              .map(e -> String.format("%s (spent %s)", e.getKey(), e.getValue()))
-              .collect(Collectors.joining(", "));
-    }
-    String top5TagsByFrequecy = "none";
-    if (!transactions.isEmpty()) {
-      top5TagsByFrequecy =
-          transactions.stream()
-              .flatMap(t -> t.getTags().stream())
-              .collect(Collectors.groupingBy(Tag::getName, Collectors.counting()))
-              .entrySet()
-              .stream()
-              .sorted(Entry.comparingByValue(Comparator.reverseOrder()))
-              .limit(5)
-              .map(e -> String.format("%s (%s times)", e.getKey(), e.getValue()))
-              .collect(Collectors.joining(", "));
-    }
+    BigDecimal income = sumOf(transactions, Category.INCOME);
+    BigDecimal spending = sumOf(transactions, Category.EXPENSE);
 
-    Context ct = new Context();
-    ct.setVariable("transactions", recordTransactions);
-    ct.setVariable("time_period", timePeriod);
-    ct.setVariable("categories", categoryName);
-    ct.setVariable("tags", tagsString);
-    ct.setVariable("amount", amount);
-    ct.setVariable("income", income);
-    ct.setVariable("spending", spending);
-    ct.setVariable("saved", saved);
-    ct.setVariable("days_by_amount", top5DaysBySpentAmount);
-    ct.setVariable("biggest_spending", biggestSpending);
-    ct.setVariable("tags_by_amount", top5TagsBySpentAmount);
-    ct.setVariable("tags_by_frequency", top5TagsByFrequecy);
+    Context context = new Context();
+    context.setVariable("transactions", transactions.stream().map(ReportRow::new).toList());
+    context.setVariable("time_period", describePeriod(filter));
+    context.setVariable("categories", filter.category() == null ? "all" : label(filter.category()));
+    context.setVariable("tags", filter.tags() == null ? NONE : String.join(", ", filter.tags()));
+    context.setVariable("amount", describeAmount(filter));
+    context.setVariable("income", income);
+    context.setVariable("spending", spending);
+    context.setVariable("saved", income.subtract(spending));
+    context.setVariable("biggest_spending", biggestSpending(expenses));
+    context.setVariable(
+        "days_by_amount",
+        topFive(
+            spentBy(expenses.stream().map(t -> Map.entry(t.getDate(), t.getAmount()))),
+            day -> day.format(DISPLAY_DATE),
+            "spent %s"));
+    context.setVariable(
+        "tags_by_amount",
+        topFive(
+            spentBy(
+                expenses.stream()
+                    .flatMap(
+                        t ->
+                            t.getTags().stream()
+                                .map(tag -> Map.entry(tag.getName(), t.getAmount())))),
+            Function.identity(),
+            "spent %s"));
+    context.setVariable(
+        "tags_by_frequency",
+        topFive(
+            transactions.stream()
+                .flatMap(t -> t.getTags().stream())
+                .collect(Collectors.groupingBy(Tag::getName, Collectors.counting())),
+            Function.identity(),
+            "%s times"));
 
-    String htmlContent = templateEngine.process("report.html", ct);
-    ByteArrayOutputStream outputStream = new ByteArrayOutputStream();
-
-    HtmlConverter.convertToPdf(htmlContent, outputStream);
-    return outputStream;
+    ByteArrayOutputStream pdf = new ByteArrayOutputStream();
+    HtmlConverter.convertToPdf(templateEngine.process("report.html", context), pdf);
+    return pdf.toByteArray();
   }
 
-  private record RecordTransaction(
-      Long id, String name, String category, BigDecimal amount, String tags, String date) {
-
-    public RecordTransaction(Transaction transaction) {
-      this(
-          transaction.getId(),
-          transaction.getName(),
-          transaction.getCategory().name(),
-          transaction.getAmount(),
-          transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
-          transaction.getDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
+  private static String describePeriod(TransactionFilter filter) {
+    if (filter.start() != null && filter.end() != null) {
+      return filter.start().format(DISPLAY_DATE) + " - " + filter.end().format(DISPLAY_DATE);
     }
+    if (filter.start() != null) {
+      return "since " + filter.start().format(DISPLAY_DATE);
+    }
+    if (filter.end() != null) {
+      return "until " + filter.end().format(DISPLAY_DATE);
+    }
+    return "all time";
+  }
+
+  private static String describeAmount(TransactionFilter filter) {
+    if (filter.min() != null && filter.max() != null) {
+      return filter.min() + " - " + filter.max();
+    }
+    if (filter.min() != null) {
+      return ">= " + filter.min();
+    }
+    if (filter.max() != null) {
+      return "<= " + filter.max();
+    }
+    return NONE;
+  }
+
+  private static String biggestSpending(List<Transaction> expenses) {
+    return expenses.stream()
+        .max(Comparator.comparing(Transaction::getAmount))
+        .map(t -> t.getName() + ", " + t.getDate().format(DISPLAY_DATE) + ", " + t.getAmount())
+        .orElse(NONE);
+  }
+
+  private static <K> Map<K, BigDecimal> spentBy(Stream<Entry<K, BigDecimal>> amounts) {
+    return amounts.collect(
+        Collectors.groupingBy(
+            Entry::getKey, Collectors.reducing(BigDecimal.ZERO, Entry::getValue, BigDecimal::add)));
+  }
+
+  private static <K, V extends Comparable<V>> String topFive(
+      Map<K, V> totals, Function<K, String> name, String valueFormat) {
+    if (totals.isEmpty()) {
+      return NONE;
+    }
+    return totals.entrySet().stream()
+        .sorted(Entry.<K, V>comparingByValue().reversed())
+        .limit(5)
+        .map(e -> name.apply(e.getKey()) + " (" + String.format(valueFormat, e.getValue()) + ")")
+        .collect(Collectors.joining(", "));
   }
 
   private static BigDecimal sumOf(List<Transaction> transactions, Category category) {
@@ -185,5 +144,28 @@ public class ReportService {
         .filter(transaction -> transaction.getCategory() == category)
         .map(Transaction::getAmount)
         .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+  }
+
+  private static String label(Category category) {
+    return category == Category.INCOME ? "Income" : "Expense";
+  }
+
+  public record ReportRow(
+      String name,
+      String category,
+      BigDecimal amount,
+      String tags,
+      String description,
+      String date) {
+
+    ReportRow(Transaction transaction) {
+      this(
+          transaction.getName(),
+          label(transaction.getCategory()),
+          transaction.getAmount(),
+          transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
+          transaction.getDescription(),
+          transaction.getDate().format(DISPLAY_DATE));
+    }
   }
 }

@@ -69,13 +69,8 @@ class ReportRenderingTest {
         new ReportService(engine, transactions)
             .generateReport(
                 new Account("main"),
-                LocalDate.of(2026, 3, 1),
-                LocalDate.of(2026, 3, 31),
-                null,
-                null,
-                null,
-                null)
-            .toByteArray();
+                new me.t0fig.fintracker.model.TransactionFilter(
+                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), null, null, null, null));
   }
 
   @Test
@@ -99,7 +94,7 @@ class ReportRenderingTest {
 
   @Test
   void eachTransactionRowIsRendered() {
-    assertThat(html.get()).contains("coffee").contains("EXPENSE").contains("food, work");
+    assertThat(html.get()).contains("coffee").contains("Expense").contains("food, work");
   }
 
   @Test
