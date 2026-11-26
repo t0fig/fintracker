@@ -3,17 +3,11 @@ package me.t0fig.fintracker.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
-import java.util.Set;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
-import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
-import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Page;
@@ -31,20 +25,18 @@ public class TransactionService {
   private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
 
   private final TransactionRepository transactionRepository;
-  private final AccountRepository accountRepository;
-  private final TagRepository tagRepository;
+  private final TagService tagService;
 
-  public TransactionService(
-      TransactionRepository transactionRepository,
-      AccountRepository accountRepository,
-      TagRepository tagRepository) {
+  public TransactionService(TransactionRepository transactionRepository, TagService tagService) {
     this.transactionRepository = transactionRepository;
-    this.accountRepository = accountRepository;
-    this.tagRepository = tagRepository;
+    this.tagService = tagService;
   }
 
-  public Optional<Transaction> getByIdAndAccount(Long id, Account account) {
-    return transactionRepository.findByIdAndAccount(id, account);
+  public Transaction getByIdAndAccount(Long id, Account account) {
+    return transactionRepository
+        .findByIdAndAccount(id, account)
+        .orElseThrow(
+            () -> new NotFoundException(String.format("Transaction with id %d not found!", id)));
   }
 
   public List<Transaction> getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
@@ -152,65 +144,20 @@ public class TransactionService {
 
   @Transactional
   public Long add(Account account, Transaction transaction) {
-    Set<Tag> tags = transaction.getTags();
-    transaction.setTags(new LinkedHashSet<>());
-    transaction = transactionRepository.save(transaction);
-    addTagsToTransaction(account, tags, transaction);
+    transaction.setTags(tagService.resolve(account, transaction.getTags()));
     account.addTransaction(transaction);
-    accountRepository.save(account);
-    return transaction.getId();
+    return transactionRepository.save(transaction).getId();
   }
 
   @Transactional
-  public void updateByIdAndAccount(Long id, Account account, Transaction transaction) {
-    transactionRepository
-        .findByIdAndAccount(id, account)
-        .ifPresentOrElse(
-            (originalTransaction) -> {
-              transaction.setId(id);
-              Set<Tag> tags = transaction.getTags();
-              transaction.removeTags(originalTransaction.getTags());
-              transaction.setTags(new LinkedHashSet<>());
-              addTagsToTransaction(account, tags, transaction);
-              accountRepository.save(account);
-              transaction.setAccount(account);
-              transactionRepository.save(transaction);
-            },
-            () -> {
-              throw new NotFoundException(
-                  String.format(
-                      "Transaction with id %d was not found under current account with name %s!",
-                      id, account.getName()));
-            });
-  }
-
-  private void addTagsToTransaction(Account account, Set<Tag> tags, Transaction transaction) {
-    for (Tag tag : tags) {
-      Optional<Tag> t = tagRepository.findByNameAndAccount(tag.getName(), account);
-      if (t.isPresent()) {
-        tag = t.get();
-      } else {
-        tag = tagRepository.save(tag);
-        account.addTag(tag);
-      }
-      transaction.addTag(tag);
-    }
+  public void updateByIdAndAccount(Long id, Account account, Transaction changes) {
+    Transaction transaction = getByIdAndAccount(id, account);
+    transaction.applyFrom(changes);
+    transaction.setTags(tagService.resolve(account, changes.getTags()));
   }
 
   @Transactional
   public void deleteTransactionByIdAndAccount(Long id, Account account) {
-    Transaction transaction =
-        transactionRepository
-            .findByIdAndAccount(id, account)
-            .orElseThrow(
-                () ->
-                    new NotFoundException(String.format("Transaction with id %d not found!", id)));
-    List<Tag> tags = List.copyOf(transaction.getTags());
-    for (Tag tag : tags) {
-      transaction.removeTag(tag);
-    }
-    transactionRepository.save(transaction);
-    account.removeTransaction(transaction);
-    accountRepository.save(account);
+    account.removeTransaction(getByIdAndAccount(id, account));
   }
 }

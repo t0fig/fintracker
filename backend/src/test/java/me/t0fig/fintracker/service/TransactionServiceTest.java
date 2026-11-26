@@ -10,8 +10,6 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
-import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,15 +24,14 @@ class TransactionServiceTest {
   private static final int EXPENSE = Category.EXPENSE.getCategoryId();
 
   @Mock private TransactionRepository transactionRepository;
-  @Mock private AccountRepository accountRepository;
-  @Mock private TagRepository tagRepository;
+  @Mock private TagService tagService;
 
   private TransactionService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
-    service = new TransactionService(transactionRepository, accountRepository, tagRepository);
+    service = new TransactionService(transactionRepository, tagService);
     account = new Account("main");
   }
 
@@ -77,7 +74,7 @@ class TransactionServiceTest {
     when(transactionRepository.findByIdAndAccount(1L, account))
         .thenReturn(java.util.Optional.of(expected));
 
-    assertThat(service.getByIdAndAccount(1L, account)).contains(expected);
+    assertThat(service.getByIdAndAccount(1L, account)).isSameAs(expected);
   }
 
   @Test
@@ -96,52 +93,47 @@ class TransactionServiceTest {
   }
 
   @Test
-  void addingATransactionReusesAnExistingTagOnTheAccount() {
-    Tag existing = new Tag("food");
-    existing.setId(5L);
+  void addingATransactionResolvesItsTagsAndAttachesItToTheAccount() {
     Transaction incoming =
         transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
+    Tag food = new Tag("food");
+    when(tagService.resolve(account, incoming.getTags()))
+        .thenReturn(new java.util.LinkedHashSet<>(List.of(food)));
     when(transactionRepository.save(incoming)).thenReturn(incoming);
-    when(tagRepository.findByNameAndAccount("food", account))
-        .thenReturn(java.util.Optional.of(existing));
 
     service.add(account, incoming);
 
-    assertThat(incoming.getTags()).containsExactly(existing);
-    assertThat(account.getTags()).isEmpty();
+    assertThat(incoming.getTags()).containsExactly(food);
+    assertThat(account.getTransactions()).containsExactly(incoming);
   }
 
   @Test
-  void addingATransactionCreatesAnUnknownTag() {
-    Transaction incoming =
-        transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "newtag");
-    when(transactionRepository.save(incoming)).thenReturn(incoming);
-    when(tagRepository.findByNameAndAccount("newtag", account))
-        .thenReturn(java.util.Optional.empty());
-    when(tagRepository.save(org.mockito.ArgumentMatchers.any(Tag.class)))
-        .thenAnswer(invocation -> invocation.getArgument(0));
+  void updatingAppliesTheChangesToTheStoredTransaction() {
+    Transaction stored = transaction("old", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1));
+    when(transactionRepository.findByIdAndAccount(1L, account))
+        .thenReturn(java.util.Optional.of(stored));
+    Transaction changes = transaction("new", Category.INCOME, 2.0, LocalDate.of(2026, 2, 2));
 
-    service.add(account, incoming);
+    service.updateByIdAndAccount(1L, account, changes);
 
-    assertThat(account.getTags()).extracting(Tag::getName).containsExactly("newtag");
-    assertThat(incoming.getTags()).extracting(Tag::getName).containsExactly("newtag");
+    assertThat(stored.getName()).isEqualTo("new");
+    assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
+    assertThat(stored.getAmount()).isEqualTo(me.t0fig.fintracker.Money.money(2.0));
+    assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
+    org.mockito.Mockito.verify(transactionRepository, org.mockito.Mockito.never())
+        .save(org.mockito.ArgumentMatchers.any());
   }
 
   @Test
-  void deletingATransactionDetachesItsTags() {
-    Tag tag = new Tag("food");
-    tag.setId(5L);
+  void deletingATransactionRemovesItFromTheAccount() {
     Transaction stored = transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
     stored.setId(1L);
-    stored.addTag(tag);
     account.addTransaction(stored);
     when(transactionRepository.findByIdAndAccount(1L, account))
         .thenReturn(java.util.Optional.of(stored));
 
     service.deleteTransactionByIdAndAccount(1L, account);
 
-    assertThat(stored.getTags()).isEmpty();
-    assertThat(tag.getTransactions()).isEmpty();
     assertThat(account.getTransactions()).doesNotContain(stored);
   }
 

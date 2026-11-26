@@ -17,7 +17,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
@@ -196,7 +195,7 @@ class TransactionControllerTest {
 
   @Test
   void fetchingOneTransactionReturnsIt() throws Exception {
-    when(transactionService.getByIdAndAccount(1L, account)).thenReturn(Optional.of(stored()));
+    when(transactionService.getByIdAndAccount(1L, account)).thenReturn(stored());
 
     mockMvc
         .perform(get("/api/v1/transactions/1").with(bearer()))
@@ -206,7 +205,10 @@ class TransactionControllerTest {
 
   @Test
   void anUnknownTransactionIsNotFound() throws Exception {
-    when(transactionService.getByIdAndAccount(99L, account)).thenReturn(Optional.empty());
+    when(transactionService.getByIdAndAccount(99L, account))
+        .thenThrow(
+            new me.t0fig.fintracker.exception.NotFoundException(
+                "Transaction with id 99 not found!"));
 
     mockMvc
         .perform(get("/api/v1/transactions/99").with(bearer()))

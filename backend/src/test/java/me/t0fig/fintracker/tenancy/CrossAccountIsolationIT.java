@@ -85,10 +85,11 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Test
   void aTransactionIsUnreachableFromAnotherAccount() {
-    assertThat(transactionService.getByIdAndAccount(bob.transactionId(), alice.account()))
-        .isEmpty();
+    assertThatThrownBy(
+            () -> transactionService.getByIdAndAccount(bob.transactionId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
     assertThat(transactionService.getByIdAndAccount(bob.transactionId(), bob.account()))
-        .isPresent();
+        .isNotNull();
   }
 
   @Test

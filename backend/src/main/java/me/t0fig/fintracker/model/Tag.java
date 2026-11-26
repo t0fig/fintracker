@@ -6,7 +6,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -37,11 +36,7 @@ public class Tag {
   @JoinColumn(name = "account")
   private Account account;
 
-  @ManyToMany
-  @JoinTable(
-      name = "tag_transaction",
-      joinColumns = @JoinColumn(name = "tag_id", referencedColumnName = "id"),
-      inverseJoinColumns = @JoinColumn(name = "transaction_id", referencedColumnName = "id"))
+  @ManyToMany(mappedBy = "tags")
   private Set<Transaction> transactions = new HashSet<>();
 
   public Tag(@NonNull String name) {

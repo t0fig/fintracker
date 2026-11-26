@@ -1,14 +1,17 @@
 package me.t0fig.fintracker.service;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
-import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.TagRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,18 +21,8 @@ public class TagService {
 
   private final TagRepository tagRepository;
 
-  private final TransactionRepository transactionRepository;
-
-  private final AccountRepository accountRepository;
-
-  @Autowired
-  public TagService(
-      TagRepository tagRepository,
-      TransactionRepository transactionRepository,
-      AccountRepository accountRepository) {
+  public TagService(TagRepository tagRepository) {
     this.tagRepository = tagRepository;
-    this.transactionRepository = transactionRepository;
-    this.accountRepository = accountRepository;
   }
 
   @Transactional(readOnly = true)
@@ -48,24 +41,41 @@ public class TagService {
     if (tagRepository.existsByNameAndAccount(name, account)) {
       throw new IllegalArgumentException(String.format("Tag with name %s already exists!", name));
     }
-    Tag tag = tagRepository.save(new Tag(name));
+    Tag tag = new Tag(name);
     account.addTag(tag);
-    accountRepository.save(account);
-    return tag.getId();
+    return tagRepository.save(tag).getId();
+  }
+
+  public Set<Tag> resolve(Account account, Collection<Tag> requested) {
+    Set<String> names =
+        requested.stream()
+            .map(Tag::getName)
+            .filter(name -> name != null && !name.isBlank())
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+    if (names.isEmpty()) {
+      return new LinkedHashSet<>();
+    }
+    Map<String, Tag> existing =
+        tagRepository.findAllByAccountAndNameIn(account, names).stream()
+            .collect(Collectors.toMap(Tag::getName, Function.identity()));
+    Set<Tag> tags = new LinkedHashSet<>();
+    for (String name : names) {
+      Tag tag = existing.get(name);
+      if (tag == null) {
+        tag = new Tag(name);
+        account.addTag(tag);
+        tag = tagRepository.save(tag);
+      }
+      tags.add(tag);
+    }
+    return tags;
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    Tag tag =
-        tagRepository
-            .findByIdAndAccount(id, account)
-            .orElseThrow(
-                () -> new NotFoundException(String.format("Tag with id %d not found!", id)));
-    List<Transaction> transactions = List.copyOf(tag.getTransactions());
-    for (Transaction transaction : transactions) {
-      transaction.removeTag(tag);
-      transactionRepository.save(transaction);
+    Tag tag = getByIdAndAccount(id, account);
+    for (Transaction transaction : List.copyOf(tag.getTransactions())) {
+      transaction.getTags().remove(tag);
     }
     account.removeTag(tag);
-    accountRepository.save(account);
   }
 }

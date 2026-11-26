@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
-import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
@@ -79,13 +78,10 @@ public class TransactionController {
 
   @GetMapping("/{id}")
   ResponseEntity<TransactionDTO> get(Authentication authentication, @PathVariable Long id) {
-    Transaction transaction =
+    return ResponseEntity.ok(
         transactionService
             .getByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication))
-            .orElseThrow(
-                () ->
-                    new NotFoundException(String.format("Transaction with id %d not found!", id)));
-    return ResponseEntity.ok(transaction.toDTO());
+            .toDTO());
   }
 
   @PostMapping

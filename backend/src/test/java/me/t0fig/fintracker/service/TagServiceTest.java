@@ -3,6 +3,7 @@ package me.t0fig.fintracker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,9 +14,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
-import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.TagRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -26,15 +25,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TagServiceTest {
 
   @Mock private TagRepository tagRepository;
-  @Mock private TransactionRepository transactionRepository;
-  @Mock private AccountRepository accountRepository;
 
   private TagService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
-    service = new TagService(tagRepository, transactionRepository, accountRepository);
+    service = new TagService(tagRepository);
     account = new Account("main");
   }
 
@@ -60,7 +57,6 @@ class TagServiceTest {
 
     assertThat(service.add("food", account)).isEqualTo(4L);
     assertThat(account.getTags()).extracting(Tag::getName).containsExactly("food");
-    verify(accountRepository).save(account);
   }
 
   @Test
@@ -76,13 +72,37 @@ class TagServiceTest {
             .date(LocalDate.of(2026, 3, 9))
             .build();
     transaction.setId(1L);
-    transaction.addTag(tag);
+    transaction.getTags().add(tag);
+    tag.getTransactions().add(transaction);
     when(tagRepository.findByIdAndAccount(4L, account)).thenReturn(Optional.of(tag));
 
     service.deleteByIdAndAccount(4L, account);
 
     assertThat(transaction.getTags()).isEmpty();
     assertThat(account.getTags()).isEmpty();
-    verify(transactionRepository).save(transaction);
+  }
+
+  @Test
+  void resolvingReusesKnownTagsAndCreatesUnknownOnesInOrder() {
+    Tag food = new Tag("food");
+    food.setId(5L);
+    when(tagRepository.findAllByAccountAndNameIn(eq(account), any()))
+        .thenReturn(java.util.List.of(food));
+    when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    var resolved =
+        service.resolve(
+            account, java.util.List.of(new Tag("weekly"), new Tag("food"), new Tag(" ")));
+
+    assertThat(resolved).extracting(Tag::getName).containsExactly("weekly", "food");
+    assertThat(resolved).contains(food);
+    assertThat(account.getTags()).extracting(Tag::getName).containsExactly("weekly");
+    verify(tagRepository).findAllByAccountAndNameIn(eq(account), any());
+  }
+
+  @Test
+  void resolvingNoNamesQueriesNothing() {
+    assertThat(service.resolve(account, java.util.List.of())).isEmpty();
+    verify(tagRepository, never()).findAllByAccountAndNameIn(any(), any());
   }
 }

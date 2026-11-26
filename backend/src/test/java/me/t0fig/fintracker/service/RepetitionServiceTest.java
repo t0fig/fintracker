@@ -21,9 +21,7 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
-import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.RepetitionRepository;
-import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,18 +38,15 @@ class RepetitionServiceTest {
   private static final LocalDate TODAY = LocalDate.now();
 
   @Mock private RepetitionRepository repetitionRepository;
-  @Mock private AccountRepository accountRepository;
   @Mock private TransactionRepository transactionRepository;
-  @Mock private TagRepository tagRepository;
+  @Mock private TagService tagService;
 
   private RepetitionService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
-    service =
-        new RepetitionService(
-            repetitionRepository, accountRepository, transactionRepository, tagRepository);
+    service = new RepetitionService(repetitionRepository, transactionRepository, tagService);
     account = new Account("main");
     when(transactionRepository.save(any(Transaction.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
@@ -65,8 +60,9 @@ class RepetitionServiceTest {
             .category(Category.EXPENSE)
             .amount(me.t0fig.fintracker.Money.money(100))
             .build());
+    repetition.setId(1L);
     account.addRepetition(repetition);
-    when(repetitionRepository.findAll()).thenReturn(List.of(repetition));
+    when(repetitionRepository.findById(1L)).thenReturn(Optional.of(repetition));
     return repetition;
   }
 
@@ -74,7 +70,7 @@ class RepetitionServiceTest {
   void everyPastOccurrenceIsMaterialized() {
     scheduled(TODAY.minusDays(3), new RepetitionEndNever());
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions())
         .extracting(Transaction::getDate)
@@ -87,7 +83,7 @@ class RepetitionServiceTest {
     Repetition repetition = scheduled(TODAY.minusDays(10), new RepetitionEndNever());
     repetition.setLastOccurrenceDate(TODAY.minusDays(2));
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions())
         .extracting(Transaction::getDate)
@@ -99,7 +95,7 @@ class RepetitionServiceTest {
   void theLastOccurrenceDateIsAdvanced() {
     Repetition repetition = scheduled(TODAY.minusDays(3), new RepetitionEndNever());
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(repetition.getLastOccurrenceDate()).isIn(TODAY.minusDays(1), TODAY);
   }
@@ -109,7 +105,7 @@ class RepetitionServiceTest {
     Repetition repetition = scheduled(TODAY.minusDays(1), new RepetitionEndNever());
     repetition.getTransaction().setId(42L);
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions())
         .isNotEmpty()
@@ -124,9 +120,9 @@ class RepetitionServiceTest {
   @Test
   void materializedOccurrencesCarryTheTemplateTags() {
     Repetition repetition = scheduled(TODAY.minusDays(1), new RepetitionEndNever());
-    repetition.getTransaction().addTag(new Tag("housing"));
+    repetition.getTransaction().getTags().add(new Tag("housing"));
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions())
         .isNotEmpty()
@@ -137,20 +133,17 @@ class RepetitionServiceTest {
   }
 
   @Test
-  void nothingHappensWithoutRepetitions() {
-    when(repetitionRepository.findAll()).thenReturn(List.of());
-
-    service.repeatTransactions();
+  void nothingHappensForAnUnknownRepetition() {
+    service.materializeById(99L);
 
     verify(transactionRepository, never()).save(any(Transaction.class));
-    verify(accountRepository, never()).save(any(Account.class));
   }
 
   @Test
   void generationStopsAtTheConfiguredEndDate() {
     scheduled(TODAY.minusDays(10), new RepetitionEndDate(TODAY.minusDays(8)));
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions())
         .extracting(Transaction::getDate)
@@ -161,7 +154,7 @@ class RepetitionServiceTest {
   void anOccurrenceFallingTodayIsMaterialized() {
     scheduled(TODAY, new RepetitionEndNever());
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions()).extracting(Transaction::getDate).containsExactly(TODAY);
   }
@@ -170,7 +163,7 @@ class RepetitionServiceTest {
   void aFutureStartMaterializesNothingYet() {
     scheduled(TODAY.plusDays(3), new RepetitionEndNever());
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions()).isEmpty();
   }
@@ -179,7 +172,7 @@ class RepetitionServiceTest {
   void aCountStopsMaterializationAfterThatManyOccurrences() {
     scheduled(TODAY.minusDays(10), new RepetitionEndAfterXTimes(3));
 
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions()).hasSize(3);
   }
@@ -188,9 +181,9 @@ class RepetitionServiceTest {
   void aSecondRunAddsNothingNew() {
     scheduled(TODAY.minusDays(3), new RepetitionEndNever());
 
-    service.repeatTransactions();
+    service.materializeById(1L);
     int afterFirstRun = account.getTransactions().size();
-    service.repeatTransactions();
+    service.materializeById(1L);
 
     assertThat(account.getTransactions()).hasSize(afterFirstRun);
   }
@@ -229,17 +222,12 @@ class RepetitionServiceTest {
   }
 
   @Test
-  void deletingARepetitionDetachesItsTagsAndLeavesTheAccount() {
+  void deletingARepetitionRemovesItFromTheAccount() {
     Repetition repetition = scheduled(TODAY.minusDays(1), new RepetitionEndNever());
-    repetition.setId(1L);
-    Tag tag = new Tag("housing");
-    tag.setId(7L);
-    repetition.getTransaction().addTag(tag);
     when(repetitionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(repetition));
 
     service.deleteByIdAndAccount(1L, account);
 
-    assertThat(repetition.getTransaction().getTags()).isEmpty();
     assertThat(account.getRepetitions()).doesNotContain(repetition);
   }
 }

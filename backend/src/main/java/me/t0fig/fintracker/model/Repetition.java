@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,6 +40,8 @@ public class Repetition {
   private LocalDate startDate;
 
   private LocalDate lastOccurrenceDate;
+
+  @Version private Long version;
 
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "account")

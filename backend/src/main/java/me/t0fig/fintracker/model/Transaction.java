@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
@@ -18,7 +18,6 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -45,9 +44,11 @@ public class Transaction {
   @JoinColumn(name = "account")
   private Account account;
 
-  @ManyToMany(
-      mappedBy = "transactions",
-      cascade = {CascadeType.MERGE, CascadeType.REFRESH})
+  @ManyToMany
+  @JoinTable(
+      name = "tag_transaction",
+      joinColumns = @JoinColumn(name = "transaction_id"),
+      inverseJoinColumns = @JoinColumn(name = "tag_id"))
   @NonNull
   @Builder.Default
   private Set<Tag> tags = new LinkedHashSet<>();
@@ -76,29 +77,23 @@ public class Transaction {
   @Size(max = 255, message = "Transaction description must be at most 255 characters!")
   private String description = "";
 
-  public Transaction(Transaction transaction) {
-    this.id = transaction.id;
-    this.account = transaction.account;
-    this.category = transaction.category;
-    this.name = transaction.name;
-    this.tags = transaction.tags;
-    this.amount = transaction.amount;
-    this.date = transaction.date;
-    this.description = transaction.description;
+  public void applyFrom(Transaction changes) {
+    name = changes.name;
+    category = changes.category;
+    amount = changes.amount;
+    date = changes.date;
+    description = changes.description;
   }
 
-  public void addTag(Tag tag) {
-    tags.add(tag);
-    tag.getTransactions().add(this);
-  }
-
-  public void removeTag(Tag tag) {
-    tags.remove(tag);
-    tag.getTransactions().remove(this);
-  }
-
-  public void removeTags(Set<Tag> toRemove) {
-    List.copyOf(toRemove).forEach(this::removeTag);
+  public Transaction occurrenceOn(LocalDate occurrenceDate) {
+    return Transaction.builder()
+        .name(name)
+        .category(category)
+        .amount(amount)
+        .date(occurrenceDate)
+        .description(description)
+        .tags(new LinkedHashSet<>(tags))
+        .build();
   }
 
   public TransactionDTO toDTO() {

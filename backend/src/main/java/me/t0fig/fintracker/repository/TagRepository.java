@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import me.t0fig.fintracker.model.Account;
@@ -15,6 +16,8 @@ public interface TagRepository extends JpaRepository<Tag, Long> {
   Optional<Tag> findByNameAndAccount(String name, Account account);
 
   List<Tag> findAllByAccount(Account account);
+
+  List<Tag> findAllByAccountAndNameIn(Account account, Collection<String> names);
 
   boolean existsByNameAndAccount(String name, Account account);
 }
