@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier";
+import { defineConfig } from "eslint/config";
 import svelte from "eslint-plugin-svelte";
 import globals from "globals";
 import ts from "typescript-eslint";
@@ -7,19 +8,17 @@ import { loadConfig } from "@sveltejs/load-config";
 
 const svelteConfig = (await loadConfig("./", { traverse: false }))?.config;
 
-export default ts.config(
+export default defineConfig(
   { ignores: ["build/", ".svelte-kit/", "node_modules/"] },
   js.configs.recommended,
-  ...ts.configs.recommended,
-  ...svelte.configs.recommended,
+  ts.configs.recommended,
+  svelte.configs.recommended,
   prettier,
-  ...svelte.configs.prettier,
-  {
-    languageOptions: { globals: { ...globals.browser, ...globals.node } }
-  },
+  svelte.configs.prettier,
   {
     files: ["**/*.svelte", "**/*.svelte.ts"],
     languageOptions: {
+      globals: globals.browser,
       parserOptions: {
         projectService: true,
         extraFileExtensions: [".svelte"],
@@ -27,5 +26,15 @@ export default ts.config(
         svelteConfig
       }
     }
+  },
+  {
+    files: [
+      "src/**/*.server.ts",
+      "src/lib/server/**",
+      "src/hooks.server.ts",
+      "*.config.js",
+      "*.config.ts"
+    ],
+    languageOptions: { globals: globals.node }
   }
 );
