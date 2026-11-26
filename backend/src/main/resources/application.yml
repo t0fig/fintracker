@@ -11,6 +11,7 @@ spring:
     password: ${DATABASE_PASSWORD}
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: true
     hibernate:
       ddl-auto: validate
     properties:

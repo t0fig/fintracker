@@ -10,12 +10,10 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
-import jakarta.persistence.Transient;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
-import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.ToString;
@@ -25,16 +23,15 @@ import me.t0fig.fintracker.model.dto.UserDTO;
 @Table(name = "users")
 @Data
 @NoArgsConstructor
-@ToString
-@EqualsAndHashCode
+@ToString(exclude = {"accounts", "currentAccount"})
 public class User {
-
-  @Column(unique = true)
-  String keycloakId;
 
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
+
+  @Column(unique = true)
+  private String keycloakId;
 
   private String username;
 
@@ -45,11 +42,9 @@ public class User {
   @JoinColumn(name = "current_account_id")
   private Account currentAccount;
 
-  @Transient private Instant sessionExpiryTime;
-
-  public User(@NonNull String username, @NonNull String keyCloakId) {
+  public User(@NonNull String username, @NonNull String keycloakId) {
     this.username = username;
-    this.keycloakId = keyCloakId;
+    this.keycloakId = keycloakId;
     Account account = new Account("DEFAULT");
     this.addAccount(account);
     currentAccount = account;
@@ -65,8 +60,24 @@ public class User {
     account.setOwner(null);
   }
 
-  public UserDTO toDTO() {
+  public UserDTO toDTO(Instant sessionExpiryTime) {
     return new UserDTO(
         username, currentAccount == null ? null : currentAccount.getName(), sessionExpiryTime);
+  }
+
+  @Override
+  public boolean equals(Object o) {
+    if (this == o) {
+      return true;
+    }
+    if (!(o instanceof User)) {
+      return false;
+    }
+    return id != null && id.equals(((User) o).getId());
+  }
+
+  @Override
+  public int hashCode() {
+    return getClass().hashCode();
   }
 }

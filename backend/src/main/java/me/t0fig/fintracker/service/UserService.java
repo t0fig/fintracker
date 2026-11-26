@@ -1,9 +1,13 @@
 package me.t0fig.fintracker.service;
 
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
@@ -13,31 +17,43 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class UserService {
 
-  UserRepository userRepository;
+  private static final Logger log = LoggerFactory.getLogger(UserService.class);
 
-  AccountRepository accountRepository;
+  private final UserRepository userRepository;
+  private final AccountRepository accountRepository;
+  private final UserProvisioner userProvisioner;
 
-  public UserService(UserRepository userRepository, AccountRepository accountRepository) {
+  public UserService(
+      UserRepository userRepository,
+      AccountRepository accountRepository,
+      UserProvisioner userProvisioner) {
     this.userRepository = userRepository;
     this.accountRepository = accountRepository;
+    this.userProvisioner = userProvisioner;
   }
 
-  @Transactional
   public User getUser(Authentication auth) {
     if (!(auth instanceof JwtAuthenticationToken jwt)) {
-      throw new IllegalArgumentException("Invalid token type!");
+      throw new IllegalStateException("Expected a JWT authentication!");
     }
     String keycloakId = jwt.getToken().getClaimAsString("sub");
     User user =
         userRepository
             .findByKeycloakId(keycloakId)
-            .orElseGet(() -> userRepository.save(new User(jwt.getName(), keycloakId)));
+            .orElseGet(() -> provision(jwt.getName(), keycloakId));
     if (!user.getUsername().equals(jwt.getName())) {
       user.setUsername(jwt.getName());
-      user = userRepository.save(user);
     }
-    user.setSessionExpiryTime(jwt.getToken().getExpiresAt());
     return user;
+  }
+
+  private User provision(String username, String keycloakId) {
+    try {
+      userProvisioner.create(username, keycloakId);
+    } catch (DataIntegrityViolationException alreadyProvisioned) {
+      log.debug("User {} was provisioned by a concurrent request", keycloakId);
+    }
+    return userRepository.findByKeycloakId(keycloakId).orElseThrow();
   }
 
   public Account getCurrentAccountOfUser(Authentication auth) {
@@ -45,18 +61,13 @@ public class UserService {
   }
 
   public void setCurrentAccountOfUser(Long accountId, User user) {
-    accountRepository
-        .findByIdAndOwner(accountId, user)
-        .ifPresentOrElse(
-            a -> {
-              user.setCurrentAccount(a);
-              userRepository.save(user);
-            },
-            () -> {
-              throw new IllegalArgumentException(
-                  String.format(
-                      "Account you want to switch to with id %d does not exist!", accountId));
-            });
+    user.setCurrentAccount(
+        accountRepository
+            .findByIdAndOwner(accountId, user)
+            .orElseThrow(
+                () ->
+                    new NotFoundException(
+                        String.format("Account with id %d not found!", accountId))));
   }
 
   public void deleteUser(User user) {

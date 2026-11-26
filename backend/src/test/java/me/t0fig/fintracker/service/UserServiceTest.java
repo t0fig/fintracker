@@ -16,7 +16,6 @@ import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -32,12 +31,13 @@ class UserServiceTest {
 
   @Mock private UserRepository userRepository;
   @Mock private AccountRepository accountRepository;
+  @Mock private UserProvisioner userProvisioner;
 
   private UserService service;
 
   @BeforeEach
   void setUp() {
-    service = new UserService(userRepository, accountRepository);
+    service = new UserService(userRepository, accountRepository, userProvisioner);
   }
 
   private static JwtAuthenticationToken token(String subject, String preferredUsername) {
@@ -54,15 +54,26 @@ class UserServiceTest {
   @Test
   void anUnknownSubjectIsProvisioned() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.empty());
-    when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    User created = new User(USERNAME, KEYCLOAK_ID);
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
+        .thenReturn(Optional.empty(), Optional.of(created));
 
-    service.getUser(auth);
+    assertThat(service.getUser(auth)).isSameAs(created);
+    verify(userProvisioner).create(USERNAME, KEYCLOAK_ID);
+  }
 
-    ArgumentCaptor<User> captor = ArgumentCaptor.forClass(User.class);
-    verify(userRepository).save(captor.capture());
-    assertThat(captor.getValue().getKeycloakId()).isEqualTo(KEYCLOAK_ID);
-    assertThat(captor.getValue().getUsername()).isEqualTo(USERNAME);
+  @Test
+  void aConcurrentFirstRequestUsesTheRowTheOtherOneCreated() {
+    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
+    User createdElsewhere = new User(USERNAME, KEYCLOAK_ID);
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
+        .thenReturn(Optional.empty(), Optional.of(createdElsewhere));
+    org.mockito.Mockito.doThrow(
+            new org.springframework.dao.DataIntegrityViolationException("duplicate keycloak_id"))
+        .when(userProvisioner)
+        .create(USERNAME, KEYCLOAK_ID);
+
+    assertThat(service.getUser(auth)).isSameAs(createdElsewhere);
   }
 
   @Test
@@ -70,12 +81,10 @@ class UserServiceTest {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, "jane.renamed");
     User stored = new User(USERNAME, KEYCLOAK_ID);
     when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(stored));
-    when(userRepository.save(stored)).thenReturn(stored);
 
     service.getUser(auth);
 
     assertThat(stored.getUsername()).isEqualTo("jane.renamed");
-    verify(userRepository).save(stored);
   }
 
   @Test
@@ -87,16 +96,6 @@ class UserServiceTest {
     service.getUser(auth);
 
     verify(userRepository, never()).save(any(User.class));
-  }
-
-  @Test
-  void theSessionExpiryIsTakenFromTheToken() {
-    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
-
-    assertThat(service.getUser(auth).getSessionExpiryTime())
-        .isEqualTo(auth.getToken().getExpiresAt());
   }
 
   @Test
@@ -116,8 +115,8 @@ class UserServiceTest {
     Authentication auth = new UsernamePasswordAuthenticationToken("jane", "secret");
 
     assertThatThrownBy(() -> service.getUser(auth))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid token type");
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("Expected a JWT");
   }
 
   @Test
@@ -137,8 +136,8 @@ class UserServiceTest {
     when(accountRepository.findByIdAndOwner(99L, user)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.setCurrentAccountOfUser(99L, user))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("99");
+        .isInstanceOf(me.t0fig.fintracker.exception.NotFoundException.class)
+        .hasMessage("Account with id 99 not found!");
   }
 
   @Test
@@ -150,7 +149,6 @@ class UserServiceTest {
     service.setCurrentAccountOfUser(1L, user);
 
     assertThat(user.getCurrentAccount()).isSameAs(owned);
-    verify(userRepository).save(user);
   }
 
   @Test

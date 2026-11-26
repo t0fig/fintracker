@@ -12,7 +12,6 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,20 +22,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AccountServiceTest {
 
   @Mock private AccountRepository accountRepository;
-  @Mock private UserRepository userRepository;
 
   private AccountService service;
   private User user;
 
   @BeforeEach
   void setUp() {
-    service = new AccountService(accountRepository, userRepository);
+    service = new AccountService(accountRepository);
     user = new User("jane", "kc-jane");
   }
 
   @Test
   void aDuplicateNameIsRejected() {
-    when(accountRepository.existsAccountByNameAndOwner("SAVINGS", user)).thenReturn(true);
+    when(accountRepository.existsByNameAndOwner("SAVINGS", user)).thenReturn(true);
 
     assertThatThrownBy(() -> service.add("SAVINGS", user))
         .isInstanceOf(IllegalArgumentException.class)
@@ -56,7 +54,6 @@ class AccountServiceTest {
 
     assertThat(service.add("SAVINGS", user)).isEqualTo(9L);
     assertThat(user.getAccounts()).extracting(Account::getName).contains("SAVINGS");
-    verify(userRepository).save(user);
   }
 
   @Test
@@ -77,7 +74,29 @@ class AccountServiceTest {
     service.deleteByIdAndOwner(2L, user);
 
     assertThat(user.getAccounts()).doesNotContain(extra);
-    verify(userRepository).save(user);
+  }
+
+  @Test
+  void renamingToAnotherAccountsNameIsRejected() {
+    Account savings = new Account("SAVINGS");
+    when(accountRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(savings));
+    when(accountRepository.existsByNameAndOwner("DEFAULT", user)).thenReturn(true);
+
+    assertThatThrownBy(() -> service.renameByIdAndOwner(2L, "DEFAULT", user))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessageContaining("already exists");
+    assertThat(savings.getName()).isEqualTo("SAVINGS");
+  }
+
+  @Test
+  void renamingToTheSameNameIsAllowed() {
+    Account savings = new Account("SAVINGS");
+    when(accountRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(savings));
+
+    service.renameByIdAndOwner(2L, "SAVINGS", user);
+
+    assertThat(savings.getName()).isEqualTo("SAVINGS");
+    verify(accountRepository, never()).existsByNameAndOwner(any(), any());
   }
 
   @Test

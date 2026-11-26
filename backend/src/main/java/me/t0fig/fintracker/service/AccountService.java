@@ -5,7 +5,6 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,12 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class AccountService {
 
-  AccountRepository accountRepository;
-  UserRepository userRepository;
+  private final AccountRepository accountRepository;
 
-  public AccountService(AccountRepository accountRepository, UserRepository userRepository) {
+  public AccountService(AccountRepository accountRepository) {
     this.accountRepository = accountRepository;
-    this.userRepository = userRepository;
   }
 
   @Transactional(readOnly = true)
@@ -26,6 +23,7 @@ public class AccountService {
     return accountRepository.findAllByOwner(user);
   }
 
+  @Transactional(readOnly = true)
   public Account getByIdAndOwner(Long id, User user) {
     return accountRepository
         .findByIdAndOwner(id, user)
@@ -34,27 +32,23 @@ public class AccountService {
   }
 
   public Long add(String accountName, User user) {
-    if (accountRepository.existsAccountByNameAndOwner(accountName, user)) {
+    if (accountRepository.existsByNameAndOwner(accountName, user)) {
       throw new IllegalArgumentException(
           String.format("Account with name %s already exists!", accountName));
     }
-    Account account = accountRepository.save(new Account(accountName));
+    Account account = new Account(accountName);
     user.addAccount(account);
-    userRepository.save(user);
-    return account.getId();
+    return accountRepository.save(account).getId();
   }
 
   public void renameByIdAndOwner(Long id, String newName, User user) {
-    accountRepository
-        .findByIdAndOwner(id, user)
-        .ifPresentOrElse(
-            account -> {
-              account.setName(newName);
-              accountRepository.save(account);
-            },
-            () -> {
-              throw new NotFoundException(String.format("Account with id %d not found!", id));
-            });
+    Account account = getByIdAndOwner(id, user);
+    if (!account.getName().equals(newName)
+        && accountRepository.existsByNameAndOwner(newName, user)) {
+      throw new IllegalArgumentException(
+          String.format("Account with name %s already exists!", newName));
+    }
+    account.setName(newName);
   }
 
   public void deleteByIdAndOwner(Long id, User user) {
@@ -73,6 +67,5 @@ public class AccountService {
       user.setCurrentAccount(next);
     }
     user.removeAccount(account);
-    userRepository.save(user);
   }
 }

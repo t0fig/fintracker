@@ -40,7 +40,6 @@ class UserControllerTest {
     current = new Account("MAIN");
     current.setId(1L);
     user.setCurrentAccount(current);
-    user.setSessionExpiryTime(Instant.parse("2026-03-09T10:15:30Z"));
     when(userService.getUser(any())).thenReturn(user);
     when(userService.getCurrentAccountOfUser(any())).thenReturn(current);
   }
@@ -51,13 +50,23 @@ class UserControllerTest {
   }
 
   @Test
-  void theProfileUsesSnakeCaseAndAnExpClaimName() throws Exception {
+  void theProfileUsesSnakeCaseAndTheTokenExpiry() throws Exception {
     mockMvc
-        .perform(get("/api/v1/user").with(bearer()))
+        .perform(
+            get("/api/v1/user")
+                .with(
+                    org.springframework.security.test.web.servlet.request
+                        .SecurityMockMvcRequestPostProcessors.jwt()
+                        .jwt(
+                            builder ->
+                                builder
+                                    .claim("sub", JwtFixture.KEYCLOAK_ID)
+                                    .claim("preferred_username", JwtFixture.USERNAME)
+                                    .expiresAt(Instant.parse("2026-03-09T10:15:30Z")))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.username").value(JwtFixture.USERNAME))
         .andExpect(jsonPath("$.current_account").value("MAIN"))
-        .andExpect(jsonPath("$.exp").exists())
+        .andExpect(jsonPath("$.exp").value("2026-03-09T10:15:30Z"))
         .andExpect(jsonPath("$.currentAccountName").doesNotExist())
         .andExpect(jsonPath("$.sessionExpiryTime").doesNotExist());
   }

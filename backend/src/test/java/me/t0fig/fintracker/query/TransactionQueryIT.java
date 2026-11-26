@@ -110,7 +110,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
   void anUnknownCategoryIdIsRejected() {
     assertThatThrownBy(() -> names(null, null, 7, null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid categoryId");
+        .hasMessageContaining("Invalid category");
   }
 
   @Test

@@ -23,7 +23,7 @@ import me.t0fig.fintracker.model.dto.AccountDTO;
 @Table(name = "accounts")
 @Data
 @NoArgsConstructor
-@ToString(exclude = {"owner"})
+@ToString(exclude = {"owner", "tags", "repetitions", "transactions"})
 public class Account {
 
   @Id

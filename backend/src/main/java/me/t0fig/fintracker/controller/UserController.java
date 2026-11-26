@@ -5,6 +5,7 @@ import me.t0fig.fintracker.model.dto.UserDTO;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -16,15 +17,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/user")
 public class UserController {
 
-  UserService userService;
+  private final UserService userService;
 
   public UserController(UserService userService) {
     this.userService = userService;
   }
 
   @GetMapping
-  public ResponseEntity<UserDTO> get(Authentication auth) {
-    return ResponseEntity.ok(userService.getUser(auth).toDTO());
+  public ResponseEntity<UserDTO> get(JwtAuthenticationToken auth) {
+    return ResponseEntity.ok(userService.getUser(auth).toDTO(auth.getToken().getExpiresAt()));
   }
 
   @GetMapping("/current-account")

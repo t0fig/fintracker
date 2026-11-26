@@ -65,7 +65,7 @@ class TransactionServiceTest {
   void anUnknownCategoryIdIsRejected() {
     assertThatThrownBy(() -> filter(null, null, 7, null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid categoryId");
+        .hasMessageContaining("Invalid category");
   }
 
   @Test

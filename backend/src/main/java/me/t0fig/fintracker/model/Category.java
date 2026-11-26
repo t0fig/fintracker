@@ -19,7 +19,6 @@ public enum Category {
         return category;
       }
     }
-    throw new IllegalArgumentException(
-        String.format("Invalid categoryId id with value %d was provided!", id));
+    throw new IllegalArgumentException(String.format("Invalid category %d!", id));
   }
 }
