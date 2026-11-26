@@ -1,50 +1,30 @@
 import { API } from "$app/env/private";
 
-export const get = async (path: string, access_token: string) => {
-  return await fetch(API + path, {
-    method: "GET",
-    headers: {
-      Authorization: `Bearer ${access_token}`
-    }
+const TIMEOUT_MS = 30_000;
+
+const request = (method: string, path: string, accessToken: string, body?: unknown) => {
+  const headers: Record<string, string> = { Authorization: `Bearer ${accessToken}` };
+  let payload: BodyInit | undefined;
+  if (body instanceof FormData) {
+    payload = body;
+  } else if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+    payload = JSON.stringify(body);
+  }
+  return fetch(API + path, {
+    method,
+    headers,
+    body: payload,
+    signal: AbortSignal.timeout(TIMEOUT_MS)
   });
 };
 
-export const post = async (path: string, body: unknown, access_token: string) => {
-  return await fetch(API + path, {
-    method: "POST",
-    body: JSON.stringify(body),
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-      "Content-Type": "application/json"
-    }
-  });
-};
-export const postFile = async (path: string, body: FormData, access_token: string) => {
-  return await fetch(API + path, {
-    method: "POST",
-    body,
-    headers: { Authorization: `Bearer ${access_token}` }
-  });
-};
+export const get = (path: string, accessToken: string) => request("GET", path, accessToken);
 
-export const put = async (path: string, body: unknown, access_token: string) => {
-  return await fetch(API + path, {
-    method: "PUT",
-    body: JSON.stringify(body),
-    headers: {
-      Authorization: `Bearer ${access_token}`,
-      "Content-Type": "application/json"
-    }
-  });
-};
+export const post = (path: string, body: unknown, accessToken: string) =>
+  request("POST", path, accessToken, body);
 
-export const remove = async (path: string, access_token: string) => {
-  return await fetch(API + path, {
-    method: "DELETE",
-    headers: {
-      Authorization: `Bearer ${access_token}`
-    }
-  });
-};
+export const put = (path: string, body: unknown, accessToken: string) =>
+  request("PUT", path, accessToken, body);
 
-export { getAccessToken } from "./session";
+export const remove = (path: string, accessToken: string) => request("DELETE", path, accessToken);

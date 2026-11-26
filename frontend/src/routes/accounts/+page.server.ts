@@ -1,13 +1,10 @@
-import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { nameSchema, renameAccountSchema } from "#lib/utils/schemas.ts";
-
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
-import { parseApiError } from "#lib/utils/apiError.ts";
+import { getAccessToken } from "#lib/utils/session.ts";
+import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import {
   addAccount,
   getAccounts,
-  getCurrentAccount,
   removeAccount,
   renameAccount,
   switchAccount
@@ -15,137 +12,53 @@ import {
 import { getBalance, getIncome, getSpending } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  try {
-    return {
-      accounts: await getAccounts(access_token),
-      current: await getCurrentAccount(access_token),
-      income: await getIncome(access_token),
-      expense: await getSpending(access_token),
-      balance: await getBalance(access_token)
-    };
-  } catch {
-    return {
-      errorMsg:
-        "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
-    };
-  }
+  const accessToken = getAccessToken(event);
+  return loadOrFail(async () => {
+    const [accounts, income, expense, balance] = await Promise.all([
+      getAccounts(accessToken),
+      getIncome(accessToken),
+      getSpending(accessToken),
+      getBalance(accessToken)
+    ]);
+    return { accounts, income, expense, balance };
+  });
 };
 
-export const actions: Actions = {
+export const actions = {
   add: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const schema = nameSchema;
-    const result = schema.safeParse(formData);
-    if (!result.success) {
-      const data = {
-        data: Object.fromEntries(formData),
-        errors: result.error.issues,
-        errorFields: result.error.issues.map((i) => i.path[0])
-      };
-      return fail(400, data);
-    }
-    try {
-      const res = await addAccount(result.data.name, access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while adding account. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const result = nameSchema.safeParse(form);
+    if (!result.success) return invalid(form, result.error.issues);
+    return submit(form, () => addAccount(result.data.name, accessToken), "Account added.");
   },
   switch: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const id = Number(formData.get("id"));
-    if (!Number.isInteger(id) || id <= 0) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    try {
-      const res = await switchAccount(id, access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    return submit(
+      form,
+      () => switchAccount(Number(form.get("id")), accessToken),
+      "Switched account."
+    );
   },
   rename: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const schema = renameAccountSchema;
-    const result = schema.safeParse(formData);
-    if (!result.success) {
-      const data = {
-        data: Object.fromEntries(formData),
-        errors: result.error.issues,
-        errorFields: result.error.issues.map((i) => i.path[0])
-      };
-      return fail(400, data);
-    }
-    try {
-      const res = await renameAccount(result.data.id, result.data.name, access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while renaming account. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const result = renameAccountSchema.safeParse(form);
+    if (!result.success) return invalid(form, result.error.issues);
+    return submit(
+      form,
+      () => renameAccount(result.data.id, result.data.name, accessToken),
+      "Account renamed."
+    );
   },
   remove: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const id = formData.get("id");
-    if (!id) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while removing account. Please try again and refresh page if needed."
-      };
-    }
-    try {
-      const res = await removeAccount(id.toString(), access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while removing account. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    return submit(
+      form,
+      () => removeAccount(String(form.get("id")), accessToken),
+      "Account deleted."
+    );
   }
-};
+} satisfies Actions;

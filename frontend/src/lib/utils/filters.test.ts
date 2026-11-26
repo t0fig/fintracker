@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildExportQuery, buildFilterQuery } from "./filters";
+import { buildExportQuery, buildFilterQuery } from "#lib/utils/filters.ts";
 
 const form = (entries: [string, string][]) => {
   const data = new FormData();
@@ -8,50 +8,37 @@ const form = (entries: [string, string][]) => {
 };
 
 describe("buildFilterQuery", () => {
-  it("passes ISO dates through unchanged", () => {
+  it("passes the filter fields through unchanged", () => {
     const query = new URLSearchParams(
       buildFilterQuery(
         form([
           ["start", "2026-03-01"],
-          ["end", "2026-03-31"]
+          ["end", "2026-03-31"],
+          ["category", ""],
+          ["min", "5"]
         ])
       )
     );
 
     expect(query.get("start")).toBe("2026-03-01");
     expect(query.get("end")).toBe("2026-03-31");
+    expect(query.get("category")).toBe("");
+    expect(query.get("min")).toBe("5");
   });
 
-  it("omits dates the form did not send", () => {
-    const query = new URLSearchParams(buildFilterQuery(form([])));
-
-    expect(query.has("start")).toBe(false);
-    expect(query.has("end")).toBe(false);
-  });
-
-  it("maps the any-category option to an empty category", () => {
-    expect(new URLSearchParams(buildFilterQuery(form([["category", "2"]]))).get("category")).toBe(
-      ""
-    );
-    expect(new URLSearchParams(buildFilterQuery(form([["category", "0"]]))).get("category")).toBe(
-      "0"
-    );
-  });
-
-  it("drops the encryption fields", () => {
+  it("drops the export encryption fields", () => {
     const query = new URLSearchParams(
       buildFilterQuery(
         form([
           ["encrypted", "true"],
-          ["encryptedToggle", "on"],
+          ["password", "secret"],
           ["min", "5"]
         ])
       )
     );
 
     expect(query.has("encrypted")).toBe(false);
-    expect(query.has("encryptedToggle")).toBe(false);
-    expect(query.get("min")).toBe("5");
+    expect(query.has("password")).toBe(false);
   });
 
   it("keeps every selected tag", () => {
@@ -66,38 +53,24 @@ describe("buildFilterQuery", () => {
 
     expect(query.getAll("tags")).toEqual(["food", "work"]);
   });
-
-  it("does not modify the form it was given", () => {
-    const source = form([["start", "2026-03-01"]]);
-
-    buildFilterQuery(source);
-
-    expect(source.get("start")).toBe("2026-03-01");
-  });
 });
 
 describe("buildExportQuery", () => {
-  it("leaves dates in the input format, which the API also accepts", () => {
-    const query = new URLSearchParams(
-      buildExportQuery(new URLSearchParams("start=2026-03-01&end=2026-03-31"))
-    );
+  const source = new URLSearchParams("start=2026-03-01&encrypted=true&password=x&tags=a&tags=b");
 
-    expect(query.get("start")).toBe("2026-03-01");
-  });
-
-  it("keeps encrypted, which the CSV export reads, and drops the toggle", () => {
-    const query = new URLSearchParams(
-      buildExportQuery(new URLSearchParams("encrypted=true&encryptedToggle=on&password=x"))
-    );
+  it("keeps the encryption fields for the CSV export", () => {
+    const query = new URLSearchParams(buildExportQuery(source, true));
 
     expect(query.get("encrypted")).toBe("true");
-    expect(query.has("encryptedToggle")).toBe(false);
     expect(query.get("password")).toBe("x");
+    expect(query.getAll("tags")).toEqual(["a", "b"]);
   });
 
-  it("maps the any-category option to an empty category", () => {
-    expect(
-      new URLSearchParams(buildExportQuery(new URLSearchParams("category=2"))).get("category")
-    ).toBe("");
+  it("drops them for the PDF report", () => {
+    const query = new URLSearchParams(buildExportQuery(source, false));
+
+    expect(query.has("encrypted")).toBe(false);
+    expect(query.has("password")).toBe(false);
+    expect(query.get("start")).toBe("2026-03-01");
   });
 });

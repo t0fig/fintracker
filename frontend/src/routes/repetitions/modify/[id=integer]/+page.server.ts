@@ -1,74 +1,35 @@
-import { fail, redirect } from "@sveltejs/kit";
+import { isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { repetitionSchema } from "#lib/utils/schemas.ts";
-
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
-import { parseApiError } from "#lib/utils/apiError.ts";
-import { buildRepetition, validateRepetitionForm } from "#lib/utils/builders.ts";
-
-import type { Repetition } from "#lib/api.ts";
-import { getTags } from "#lib/utils/tagRequests.ts";
+import { getAccessToken } from "#lib/utils/session.ts";
+import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { buildRepetition } from "#lib/utils/builders.ts";
 import { getRepetition, modifyRepetition } from "#lib/utils/repetitionRequests.ts";
+import { getTags } from "#lib/utils/tagRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  try {
-    return {
-      repetition: await getRepetition(event.params.id, access_token),
-      tags: await getTags(access_token)
-    };
-  } catch {
-    return {
-      errorMsg:
-        "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
-    };
-  }
+  const accessToken = getAccessToken(event);
+  return loadOrFail(async () => {
+    const [repetition, tags] = await Promise.all([
+      getRepetition(event.params.id, accessToken),
+      getTags(accessToken)
+    ]);
+    return { repetition, tags };
+  });
 };
 
-export const actions: Actions = {
-  modify: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const schema = repetitionSchema;
-    const result = schema.safeParse(formData);
-    if (!result.success) {
-      const data = {
-        data: Object.fromEntries(formData),
-        errors: result.error.issues,
-        errorFields: result.error.issues.map((i) => i.path[0])
-      };
-      return fail(400, data);
-    }
-    const problem = validateRepetitionForm(formData, result.data);
-    if (problem) {
-      return fail(400, {
-        data: Object.fromEntries(formData),
-        errors: [{ message: problem.message }],
-        errorFields: [problem.field]
-      });
-    }
-    const repetition: Repetition = buildRepetition(formData, result.data);
-    try {
-      const res = await modifyRepetition(event.params.id, repetition, access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while adding account. Please try again and refresh page if needed."
-      };
-    }
-    redirect(302, "/repetitions/");
-  },
-  go_back: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
-    }
-    redirect(302, "/repetitions/");
+export const actions = {
+  default: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const result = repetitionSchema.safeParse(form);
+    if (!result.success) return invalid(form, result.error.issues);
+    const outcome = await submit(
+      form,
+      () => modifyRepetition(event.params.id, buildRepetition(result.data), accessToken),
+      "Scheduled transaction saved."
+    );
+    if (isActionFailure(outcome)) return outcome;
+    redirect(303, "/repetitions?saved=modified");
   }
-};
+} satisfies Actions;

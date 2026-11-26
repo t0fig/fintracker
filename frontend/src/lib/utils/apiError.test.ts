@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseApiError } from "./apiError";
+import { parseApiError } from "#lib/utils/apiError.ts";
 
 const problem = (detail: string) =>
   JSON.stringify({

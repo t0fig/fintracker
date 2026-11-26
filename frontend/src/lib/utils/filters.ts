@@ -1,25 +1,15 @@
-/** The category radio's "any" option. The API means "any" by an empty value. */
-const ANY_CATEGORY = "2";
-
-/** Query for the filter form action: no encryption fields. */
-export const buildFilterQuery = (source: FormData): string => {
-  const form = new FormData();
-  for (const [key, value] of source) form.append(key, value);
-  if (form.get("category") === ANY_CATEGORY) form.set("category", "");
-  return new URLSearchParams(
-    [...form]
-      .filter(([key]) => !["encrypted", "encryptedToggle"].includes(key))
+export const buildFilterQuery = (source: FormData): string =>
+  new URLSearchParams(
+    [...source]
+      .filter(([key]) => key !== "encrypted" && key !== "password")
       .map(([key, value]) => [key, value.toString()])
   ).toString();
-};
 
-/**
- * Query for the CSV and PDF export endpoints. `encrypted` stays, because the
- * CSV export reads it.
- */
-export const buildExportQuery = (source: URLSearchParams): string => {
+export const buildExportQuery = (source: URLSearchParams, withPassword: boolean): string => {
   const params = new URLSearchParams(source);
-  params.delete("encryptedToggle");
-  if (params.get("category") === ANY_CATEGORY) params.set("category", "");
+  if (!withPassword) {
+    params.delete("encrypted");
+    params.delete("password");
+  }
   return params.toString();
 };

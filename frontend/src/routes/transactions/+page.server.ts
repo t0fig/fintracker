@@ -1,144 +1,62 @@
-import { getTransactions, importCsv, removeTransaction } from "#lib/utils/transactionRequests.ts";
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
-import { parseApiError } from "#lib/utils/apiError.ts";
+import { fail } from "@sveltejs/kit";
+import type { Actions, PageServerLoad } from "./$types";
+import { getAccessToken } from "#lib/utils/session.ts";
+import { failed, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildFilterQuery } from "#lib/utils/filters.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
-import type { Actions, PageServerLoad } from "./$types";
-import { redirect } from "@sveltejs/kit";
+import { getTransactions, importCsv, removeTransaction } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  try {
-    return {
-      transactions: await getTransactions("", access_token),
-      tags: await getTags(access_token)
-    };
-  } catch {
-    return {
-      errorMsg:
-        "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
-    };
-  }
+  const accessToken = getAccessToken(event);
+  return loadOrFail(async () => {
+    const [transactions, tags] = await Promise.all([
+      getTransactions("", accessToken),
+      getTags(accessToken)
+    ]);
+    return { transactions, tags };
+  });
 };
 
-export const actions: Actions = {
-  add: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
-    }
-    redirect(302, "/transactions/add");
-  },
+export const actions = {
   remove: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const id = (await event.request.formData()).get("id");
-    if (!id) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    try {
-      const res = await removeTransaction(id.toString(), access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while removing transaction. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    return submit(
+      form,
+      () => removeTransaction(String(form.get("id")), accessToken),
+      "Transaction deleted."
+    );
   },
   filter: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const query = buildFilterQuery(formData);
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
     try {
-      const transactions = await getTransactions(query, access_token);
-      return {
-        filteredTransactions: transactions,
-        reset: true,
-        errorMsg: undefined
-      };
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while filtering transactions. Please try again and refresh page if needed."
-      };
+      return { filteredTransactions: await getTransactions(buildFilterQuery(form), accessToken) };
+    } catch (cause) {
+      return failed(form, cause);
     }
   },
-  modify: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
-    }
-    const id = (await event.request.formData()).get("id");
-    if (!id) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    redirect(302, `/transactions/modify/${id}`);
-  },
+  reset: async () => ({ filteredTransactions: undefined, reset: true }),
   csvImport: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return fail(400, { data: {}, errorMsg: "Please choose a CSV file to import!" });
     }
-    const access_token = getAccessToken(session);
-    const formData = await event.request.formData();
-    const file = formData.get("file") as File;
-    const encrypted = formData.get("encrypted") === "true";
-    const password = formData.get("password");
+    const password = form.get("password");
     let query = "";
-    if (!file.size && file.name === "") {
-      return {
-        errorMsg: "File with csv data is missing!"
-      };
-    }
-    if (encrypted) {
-      if (!password) {
-        return {
-          errorMsg: "You should provide a password if you want to encrypt the file!"
-        };
+    if (form.get("encrypted") === "true") {
+      if (typeof password !== "string" || !password) {
+        return fail(400, {
+          data: {},
+          errorMsg: "Please enter the password of the encrypted file!"
+        });
       }
-      query = new URLSearchParams([
-        ["encrypted", "true"],
-        ["password", password.toString()]
-      ]).toString();
+      query = new URLSearchParams({ encrypted: "true", password }).toString();
     }
     const body = new FormData();
     body.append("file", file);
-    try {
-      const res = await importCsv(query, body, access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while uploading file. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
-  },
-  reset: async () => {
-    return {
-      filteredTransactions: undefined,
-      reset: true,
-      errorMsg: undefined
-    };
+    return submit(form, () => importCsv(query, body, accessToken), "File imported.");
   }
-};
+} satisfies Actions;

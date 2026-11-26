@@ -1,56 +1,71 @@
-import type { Repetition, Transaction } from "#lib/api.ts";
+import type { Category, EndingType, FrequencyType, Repetition, Transaction } from "#lib/api.ts";
+import type { RepetitionInput, TransactionInput } from "#lib/utils/schemas.ts";
 
-type ParsedTransaction = { name: string; amount: number };
-type ParsedRepetition = ParsedTransaction & { frequencyValue: number; endingCount?: number };
+type TemplateInput = Omit<TransactionInput, "date">;
 
-const transactionFields = (form: FormData, parsed: ParsedTransaction): Transaction => ({
-  name: parsed.name,
-  amount: parsed.amount,
-  category: parseFloat(form.get("category")?.toString() || "1"),
-  tags: form.getAll("tags").map((tag) => tag.toString()),
-  description: form.get("description")?.toString()
+const template = (input: TemplateInput): Transaction => ({
+  name: input.name,
+  amount: input.amount,
+  category: input.category,
+  tags: input.tags,
+  description: input.description
 });
 
-/** The transaction add and modify forms. */
-export const buildTransaction = (form: FormData, parsed: ParsedTransaction): Transaction => ({
-  ...transactionFields(form, parsed),
-  date: form.get("date")?.toString()
+export const buildTransaction = (input: TransactionInput): Transaction => ({
+  ...template(input),
+  date: input.date
 });
 
-/** Cross-field checks the schema cannot express. Returns the first problem. */
-export const validateRepetitionForm = (
-  form: FormData,
-  parsed: ParsedRepetition
-): { message: string; field: string } | undefined => {
-  if (form.get("endingType")?.toString() === "count" && !parsed.endingCount) {
-    return {
-      message: "With selected ending condition type you should provide a count!",
-      field: "endingCount"
-    };
-  }
-  if (form.get("endingType")?.toString() === "date" && !form.get("endingDate")?.toString()) {
-    return {
-      message: "With selected ending condition type you should provide an end date!",
-      field: "endingDate"
-    };
-  }
-  if (!form.get("startDate")?.toString()) {
-    return { message: "You should provide a starting date!", field: "startDate" };
-  }
-  return undefined;
+export const buildRepetition = (input: RepetitionInput): Repetition => ({
+  start_date: input.startDate,
+  frequency: { type: input.frequencyType, value: input.frequencyValue },
+  ending_condition: {
+    ending_type: input.endingType,
+    ending_date: input.endingType === "date" ? input.endingDate : undefined,
+    count: input.endingType === "count" ? input.endingCount : undefined
+  },
+  transaction: template(input)
+});
+
+export type TransactionDraft = Partial<Transaction>;
+export type RepetitionDraft = {
+  start_date?: string;
+  frequency?: Partial<Repetition["frequency"]>;
+  ending_condition?: Repetition["ending_condition"];
+  transaction?: TransactionDraft;
 };
 
-/** The repetition add and modify forms. Call after validateRepetitionForm. */
-export const buildRepetition = (form: FormData, parsed: ParsedRepetition): Repetition => ({
-  start_date: form.get("startDate")?.toString(),
-  ending_condition: {
-    ending_type: form.get("endingType")?.toString(),
-    ending_date: form.get("endingDate")?.toString(),
-    count: parsed.endingCount
-  },
-  transaction: transactionFields(form, parsed),
+type FormValues = Record<string, string | string[]>;
+type Value = string | string[] | undefined;
+
+const text = (value: Value) => (Array.isArray(value) ? value[0] : value) || undefined;
+const list = (value: Value) => (value === undefined ? [] : Array.isArray(value) ? value : [value]);
+const number = (value: Value) => {
+  const parsed = Number(text(value));
+  return text(value) !== undefined && Number.isFinite(parsed) ? parsed : undefined;
+};
+const oneOf = <T extends string>(value: Value, options: readonly T[]) =>
+  options.find((option) => option === text(value));
+
+export const transactionFromValues = (values: FormValues): TransactionDraft => ({
+  name: text(values.name),
+  amount: number(values.amount),
+  category: (text(values.category) === "0" ? 0 : 1) satisfies Category,
+  tags: list(values.tags),
+  description: text(values.description),
+  date: text(values.date)
+});
+
+export const repetitionFromValues = (values: FormValues): RepetitionDraft => ({
+  start_date: text(values.startDate),
   frequency: {
-    type: form.get("frequencyType")?.toString(),
-    value: parsed.frequencyValue
-  }
+    type: oneOf<FrequencyType>(values.frequencyType, ["daily", "weekly", "monthly", "yearly"]),
+    value: number(values.frequencyValue)
+  },
+  ending_condition: {
+    ending_type: oneOf<EndingType>(values.endingType, ["never", "count", "date"]),
+    ending_date: text(values.endingDate),
+    count: number(values.endingCount)
+  },
+  transaction: { ...transactionFromValues(values), date: undefined }
 });

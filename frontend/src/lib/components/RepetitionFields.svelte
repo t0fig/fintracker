@@ -1,59 +1,73 @@
 <script lang="ts">
-  import type { Repetition } from "#lib/api.ts";
-  import RadioGroup from "./RadioGroup.svelte";
-  import TransactionFields from "./TransactionFields.svelte";
+  import type { EndingType, FrequencyType } from "#lib/api.ts";
+  import type { RepetitionDraft } from "#lib/utils/builders.ts";
+  import { fieldError } from "#lib/utils/forms.svelte.ts";
+  import { UNIT_LABELS } from "#lib/utils/labels.ts";
+  import FieldMessage from "#lib/components/FieldMessage.svelte";
+  import RadioGroup from "#lib/components/RadioGroup.svelte";
+  import TransactionFields from "#lib/components/TransactionFields.svelte";
 
   let {
-    initial,
-    errorFields = [],
+    initial = {},
+    errors = [],
     tagSuggestions = []
   }: {
-    initial?: Partial<Repetition>;
-    errorFields?: unknown[];
+    initial?: RepetitionDraft;
+    errors?: { field: string; message: string }[];
     tagSuggestions?: string[];
   } = $props();
 
-  const invalid = (field: string) => (errorFields.includes(field) ? "input-error" : "");
+  const id = $props.id();
+  const error = (field: string) => fieldError(errors, field);
+  const units = Object.entries(UNIT_LABELS) as [FrequencyType, string][];
 
   // svelte-ignore state_referenced_locally
-  let frequencyType = $state(initial?.frequency?.type ?? "daily");
+  let frequencyType: FrequencyType = $state(initial.frequency?.type ?? "daily");
   // svelte-ignore state_referenced_locally
-  let endingType = $state(initial?.ending_condition?.ending_type ?? "never");
+  let endingType: EndingType = $state(initial.ending_condition?.ending_type ?? "never");
 </script>
 
 <div class="flex flex-wrap justify-center gap-6">
   <fieldset class="flex flex-col gap-3">
     <legend class="field-label">Frequency</legend>
     <div class="flex items-center gap-2">
-      <span>Every</span>
+      <span aria-hidden="true">Every</span>
       <label>
-        <span class="sr-only">Interval</span>
+        <span class="sr-only">Repeat every</span>
         <input
-          class="input w-24 {invalid('frequencyValue')}"
+          aria-describedby={error("frequencyValue") ? `${id}-interval` : undefined}
+          aria-invalid={Boolean(error("frequencyValue"))}
+          class="input w-24"
+          max="1000"
           min="1"
           name="frequencyValue"
+          required
           type="number"
-          value={initial?.frequency?.value ?? ""}
+          value={initial.frequency?.value ?? ""}
         />
       </label>
       <label>
         <span class="sr-only">Unit</span>
         <select bind:value={frequencyType} class="input" name="frequencyType">
-          <option value="daily">days</option>
-          <option value="weekly">weeks</option>
-          <option value="monthly">months</option>
-          <option value="yearly">years</option>
+          {#each units as [value, label] (value)}
+            <option {value}>{label}</option>
+          {/each}
         </select>
       </label>
     </div>
+    <FieldMessage id="{id}-interval" message={error("frequencyValue")} />
     <label>
       <span class="field-label">Starting date</span>
       <input
-        class="input w-56 {invalid('startDate')}"
+        aria-describedby={error("startDate") ? `${id}-start` : undefined}
+        aria-invalid={Boolean(error("startDate"))}
+        class="input w-56"
         name="startDate"
+        required
         type="date"
-        value={initial?.start_date ?? ""}
+        value={initial.start_date ?? ""}
       />
+      <FieldMessage id="{id}-start" message={error("startDate")} />
     </label>
   </fieldset>
 
@@ -70,24 +84,33 @@
     />
     {#if endingType === "count"}
       <label>
-        <span class="field-label">Count</span>
+        <span class="field-label">Number of times</span>
         <input
-          class="input w-56 {invalid('endingCount')}"
+          aria-describedby={error("endingCount") ? `${id}-count` : undefined}
+          aria-invalid={Boolean(error("endingCount"))}
+          class="input w-56"
+          max="10000"
           min="1"
           name="endingCount"
+          required
           type="number"
-          value={initial?.ending_condition?.count ?? ""}
+          value={initial.ending_condition?.count ?? ""}
         />
+        <FieldMessage id="{id}-count" message={error("endingCount")} />
       </label>
     {:else if endingType === "date"}
       <label>
         <span class="field-label">End date</span>
         <input
-          class="input w-56 {invalid('endingDate')}"
+          aria-describedby={error("endingDate") ? `${id}-end` : undefined}
+          aria-invalid={Boolean(error("endingDate"))}
+          class="input w-56"
           name="endingDate"
+          required
           type="date"
-          value={initial?.ending_condition?.ending_date ?? ""}
+          value={initial.ending_condition?.ending_date ?? ""}
         />
+        <FieldMessage id="{id}-end" message={error("endingDate")} />
       </label>
     {/if}
   </div>
@@ -95,10 +118,5 @@
 
 <fieldset class="mt-6 w-full">
   <legend class="field-label text-center">Template of the scheduled transaction</legend>
-  <TransactionFields
-    {errorFields}
-    initial={initial?.transaction}
-    {tagSuggestions}
-    withDate={false}
-  />
+  <TransactionFields {errors} initial={initial.transaction} {tagSuggestions} withDate={false} />
 </fieldset>

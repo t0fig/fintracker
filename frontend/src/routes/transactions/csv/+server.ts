@@ -1,20 +1,11 @@
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { getAccessToken } from "#lib/utils/session.ts";
 import { getCsv } from "#lib/utils/transactionRequests.ts";
 import { buildExportQuery } from "#lib/utils/filters.ts";
+import { proxyDownload } from "#lib/utils/downloads.ts";
+import type { RequestHandler } from "./$types";
 
-export async function GET(event) {
-  const query = buildExportQuery(event.url.searchParams);
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  const res = await getCsv(query, access_token);
-  const options: ResponseInit = {
-    status: 200,
-    headers: {
-      "Content-Type": "text/csv",
-      "Content-Disposition":
-        res.headers.get("content-disposition") || "attachment; filename=export.csv"
-    }
-  };
-  const body = await res.arrayBuffer();
-  return new Response(body, options);
-}
+export const GET: RequestHandler = async (event) => {
+  const accessToken = getAccessToken(event);
+  const query = buildExportQuery(event.url.searchParams, true);
+  return proxyDownload(() => getCsv(query, accessToken), "text/csv; charset=utf-8");
+};

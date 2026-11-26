@@ -1,31 +1,18 @@
+import { readJson } from "#lib/utils/apiError.ts";
 import { get, post, put, remove } from "#lib/utils/requestHelpers.ts";
 import type { Repetition } from "#lib/api.ts";
 
-export const getRepetitions = async (
-  query: string,
-  access_token: string
-): Promise<Repetition[]> => {
-  return await get("/repetitions?" + query, access_token).then((res) => res.json());
-};
+export const getRepetitions = async (accessToken: string): Promise<Repetition[]> =>
+  readJson(await get("/repetitions", accessToken));
 
-export const getRepetition = async (id: string, access_token: string): Promise<Repetition> => {
-  const res = await get(`/repetitions/${id}`, access_token);
-  if (!res.ok) throw new Error(`Repetition ${id} could not be loaded: ${res.status}`);
-  return res.json();
-};
+export const getRepetition = async (id: string, accessToken: string): Promise<Repetition> =>
+  readJson(await get(`/repetitions/${id}`, accessToken));
 
-export const addRepetition = async (repetition: Repetition, access_token: string) => {
-  return await post(`/repetitions`, repetition, access_token);
-};
+export const addRepetition = (repetition: Repetition, accessToken: string) =>
+  post("/repetitions", repetition, accessToken);
 
-export const modifyRepetition = async (
-  id: string,
-  repetition: Repetition,
-  access_token: string
-) => {
-  return await put(`/repetitions/${id}`, repetition, access_token);
-};
+export const modifyRepetition = (id: string, repetition: Repetition, accessToken: string) =>
+  put(`/repetitions/${id}`, repetition, accessToken);
 
-export const removeRepetition = async (id: string, access_token: string) => {
-  return await remove(`/repetitions/${id}`, access_token);
-};
+export const removeRepetition = (id: string, accessToken: string) =>
+  remove(`/repetitions/${id}`, accessToken);

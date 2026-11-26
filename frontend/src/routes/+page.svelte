@@ -10,6 +10,8 @@
   <div class="flex flex-col items-center gap-8 text-center">
     {#if page.data.signInFailed}
       <p class="alert" role="alert">Sign-in did not complete. Please try again.</p>
+    {:else if page.data.returnTo}
+      <p class="panel" role="status">Your session has ended. Sign in to continue.</p>
     {/if}
     <h1 class="flex flex-col items-center gap-8 text-3xl font-bold">
       <span>Welcome to</span>

@@ -52,8 +52,11 @@
   .input {
     @apply rounded-xl border-slate-300 bg-white text-slate-900 focus:border-primary-500 focus:ring-primary-500 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100;
   }
-  .input-error {
+  .input[aria-invalid="true"] {
     @apply border-red-500 ring-1 ring-red-500;
+  }
+  .field-error {
+    @apply mt-1 block max-w-72 text-sm text-red-700 dark:text-red-400;
   }
   .panel {
     @apply rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-800;
@@ -66,6 +69,18 @@
   }
   .alert {
     @apply rounded-2xl bg-red-100 p-3 text-center text-red-900 dark:bg-red-950 dark:text-red-100;
+  }
+  .notice {
+    @apply rounded-2xl bg-emerald-100 p-3 text-center text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100;
+  }
+  .amount {
+    @apply whitespace-nowrap tabular-nums;
+  }
+  .amount-income {
+    @apply text-emerald-700 dark:text-emerald-400;
+  }
+  .amount-expense {
+    @apply text-red-700 dark:text-red-400;
   }
   .data-table {
     @apply w-full text-center text-sm;

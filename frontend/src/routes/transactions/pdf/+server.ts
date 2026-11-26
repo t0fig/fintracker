@@ -1,19 +1,11 @@
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
+import { getAccessToken } from "#lib/utils/session.ts";
 import { getPdfReport } from "#lib/utils/transactionRequests.ts";
 import { buildExportQuery } from "#lib/utils/filters.ts";
+import { proxyDownload } from "#lib/utils/downloads.ts";
+import type { RequestHandler } from "./$types";
 
-export async function GET(event) {
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  const res = await getPdfReport(buildExportQuery(event.url.searchParams), access_token);
-  const options: ResponseInit = {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition":
-        res.headers.get("content-disposition") || "attachment; filename=report.pdf"
-    }
-  };
-  const body = await res.arrayBuffer();
-  return new Response(body, options);
-}
+export const GET: RequestHandler = async (event) => {
+  const accessToken = getAccessToken(event);
+  const query = buildExportQuery(event.url.searchParams, false);
+  return proxyDownload(() => getPdfReport(query, accessToken), "application/pdf");
+};

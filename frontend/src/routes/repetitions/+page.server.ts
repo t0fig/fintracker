@@ -1,72 +1,21 @@
-import { getAccessToken } from "#lib/utils/requestHelpers.ts";
-import { parseApiError } from "#lib/utils/apiError.ts";
-import { getTags } from "#lib/utils/tagRequests.ts";
 import type { Actions, PageServerLoad } from "./$types";
-import { redirect } from "@sveltejs/kit";
+import { getAccessToken } from "#lib/utils/session.ts";
+import { loadOrFail, submit } from "#lib/utils/actions.ts";
 import { getRepetitions, removeRepetition } from "#lib/utils/repetitionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
-  const session = event.locals.session;
-  const access_token = getAccessToken(session);
-  try {
-    return {
-      repetitions: await getRepetitions("", access_token),
-      tags: await getTags(access_token)
-    };
-  } catch {
-    return {
-      errorMsg:
-        "Unexpected error occurred while loading data. Please try again and refresh page if needed. You might need to logout and login again."
-    };
-  }
+  const accessToken = getAccessToken(event);
+  return loadOrFail(async () => ({ repetitions: await getRepetitions(accessToken) }));
 };
 
-export const actions: Actions = {
-  add: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
-    }
-    redirect(302, "/repetitions/add/");
-  },
+export const actions = {
   remove: async (event) => {
-    const session = event.locals.session;
-    const access_token = getAccessToken(session);
-    const id = (await event.request.formData()).get("id");
-    if (!id) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    try {
-      const res = await removeRepetition(id.toString(), access_token);
-      if (!res.ok) {
-        const text = await res.text();
-        return { errorMsg: parseApiError(text) };
-      }
-    } catch {
-      return {
-        errorMsg:
-          "Unexpected error occurred while removing transaction. Please try again and refresh page if needed."
-      };
-    }
-    return {
-      errorMsg: undefined
-    };
-  },
-  modify: async (event) => {
-    const session = event.locals.session;
-    if (!session) {
-      redirect(302, "/");
-    }
-    const id = (await event.request.formData()).get("id");
-    if (!id) {
-      return {
-        errorMsg:
-          "Unexpected error occurred while switching accounts. Please try again and refresh page if needed."
-      };
-    }
-    redirect(302, `/repetitions/modify/${id}`);
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    return submit(
+      form,
+      () => removeRepetition(String(form.get("id")), accessToken),
+      "Scheduled transaction deleted."
+    );
   }
-};
+} satisfies Actions;

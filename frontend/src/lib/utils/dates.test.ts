@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDate } from "./dates";
+import { formatDate } from "#lib/utils/dates.ts";
 
 describe("formatDate", () => {
   it("shows an ISO date as dd.MM.yyyy", () => {

@@ -1,3 +1,9 @@
+export const MAX_TEXT = 255;
+
+export type Category = 0 | 1;
+export type FrequencyType = "daily" | "weekly" | "monthly" | "yearly";
+export type EndingType = "never" | "count" | "date";
+
 export type Transaction = {
   id?: number;
   name: string;
@@ -5,20 +11,20 @@ export type Transaction = {
   date?: string;
   description?: string;
   tags?: string[];
-  category: number;
+  category: Category;
 };
 
 export type Repetition = {
   id?: number;
   start_date?: string;
   ending_condition: {
-    ending_type?: string;
+    ending_type?: EndingType;
     ending_date?: string;
     count?: number;
   };
   transaction: Transaction;
   frequency: {
-    type?: string;
+    type?: FrequencyType;
     value: number;
   };
   ended?: boolean;

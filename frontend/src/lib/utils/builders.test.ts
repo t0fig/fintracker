@@ -1,118 +1,108 @@
 import { describe, expect, it } from "vitest";
-import { buildRepetition, buildTransaction, validateRepetitionForm } from "./builders";
+import {
+  buildRepetition,
+  buildTransaction,
+  repetitionFromValues,
+  transactionFromValues
+} from "#lib/utils/builders.ts";
+import { formValues } from "#lib/utils/actions.ts";
+import { repetitionSchema, transactionSchema } from "#lib/utils/schemas.ts";
 
+// What a browser posts: every field present, empty ones as "".
 const form = (entries: [string, string][]) => {
   const data = new FormData();
   for (const [key, value] of entries) data.append(key, value);
   return data;
 };
 
-const parsed = { name: "rent", amount: 800, frequencyValue: 1 };
+const transactionPost = form([
+  ["name", "coffee"],
+  ["amount", "4.5"],
+  ["date", "2026-03-09"],
+  ["category", "0"],
+  ["tags", "food"],
+  ["tags", "work"],
+  ["description", ""]
+]);
+
+const repetitionPost = form([
+  ["frequencyValue", "2"],
+  ["frequencyType", "monthly"],
+  ["startDate", "2026-03-01"],
+  ["endingType", "count"],
+  ["endingCount", "3"],
+  ["name", "rent"],
+  ["amount", "800"],
+  ["category", "1"],
+  ["description", "flat"]
+]);
 
 describe("buildTransaction", () => {
-  it("assembles the wire shape", () => {
-    expect(
-      buildTransaction(
-        form([
-          ["date", "2026-03-09"],
-          ["category", "0"],
-          ["tags", "food"],
-          ["tags", "work"],
-          ["description", "morning"]
-        ]),
-        { name: "coffee", amount: 4.5 }
-      )
-    ).toEqual({
+  it("assembles the wire shape from a parsed post", () => {
+    expect(buildTransaction(transactionSchema.parse(transactionPost))).toEqual({
       name: "coffee",
       amount: 4.5,
       date: "2026-03-09",
       category: 0,
       tags: ["food", "work"],
-      description: "morning"
+      description: ""
     });
-  });
-
-  it("defaults the category to expense", () => {
-    expect(buildTransaction(form([]), { name: "x", amount: 1 }).category).toBe(1);
-  });
-
-  it("leaves optional fields undefined rather than empty", () => {
-    const transaction = buildTransaction(form([]), { name: "x", amount: 1 });
-
-    expect(transaction.date).toBeUndefined();
-    expect(transaction.description).toBeUndefined();
-    expect(transaction.tags).toEqual([]);
-  });
-});
-
-describe("validateRepetitionForm", () => {
-  const valid = form([["startDate", "2026-03-01"]]);
-
-  it("accepts a complete form", () => {
-    expect(validateRepetitionForm(valid, parsed)).toBeUndefined();
-  });
-
-  it("requires a count when ending after a count", () => {
-    expect(
-      validateRepetitionForm(
-        form([
-          ["endingType", "count"],
-          ["startDate", "2026-03-01"]
-        ]),
-        parsed
-      )
-    ).toEqual({
-      message: "With selected ending condition type you should provide a count!",
-      field: "endingCount"
-    });
-  });
-
-  it("requires a starting date", () => {
-    expect(validateRepetitionForm(form([]), parsed)?.field).toBe("startDate");
-  });
-
-  it("reports the count before the starting date", () => {
-    expect(validateRepetitionForm(form([["endingType", "count"]]), parsed)?.field).toBe(
-      "endingCount"
-    );
-  });
-
-  it("requires an end date when ending on a date", () => {
-    expect(
-      validateRepetitionForm(
-        form([
-          ["endingType", "date"],
-          ["startDate", "2026-03-01"]
-        ]),
-        parsed
-      )?.field
-    ).toBe("endingDate");
   });
 });
 
 describe("buildRepetition", () => {
-  it("assembles the nested wire shape", () => {
-    const repetition = buildRepetition(
-      form([
-        ["startDate", "2026-03-01"],
-        ["endingType", "count"],
-        ["frequencyType", "monthly"],
-        ["category", "1"]
-      ]),
-      { ...parsed, endingCount: 3 }
-    );
-
-    expect(repetition).toEqual({
+  it("assembles the nested wire shape, with only the chosen end rule", () => {
+    expect(buildRepetition(repetitionSchema.parse(repetitionPost))).toEqual({
       start_date: "2026-03-01",
+      frequency: { type: "monthly", value: 2 },
       ending_condition: { ending_type: "count", ending_date: undefined, count: 3 },
-      transaction: { name: "rent", amount: 800, category: 1, tags: [], description: undefined },
-      frequency: { type: "monthly", value: 1 }
+      transaction: { name: "rent", amount: 800, category: 1, tags: [], description: "flat" }
     });
   });
 
   it("gives the template transaction no date", () => {
-    expect(
-      buildRepetition(form([["startDate", "2026-03-01"]]), parsed).transaction
-    ).not.toHaveProperty("date");
+    expect(buildRepetition(repetitionSchema.parse(repetitionPost)).transaction).not.toHaveProperty(
+      "date"
+    );
+  });
+});
+
+describe("transactionFromValues", () => {
+  it("refills the fields as the user typed them", () => {
+    expect(transactionFromValues(formValues(transactionPost))).toEqual({
+      name: "coffee",
+      amount: 4.5,
+      date: "2026-03-09",
+      category: 0,
+      tags: ["food", "work"],
+      description: undefined
+    });
+  });
+
+  it("leaves an unparseable amount empty instead of zero", () => {
+    expect(transactionFromValues({ amount: "abc" }).amount).toBeUndefined();
+    expect(transactionFromValues({ amount: "" }).amount).toBeUndefined();
+  });
+
+  it("keeps a single tag as a list", () => {
+    expect(transactionFromValues({ tags: "food" }).tags).toEqual(["food"]);
+  });
+});
+
+describe("repetitionFromValues", () => {
+  it("refills the fields as the user typed them", () => {
+    expect(repetitionFromValues(formValues(repetitionPost))).toMatchObject({
+      start_date: "2026-03-01",
+      frequency: { type: "monthly", value: 2 },
+      ending_condition: { ending_type: "count", count: 3 },
+      transaction: { name: "rent", amount: 800, category: 1, description: "flat" }
+    });
+  });
+
+  it("drops a unit or end rule the form does not offer", () => {
+    const draft = repetitionFromValues({ frequencyType: "hourly", endingType: "soon" });
+
+    expect(draft.frequency?.type).toBeUndefined();
+    expect(draft.ending_condition?.ending_type).toBeUndefined();
   });
 });
