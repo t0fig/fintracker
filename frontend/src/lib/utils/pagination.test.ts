@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clampPage, pageCount, pageSlice } from "./pagination";
+import { pageCount, clampPage, pageSlice } from "#lib/utils/pagination.ts";
 
 describe("pageCount", () => {
   it("rounds up", () => {
@@ -28,5 +28,9 @@ describe("pageSlice", () => {
 
   it("returns a short last page", () => {
     expect(pageSlice([1, 2, 3, 4], 1, 3)).toEqual([4]);
+  });
+
+  it("shows the last page when the page is past the end, as after a delete", () => {
+    expect(pageSlice([1, 2, 3, 4], 5, 3)).toEqual([4]);
   });
 });

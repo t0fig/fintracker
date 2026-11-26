@@ -6,5 +6,7 @@ export const pageCount = (total: number, size: number): number =>
 export const clampPage = (page: number, total: number, size: number): number =>
   Math.min(Math.max(0, page), pageCount(total, size) - 1);
 
-export const pageSlice = <T>(items: T[], page: number, size: number): T[] =>
-  items.slice(page * size, page * size + size);
+export const pageSlice = <T>(items: T[], page: number, size: number): T[] => {
+  const start = clampPage(page, items.length, size) * size;
+  return items.slice(start, start + size);
+};

@@ -9,9 +9,7 @@
   }: { total: number; page?: number; size?: number; sizes?: number[] } = $props();
 
   const pages = $derived(pageCount(total, size));
-  $effect(() => {
-    page = clampPage(page, total, size);
-  });
+  const current = $derived(clampPage(page, total, size));
 </script>
 
 <nav aria-label="Pagination" class="flex flex-wrap items-center justify-center gap-2 p-3">
@@ -23,17 +21,41 @@
       {/each}
     </select>
   </label>
-  <button class="btn btn-ghost btn-sm" disabled={page === 0} onclick={() => (page = 0)}>«</button>
-  <button class="btn btn-ghost btn-sm" disabled={page === 0} onclick={() => (page -= 1)}>‹</button>
-  <span class="text-sm">Page {page + 1} of {pages}</span>
-  <button class="btn btn-ghost btn-sm" disabled={page >= pages - 1} onclick={() => (page += 1)}>
-    ›
+  <button
+    aria-label="First page"
+    class="btn btn-ghost btn-sm"
+    disabled={current === 0}
+    onclick={() => (page = 0)}
+    type="button"
+  >
+    <span aria-hidden="true">«</span>
   </button>
   <button
+    aria-label="Previous page"
     class="btn btn-ghost btn-sm"
-    disabled={page >= pages - 1}
-    onclick={() => (page = pages - 1)}
+    disabled={current === 0}
+    onclick={() => (page = current - 1)}
+    type="button"
   >
-    »
+    <span aria-hidden="true">‹</span>
+  </button>
+  <span class="text-sm">Page {current + 1} of {pages}</span>
+  <button
+    aria-label="Next page"
+    class="btn btn-ghost btn-sm"
+    disabled={current >= pages - 1}
+    onclick={() => (page = current + 1)}
+    type="button"
+  >
+    <span aria-hidden="true">›</span>
+  </button>
+  <button
+    aria-label="Last page"
+    class="btn btn-ghost btn-sm"
+    disabled={current >= pages - 1}
+    onclick={() => (page = pages - 1)}
+    type="button"
+  >
+    <span aria-hidden="true">»</span>
   </button>
 </nav>
