@@ -3,6 +3,7 @@ package me.t0fig.fintracker.controller;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.UserService;
@@ -33,7 +34,7 @@ public class AccountController {
   public ResponseEntity<List<AccountDTO>> getAll(Authentication auth) {
     return ResponseEntity.ok(
         accountService.getAllByOwner(userService.getUser(auth)).stream()
-            .map(a -> new AccountDTO(a.getId(), a.getName()))
+            .map(Account::toDTO)
             .toList());
   }
 

@@ -44,7 +44,7 @@ public class TransactionController {
   }
 
   @GetMapping
-  ResponseEntity<List<TransactionDTO>> getAllFiltered(
+  public ResponseEntity<List<TransactionDTO>> getAllFiltered(
       Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
@@ -70,45 +70,45 @@ public class TransactionController {
   }
 
   @GetMapping("/{id}")
-  ResponseEntity<TransactionDTO> get(Authentication authentication, @PathVariable Long id) {
+  public ResponseEntity<TransactionDTO> get(Authentication auth, @PathVariable Long id) {
     return ResponseEntity.ok(
         transactionService
-            .getByIdAndAccount(id, userService.getCurrentAccountOfUser(authentication))
+            .getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth))
             .toDTO());
   }
 
   @PostMapping
-  ResponseEntity<Long> add(
-      Authentication authentication, @Valid @RequestBody TransactionDTO transactionDTO) {
+  public ResponseEntity<Long> add(
+      Authentication auth, @Valid @RequestBody TransactionDTO transactionDTO) {
     Long id =
         transactionService.add(
-            userService.getCurrentAccountOfUser(authentication),
+            userService.getCurrentAccountOfUser(auth),
             transactionDTO.toTransaction(LocalDate.now(clock)));
     return ResponseEntity.created(URI.create("/api/v1/transactions/" + id)).body(id);
   }
 
   @PutMapping("/{id}")
-  ResponseEntity<Void> update(
-      Authentication authentication,
-      @PathVariable long id,
+  public ResponseEntity<Void> update(
+      Authentication auth,
+      @PathVariable Long id,
       @Valid @RequestBody TransactionDTO transactionDTO) {
     transactionService.updateByIdAndAccount(
         id,
-        userService.getCurrentAccountOfUser(authentication),
+        userService.getCurrentAccountOfUser(auth),
         transactionDTO.toTransaction(LocalDate.now(clock)));
     return ResponseEntity.noContent().build();
   }
 
   @DeleteMapping("/{id}")
-  ResponseEntity<Void> delete(Authentication authentication, @PathVariable long id) {
+  public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     transactionService.deleteTransactionByIdAndAccount(
-        id, userService.getCurrentAccountOfUser(authentication));
+        id, userService.getCurrentAccountOfUser(auth));
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/spending")
-  ResponseEntity<BigDecimal> getSpending(
-      Authentication authentication,
+  public ResponseEntity<BigDecimal> getSpending(
+      Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
@@ -117,13 +117,13 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
         transactionService.spending(
-            userService.getCurrentAccountOfUser(authentication),
+            userService.getCurrentAccountOfUser(auth),
             TransactionFilter.of(start, end, null, tags, min, max)));
   }
 
   @GetMapping("/income")
-  ResponseEntity<BigDecimal> getIncome(
-      Authentication authentication,
+  public ResponseEntity<BigDecimal> getIncome(
+      Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
@@ -132,13 +132,12 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
         transactionService.income(
-            userService.getCurrentAccountOfUser(authentication),
+            userService.getCurrentAccountOfUser(auth),
             TransactionFilter.of(start, end, null, tags, min, max)));
   }
 
   @GetMapping("/balance")
-  ResponseEntity<BigDecimal> getBalance(Authentication authentication) {
-    return ResponseEntity.ok(
-        transactionService.balance(userService.getCurrentAccountOfUser(authentication)));
+  public ResponseEntity<BigDecimal> getBalance(Authentication auth) {
+    return ResponseEntity.ok(transactionService.balance(userService.getCurrentAccountOfUser(auth)));
   }
 }
