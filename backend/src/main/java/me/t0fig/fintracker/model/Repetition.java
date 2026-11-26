@@ -78,14 +78,14 @@ public class Repetition {
     return repetitionEnd.hasEndedBefore(date, startDate, repetitionFrequency);
   }
 
-  public RepetitionDTO toDTO() {
+  public RepetitionDTO toDTO(LocalDate today) {
     return new RepetitionDTO(
         id,
         startDate,
         repetitionFrequencyToDTO(repetitionFrequency),
         repetitionEndToDTO(repetitionEnd),
         transaction.toDTO(),
-        this.hasEndedBefore(LocalDate.now()));
+        hasEndedBefore(today));
   }
 
   private RepeatingModifierDTO repetitionFrequencyToDTO(RepetitionFrequency repetitionFrequency) {

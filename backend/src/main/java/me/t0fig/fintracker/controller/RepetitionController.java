@@ -2,8 +2,9 @@ package me.t0fig.fintracker.controller;
 
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
-import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
@@ -22,10 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/repetitions")
 public class RepetitionController {
 
-  RepetitionService repetitionService;
-  UserService userService;
+  private final RepetitionService repetitionService;
+  private final UserService userService;
+  private final Clock clock;
 
-  public RepetitionController(RepetitionService repetitionService, UserService userService) {
+  public RepetitionController(
+      RepetitionService repetitionService, UserService userService, Clock clock) {
+    this.clock = clock;
     this.repetitionService = repetitionService;
     this.userService = userService;
   }
@@ -34,14 +38,16 @@ public class RepetitionController {
   public ResponseEntity<List<RepetitionDTO>> getAll(Authentication auth) {
     return ResponseEntity.ok(
         repetitionService.getRepetitions(userService.getCurrentAccountOfUser(auth)).stream()
-            .map(Repetition::toDTO)
+            .map(repetition -> repetition.toDTO(LocalDate.now(clock)))
             .toList());
   }
 
   @GetMapping("/{id}")
   public ResponseEntity<RepetitionDTO> get(Authentication auth, @PathVariable Long id) {
     return ResponseEntity.ok(
-        repetitionService.getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth)).toDTO());
+        repetitionService
+            .getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth))
+            .toDTO(LocalDate.now(clock)));
   }
 
   @PostMapping
@@ -49,7 +55,8 @@ public class RepetitionController {
       Authentication auth, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     Long id =
         repetitionService.add(
-            userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition());
+            userService.getCurrentAccountOfUser(auth),
+            repetitionDTO.toRepetition(LocalDate.now(clock)));
     return ResponseEntity.created(URI.create("/api/v1/repetitions/" + id)).body(id);
   }
 
@@ -57,7 +64,9 @@ public class RepetitionController {
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     repetitionService.updateByIdAndAccount(
-        id, userService.getCurrentAccountOfUser(auth), repetitionDTO.toRepetition());
+        id,
+        userService.getCurrentAccountOfUser(auth),
+        repetitionDTO.toRepetition(LocalDate.now(clock)));
     return ResponseEntity.noContent().build();
   }
 

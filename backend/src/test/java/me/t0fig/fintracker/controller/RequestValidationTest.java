@@ -47,6 +47,7 @@ import org.springframework.transaction.TransactionSystemException;
   CSVImportExportController.class
 })
 @AutoConfigureAddonsWebmvcResourceServerSecurity
+@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
 class RequestValidationTest {
 
   private static final String LONG = "x".repeat(256);

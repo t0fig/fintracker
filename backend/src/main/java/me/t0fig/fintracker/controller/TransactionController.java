@@ -3,6 +3,7 @@ package me.t0fig.fintracker.controller;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.net.URI;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.model.Account;
@@ -31,10 +32,13 @@ public class TransactionController {
 
   private static final int DEFAULT_PAGE_SIZE = 50;
 
-  UserService userService;
-  TransactionService transactionService;
+  private final UserService userService;
+  private final TransactionService transactionService;
+  private final Clock clock;
 
-  public TransactionController(UserService userService, TransactionService transactionService) {
+  public TransactionController(
+      UserService userService, TransactionService transactionService, Clock clock) {
+    this.clock = clock;
     this.userService = userService;
     this.transactionService = transactionService;
   }
@@ -78,7 +82,8 @@ public class TransactionController {
       Authentication authentication, @Valid @RequestBody TransactionDTO transactionDTO) {
     Long id =
         transactionService.add(
-            userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
+            userService.getCurrentAccountOfUser(authentication),
+            transactionDTO.toTransaction(LocalDate.now(clock)));
     return ResponseEntity.created(URI.create("/api/v1/transactions/" + id)).body(id);
   }
 
@@ -88,7 +93,9 @@ public class TransactionController {
       @PathVariable long id,
       @Valid @RequestBody TransactionDTO transactionDTO) {
     transactionService.updateByIdAndAccount(
-        id, userService.getCurrentAccountOfUser(authentication), transactionDTO.toTransaction());
+        id,
+        userService.getCurrentAccountOfUser(authentication),
+        transactionDTO.toTransaction(LocalDate.now(clock)));
     return ResponseEntity.noContent().build();
   }
 

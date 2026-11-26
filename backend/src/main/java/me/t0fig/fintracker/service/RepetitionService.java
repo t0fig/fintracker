@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.exception.NotFoundException;
@@ -18,11 +19,14 @@ public class RepetitionService {
   private final RepetitionRepository repetitionRepository;
   private final TransactionRepository transactionRepository;
   private final TagService tagService;
+  private final Clock clock;
 
   public RepetitionService(
       RepetitionRepository repetitionRepository,
       TransactionRepository transactionRepository,
-      TagService tagService) {
+      TagService tagService,
+      Clock clock) {
+    this.clock = clock;
     this.repetitionRepository = repetitionRepository;
     this.transactionRepository = transactionRepository;
     this.tagService = tagService;
@@ -71,7 +75,7 @@ public class RepetitionService {
 
   private void materialize(Repetition repetition) {
     LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
-    for (LocalDate date : repetition.getRepeatingDates(LocalDate.now())) {
+    for (LocalDate date : repetition.getRepeatingDates(LocalDate.now(clock))) {
       if (lastOccurrence != null && !date.isAfter(lastOccurrence)) {
         continue;
       }

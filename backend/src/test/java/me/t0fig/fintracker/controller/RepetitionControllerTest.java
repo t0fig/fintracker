@@ -34,6 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(RepetitionController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
+@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
 class RepetitionControllerTest {
 
   private static final String BODY =

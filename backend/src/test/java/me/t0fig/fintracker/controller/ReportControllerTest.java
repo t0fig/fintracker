@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ReportController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
+@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
 class ReportControllerTest {
 
   @Autowired private MockMvc mockMvc;

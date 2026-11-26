@@ -23,12 +23,12 @@ public record RepetitionDTO(
     @JsonProperty("transaction") @Valid TransactionDTO transactionDTO,
     Boolean ended) {
 
-  public Repetition toRepetition() {
+  public Repetition toRepetition(LocalDate today) {
     Repetition repetition = new Repetition();
     repetition.setStartDate(startDate);
     repetition.setRepetitionFrequency(repeatingModifierFromDTO(frequency));
     repetition.setRepetitionEnd(repeatingEndFromDTO(endingCondition));
-    repetition.setTransaction(transactionDTO.toTransaction());
+    repetition.setTransaction(transactionDTO.toTransaction(today));
     return repetition;
   }
 

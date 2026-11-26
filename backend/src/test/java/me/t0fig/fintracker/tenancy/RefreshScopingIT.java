@@ -46,6 +46,7 @@ class RefreshScopingIT extends AbstractPostgresIT {
             .name("rent-" + who)
             .category(Category.EXPENSE)
             .amount(money(800))
+            .date(LocalDate.of(2026, 1, 1))
             .description("")
             .build());
     return repetition;

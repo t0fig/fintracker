@@ -2,6 +2,7 @@ package me.t0fig.fintracker.controller;
 
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -21,10 +22,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/report")
 public class ReportController {
 
-  ReportService reportService;
-  UserService userService;
+  private final ReportService reportService;
+  private final UserService userService;
+  private final Clock clock;
 
-  public ReportController(ReportService reportService, UserService userService) {
+  public ReportController(ReportService reportService, UserService userService, Clock clock) {
+    this.clock = clock;
     this.reportService = reportService;
     this.userService = userService;
   }
@@ -49,7 +52,7 @@ public class ReportController {
             HttpHeaders.CONTENT_DISPOSITION,
             String.format(
                 "attachment; filename=%s-report.pdf",
-                LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
+                LocalDate.now(clock).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
         .body(pdfStream.toByteArray());
   }
 }

@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.controller;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -21,11 +22,13 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/csv")
 public class CSVImportExportController {
 
-  CSVImportExportService csvImportExportService;
-  UserService userService;
+  private final CSVImportExportService csvImportExportService;
+  private final UserService userService;
+  private final Clock clock;
 
   public CSVImportExportController(
-      CSVImportExportService csvImportExportService, UserService userService) {
+      CSVImportExportService csvImportExportService, UserService userService, Clock clock) {
+    this.clock = clock;
     this.csvImportExportService = csvImportExportService;
     this.userService = userService;
   }
@@ -63,7 +66,7 @@ public class CSVImportExportController {
             HttpHeaders.CONTENT_DISPOSITION,
             String.format(
                 "attachment; filename=\"%s-csv-export.csv\"",
-                LocalDate.now().format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
+                LocalDate.now(clock).format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))))
         .body(csv);
   }
 

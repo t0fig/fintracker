@@ -46,7 +46,14 @@ class RepetitionServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new RepetitionService(repetitionRepository, transactionRepository, tagService);
+    service =
+        new RepetitionService(
+            repetitionRepository,
+            transactionRepository,
+            tagService,
+            java.time.Clock.fixed(
+                TODAY.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
+                java.time.ZoneOffset.UTC));
     account = new Account("main");
     when(transactionRepository.save(any(Transaction.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
@@ -59,6 +66,7 @@ class RepetitionServiceTest {
             .name("rent")
             .category(Category.EXPENSE)
             .amount(me.t0fig.fintracker.Money.money(100))
+            .date(startDate)
             .build());
     repetition.setId(1L);
     account.addRepetition(repetition);

@@ -27,7 +27,7 @@ public record TransactionDTO(
     List<@Size(max = 255, message = "Tag name must be at most 255 characters!") String> tags,
     LocalDate date) {
 
-  public Transaction toTransaction() {
+  public Transaction toTransaction(LocalDate today) {
     if (name == null || name.isBlank()) {
       throw new IllegalArgumentException("Transaction name is not provided!");
     }
@@ -50,7 +50,7 @@ public record TransactionDTO(
         .name(name)
         .category(category)
         .amount(money)
-        .date(date == null ? LocalDate.now() : date)
+        .date(date == null ? today : date)
         .description(description == null ? "" : description)
         .tags(tags)
         .build();

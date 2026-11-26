@@ -24,8 +24,8 @@ import org.thymeleaf.context.Context;
 @Transactional(readOnly = true)
 public class ReportService {
 
-  TemplateEngine templateEngine;
-  TransactionService transactionService;
+  private final TemplateEngine templateEngine;
+  private final TransactionService transactionService;
 
   public ReportService(TemplateEngine templateEngine, TransactionService transactionService) {
     this.templateEngine = templateEngine;

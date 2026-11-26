@@ -53,7 +53,7 @@ public class Transaction {
   @Builder.Default
   private Set<Tag> tags = new LinkedHashSet<>();
 
-  @NonNull @Builder.Default private LocalDate date = LocalDate.now();
+  @NonNull private LocalDate date;
 
   @NonNull
   @Size(max = 255, message = "Transaction name must be at most 255 characters!")

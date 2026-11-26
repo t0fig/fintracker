@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/accounts")
 public class AccountController {
 
-  AccountService accountService;
-  UserService userService;
+  private final AccountService accountService;
+  private final UserService userService;
 
   public AccountController(AccountService accountService, UserService userService) {
     this.accountService = accountService;
