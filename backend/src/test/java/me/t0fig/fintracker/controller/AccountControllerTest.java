@@ -52,11 +52,6 @@ class AccountControllerTest {
   }
 
   @Test
-  void listingRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/accounts")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void listingReturnsIdAndName() throws Exception {
     when(accountService.getAllByOwner(user))
         .thenReturn(List.of(account(1L, "MAIN"), account(2L, "SAVINGS")));

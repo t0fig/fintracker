@@ -1,6 +1,6 @@
 package me.t0fig.fintracker.service;
 
-import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,7 +20,10 @@ class RepetitionSchedulerTest {
   @Test
   void oneFailingRepetitionDoesNotStopTheOthers() {
     when(repetitionRepository.findAllIds()).thenReturn(List.of(1L, 2L, 3L));
-    doThrow(new IllegalStateException("broken row")).when(repetitionService).materializeById(2L);
+    lenient()
+        .doThrow(new IllegalStateException("broken row"))
+        .when(repetitionService)
+        .materializeById(2L);
 
     new RepetitionScheduler(repetitionRepository, repetitionService).materializeAll();
 

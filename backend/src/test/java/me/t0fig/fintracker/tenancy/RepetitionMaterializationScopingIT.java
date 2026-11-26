@@ -1,11 +1,8 @@
 package me.t0fig.fintracker.tenancy;
 
-import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
@@ -21,21 +18,15 @@ import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.RepetitionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.test.web.servlet.MockMvc;
 
-// Materialization used to run for every account whenever any user added or
-// edited a repetition, and on demand through POST /repetitions/refresh.
-@AutoConfigureMockMvc
-class RefreshScopingIT extends AbstractPostgresIT {
+class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
 
-  @Autowired private MockMvc mockMvc;
   @Autowired private UserRepository userRepository;
   @Autowired private RepetitionRepository repetitionRepository;
   @Autowired private TransactionRepository transactionRepository;
   @Autowired private RepetitionService repetitionService;
 
-  private Repetition monthly(String who) {
+  private static Repetition monthly(String who) {
     Repetition repetition =
         new Repetition(
             LocalDate.now().minusMonths(3),
@@ -45,7 +36,7 @@ class RefreshScopingIT extends AbstractPostgresIT {
         Transaction.builder()
             .name("rent-" + who)
             .category(Category.EXPENSE)
-            .amount(money(800))
+            .amount(new BigDecimal("800.00"))
             .date(LocalDate.of(2026, 1, 1))
             .description("")
             .build());
@@ -65,18 +56,13 @@ class RefreshScopingIT extends AbstractPostgresIT {
     Repetition bobs = monthly("bob-add");
     bobs.setAccount(bob);
     repetitionRepository.save(bobs);
+    Account alice = accountOf("alice-add");
 
-    repetitionService.add(accountOf("alice-add"), monthly("alice-add"));
+    repetitionService.add(alice, monthly("alice-add"));
 
     assertThat(transactionRepository.findAllByAccount(bob)).isEmpty();
-  }
-
-  @Test
-  void thePublicRefreshEndpointIsGone() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/v1/repetitions/refresh")
-                .with(jwt().jwt(j -> j.subject("kc-scope-x").claim("preferred_username", "x"))))
-        .andExpect(status().is4xxClientError());
+    assertThat(transactionRepository.findAllByAccount(alice))
+        .hasSize(4)
+        .allSatisfy(t -> assertThat(t.getName()).isEqualTo("rent-alice-add"));
   }
 }

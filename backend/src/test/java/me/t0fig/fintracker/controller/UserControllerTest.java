@@ -46,11 +46,6 @@ class UserControllerTest {
   }
 
   @Test
-  void theProfileRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/user")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void theProfileUsesSnakeCaseAndTheTokenExpiry() throws Exception {
     mockMvc
         .perform(

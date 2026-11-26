@@ -44,11 +44,6 @@ class TagControllerTest {
   }
 
   @Test
-  void listingRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/tags")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void listingReturnsIdAndName() throws Exception {
     Tag tag = new Tag("food");
     tag.setId(3L);

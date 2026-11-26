@@ -43,11 +43,6 @@ class CSVImportExportControllerTest {
   }
 
   @Test
-  void exportRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/csv")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void exportIsServedAsACsvAttachment() throws Exception {
     when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("Name,Category\ncoffee,EXPENSE\n");

@@ -1,7 +1,9 @@
 package me.t0fig.fintracker;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -9,21 +11,28 @@ import com.c4_soft.springaddons.security.oidc.starter.synchronised.resourceserve
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-// Full context: the real SecurityConfig, the spring-addons filter chain and its
-// JWT converter. Controller tests use spring-security-test's jwt(), which builds
-// the authentication itself and never runs this converter.
-@AutoConfigureMockMvc
+// Full context, so the spring-addons chain and JWT converter run. Controller
+// tests' jwt() bypasses the converter.
 class SecurityChainIT extends AbstractPostgresIT {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JwtAbstractAuthenticationTokenConverter converter;
+
+  @Autowired
+  @Qualifier("requestMappingHandlerMapping")
+  private RequestMappingHandlerMapping handlerMapping;
 
   @Value("${ISSUER}")
   private String issuer;
@@ -40,40 +49,34 @@ class SecurityChainIT extends AbstractPostgresIT {
         .build();
   }
 
-  @Test
-  void anAnonymousRequestIsRejectedByTheRealChain() throws Exception {
-    mockMvc.perform(get("/api/v1/user")).andExpect(status().isUnauthorized());
-  }
-
-  // The authorization model: any authenticated user may call the API, and data
-  // scoping is the services' job. So every endpoint must reject anonymous calls.
-  @Test
-  void everyApiEndpointRejectsAnonymousCalls() throws Exception {
-    var endpoints =
-        java.util.List.of(
-            get("/api/v1/user"),
-            get("/api/v1/user/current-account"),
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
-                "/api/v1/user/current-account"),
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
-                "/api/v1/user"),
-            get("/api/v1/accounts"),
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                "/api/v1/accounts"),
-            get("/api/v1/tags"),
-            get("/api/v1/transactions"),
-            get("/api/v1/transactions/1"),
-            get("/api/v1/transactions/balance"),
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                "/api/v1/transactions"),
-            get("/api/v1/repetitions"),
-            get("/api/v1/report"),
-            get("/api/v1/csv"),
-            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post(
-                "/api/v1/csv"));
-    for (var endpoint : endpoints) {
-      mockMvc.perform(endpoint).andExpect(status().isUnauthorized());
-    }
+  @TestFactory
+  Stream<DynamicTest> everyApiEndpointRejectsAnonymousCalls() {
+    List<Endpoint> endpoints =
+        handlerMapping.getHandlerMethods().keySet().stream()
+            .flatMap(
+                info ->
+                    info.getPatternValues().stream()
+                        .filter(pattern -> pattern.startsWith("/api/"))
+                        .flatMap(
+                            pattern ->
+                                info.getMethodsCondition().getMethods().stream()
+                                    .map(
+                                        method ->
+                                            new Endpoint(
+                                                HttpMethod.valueOf(method.name()),
+                                                pattern.replaceAll("\\{[^}]+}", "1")))))
+            .sorted()
+            .toList();
+    assertThat(endpoints).hasSizeGreaterThan(25);
+    return endpoints.stream()
+        .map(
+            endpoint ->
+                DynamicTest.dynamicTest(
+                    endpoint.toString(),
+                    () ->
+                        mockMvc
+                            .perform(request(endpoint.method(), endpoint.path()))
+                            .andExpect(status().isUnauthorized())));
   }
 
   @Test
@@ -90,8 +93,21 @@ class SecurityChainIT extends AbstractPostgresIT {
   void realmRolesBecomeAuthorities() {
     var auth = converter.convert(token("kc-chain-2", "chain-joe"));
 
-    org.assertj.core.api.Assertions.assertThat(auth.getAuthorities())
+    assertThat(auth.getAuthorities())
         .extracting(Object::toString)
         .contains("default-roles-fintracker");
+  }
+
+  private record Endpoint(HttpMethod method, String path) implements Comparable<Endpoint> {
+
+    @Override
+    public int compareTo(Endpoint other) {
+      return toString().compareTo(other.toString());
+    }
+
+    @Override
+    public String toString() {
+      return method + " " + path;
+    }
   }
 }

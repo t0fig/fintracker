@@ -67,21 +67,6 @@ class TransactionControllerTest {
   }
 
   @Test
-  void listingRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/transactions")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
-  void creatingRequiresAuthentication() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/v1/transactions")
-                .contentType("application/json")
-                .content("{\"name\":\"x\",\"amount\":1.0,\"category\":1}"))
-        .andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void listingReturnsTheWireShape() throws Exception {
     when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
 

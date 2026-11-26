@@ -1,4 +1,4 @@
-package me.t0fig.fintracker.query;
+package me.t0fig.fintracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -9,12 +9,11 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.UserRepository;
-import me.t0fig.fintracker.service.CSVImportExportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-// CSV import builds entities without a request DTO, so the column limits are
-// enforced on the entities when they are persisted. One bad row rejects the file.
+// CSV import has no request DTO, so column limits are enforced on the entities
+// at commit. One bad row rejects the file.
 class EntityValidationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
@@ -34,8 +33,7 @@ class EntityValidationIT extends AbstractPostgresIT {
             + "x".repeat(256)
             + ",EXPENSE,2.00,,,02.11.2026\n";
 
-    // Checked at commit, so Spring wraps it; ApiExceptionHandler unwraps it
-    // into a 400.
+    // Checked at commit, so Spring wraps it.
     assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
         .rootCause()
         .isInstanceOf(ConstraintViolationException.class)

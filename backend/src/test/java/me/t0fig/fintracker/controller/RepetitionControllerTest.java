@@ -79,11 +79,6 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void listingRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/repetitions")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void listingReturnsTheNestedWireShape() throws Exception {
     when(repetitionService.getRepetitions(account)).thenReturn(List.of(stored()));
 

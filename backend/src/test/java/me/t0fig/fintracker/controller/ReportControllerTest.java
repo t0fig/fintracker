@@ -41,11 +41,6 @@ class ReportControllerTest {
   }
 
   @Test
-  void theReportRequiresAuthentication() throws Exception {
-    mockMvc.perform(get("/api/v1/report")).andExpect(status().isUnauthorized());
-  }
-
-  @Test
   void theReportIsServedAsAPdfAttachment() throws Exception {
     mockMvc
         .perform(get("/api/v1/report").with(bearer()))
