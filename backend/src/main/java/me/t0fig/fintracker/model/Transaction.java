@@ -31,7 +31,7 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 @Entity
 @Table(name = "transactions")
 @Data
-@Builder(toBuilder = true)
+@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @ToString(exclude = {"account"})

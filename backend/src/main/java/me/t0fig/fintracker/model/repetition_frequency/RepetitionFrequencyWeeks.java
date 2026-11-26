@@ -13,11 +13,6 @@ public class RepetitionFrequencyWeeks extends RepetitionFrequency {
   }
 
   @Override
-  public LocalDate getNextDate(LocalDate lastDate) {
-    return lastDate.plusWeeks(super.value);
-  }
-
-  @Override
   public LocalDate getNthDate(LocalDate startDate, int n) {
     return startDate.plusWeeks((long) super.value * n);
   }

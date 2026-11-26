@@ -7,7 +7,6 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
-import jakarta.persistence.Transient;
 import java.time.LocalDate;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -41,9 +40,5 @@ public abstract class RepetitionFrequency {
     };
   }
 
-  @Transient
-  public abstract LocalDate getNextDate(LocalDate lastDate);
-
-  @Transient
   public abstract LocalDate getNthDate(LocalDate startDate, int n);
 }

@@ -9,37 +9,37 @@ class RepetitionFrequencyTest {
 
   @Test
   void daysAdvanceByTheConfiguredValue() {
-    assertThat(new RepetitionFrequencyDays(3).getNextDate(LocalDate.of(2026, 1, 1)))
+    assertThat(new RepetitionFrequencyDays(3).getNthDate(LocalDate.of(2026, 1, 1), 1))
         .isEqualTo(LocalDate.of(2026, 1, 4));
   }
 
   @Test
   void weeksAdvanceBySevenDaysPerUnit() {
-    assertThat(new RepetitionFrequencyWeeks(2).getNextDate(LocalDate.of(2026, 1, 1)))
+    assertThat(new RepetitionFrequencyWeeks(2).getNthDate(LocalDate.of(2026, 1, 1), 1))
         .isEqualTo(LocalDate.of(2026, 1, 15));
   }
 
   @Test
   void monthsAdvanceByTheConfiguredValue() {
-    assertThat(new RepetitionFrequencyMonths(2).getNextDate(LocalDate.of(2026, 1, 15)))
+    assertThat(new RepetitionFrequencyMonths(2).getNthDate(LocalDate.of(2026, 1, 15), 1))
         .isEqualTo(LocalDate.of(2026, 3, 15));
   }
 
   @Test
   void yearsAdvanceByTheConfiguredValue() {
-    assertThat(new RepetitionFrequencyYears(1).getNextDate(LocalDate.of(2026, 6, 10)))
+    assertThat(new RepetitionFrequencyYears(1).getNthDate(LocalDate.of(2026, 6, 10), 1))
         .isEqualTo(LocalDate.of(2027, 6, 10));
   }
 
   @Test
   void daysCrossAYearBoundary() {
-    assertThat(new RepetitionFrequencyDays(3).getNextDate(LocalDate.of(2026, 12, 30)))
+    assertThat(new RepetitionFrequencyDays(3).getNthDate(LocalDate.of(2026, 12, 30), 1))
         .isEqualTo(LocalDate.of(2027, 1, 2));
   }
 
   @Test
   void monthsClampToTheLastDayOfAShorterMonth() {
-    assertThat(new RepetitionFrequencyMonths(1).getNextDate(LocalDate.of(2026, 1, 31)))
+    assertThat(new RepetitionFrequencyMonths(1).getNthDate(LocalDate.of(2026, 1, 31), 1))
         .isEqualTo(LocalDate.of(2026, 2, 28));
   }
 
@@ -67,7 +67,7 @@ class RepetitionFrequencyTest {
 
   @Test
   void yearsClampALeapDayToTheTwentyEighth() {
-    assertThat(new RepetitionFrequencyYears(1).getNextDate(LocalDate.of(2024, 2, 29)))
+    assertThat(new RepetitionFrequencyYears(1).getNthDate(LocalDate.of(2024, 2, 29), 1))
         .isEqualTo(LocalDate.of(2025, 2, 28));
   }
 

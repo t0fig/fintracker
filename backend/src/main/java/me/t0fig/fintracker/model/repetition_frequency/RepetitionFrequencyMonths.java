@@ -13,11 +13,6 @@ public class RepetitionFrequencyMonths extends RepetitionFrequency {
   }
 
   @Override
-  public LocalDate getNextDate(LocalDate lastDate) {
-    return lastDate.plusMonths(super.value);
-  }
-
-  @Override
   public LocalDate getNthDate(LocalDate startDate, int n) {
     return startDate.plusMonths((long) super.value * n);
   }
