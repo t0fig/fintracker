@@ -2,22 +2,29 @@
   import { page } from "$app/state";
 </script>
 
-<div class="flex h-full items-center justify-center p-6">
+<svelte:head>
+  <title>Fintracker</title>
+</svelte:head>
+
+<div class="flex min-h-[calc(100vh-4rem)] items-center justify-center overflow-x-clip p-6">
   <div class="flex flex-col items-center gap-8 text-center">
     {#if page.data.signInFailed}
       <p class="alert" role="alert">Sign-in did not complete. Please try again.</p>
     {/if}
-    <h1 class="text-3xl font-bold">Welcome to</h1>
-    <figure class="relative">
-      <div aria-hidden="true" class="glow absolute inset-0 -z-10 rounded-full blur-[50px]"></div>
-      <img
-        alt="Fintracker"
-        class="w-full max-w-2xl"
-        height="124"
-        src="/fintracker.svg"
-        width="472"
-      />
-    </figure>
+    <h1 class="flex flex-col items-center gap-8 text-3xl font-bold">
+      <span>Welcome to</span>
+      <span class="relative">
+        <span aria-hidden="true" class="glow absolute inset-0 -z-10 rounded-full blur-[50px]"
+        ></span>
+        <img
+          alt="Fintracker"
+          class="w-full max-w-2xl"
+          height="124"
+          src="/fintracker.svg"
+          width="472"
+        />
+      </span>
+    </h1>
     <p class="text-lg">your companion to financial freedom</p>
     <a
       class="btn btn-primary"
