@@ -1,4 +1,4 @@
-import { error, redirect } from "@sveltejs/kit";
+import { redirect } from "@sveltejs/kit";
 import {
   clearOptions,
   cookieOptions,
@@ -17,9 +17,8 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
     session = await getAuth().completeSignIn(url, state);
   } catch (cause) {
     console.error("Sign-in failed:", describeError(cause));
-    // An error page, not a redirect: redirecting to sign in again could loop.
-    error(400, "Sign-in failed. Please try again.");
+    redirect(303, "/?signin=failed");
   }
-  cookies.set(SESSION_COOKIE, session.id, cookieOptions(Math.floor(session.ttlMs / 1000)));
-  redirect(303, "/");
+  cookies.set(SESSION_COOKIE, session.id, cookieOptions());
+  redirect(303, session.returnTo);
 };

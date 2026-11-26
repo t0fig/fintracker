@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { clearOptions, cookieOptions, SESSION_COOKIE, SIGNIN_COOKIE } from "./cookies";
+import {
+  clearOptions,
+  cookieOptions,
+  SESSION_COOKIE,
+  SIGNIN_COOKIE
+} from "#lib/server/auth/cookies.ts";
 
 describe("auth cookies", () => {
   it("use the __Host- prefix", () => {

@@ -5,5 +5,7 @@ export const handle: Handle = async ({ event, resolve }) => {
   const id = event.cookies.get(SESSION_COOKIE);
   event.locals.session = await getAuth().resolveSession(id);
   if (id && !event.locals.session) event.cookies.delete(SESSION_COOKIE, clearOptions);
-  return resolve(event);
+  const response = await resolve(event);
+  if (event.locals.session) response.headers.set("Cache-Control", "private, no-store");
+  return response;
 };

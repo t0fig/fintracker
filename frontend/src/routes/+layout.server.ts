@@ -11,6 +11,7 @@ export const load: LayoutServerLoad = async (event) => {
   }
   return {
     signedIn: session !== null,
-    currentAccount: currentAccount
+    currentAccount: currentAccount,
+    signInFailed: event.url.searchParams.get("signin") === "failed"
   };
 };

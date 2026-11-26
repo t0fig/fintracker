@@ -7,8 +7,6 @@ type CookieOptions = Parameters<Cookies["set"]>[2];
 export const SESSION_COOKIE = "__Host-fintracker-session";
 export const SIGNIN_COOKIE = "__Host-fintracker-signin";
 
-export const SIGNIN_TTL_SECONDS = 10 * 60;
-
 export const cookieOptions = (maxAgeSeconds?: number): CookieOptions => ({
   path: "/",
   httpOnly: true,

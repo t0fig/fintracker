@@ -5,15 +5,27 @@ export interface Store<T> {
   /** Get and delete, for values that must be used at most once. */
   take(key: string): T | undefined;
   delete(key: string): void;
-  sweep(): void;
   readonly size: number;
 }
 
-export const createStore = <T>(now: () => number = Date.now): Store<T> => {
+export interface StoreOptions {
+  now?: () => number;
+  maxEntries?: number;
+  sweepEveryMs?: number;
+}
+
+export const createStore = <T>({
+  now = Date.now,
+  maxEntries = Infinity,
+  sweepEveryMs = 60_000
+}: StoreOptions = {}): Store<T> => {
   const entries = new Map<string, { value: T; expiresAt: number }>();
+  let lastSweep = now();
 
   const sweep = () => {
     const time = now();
+    if (time - lastSweep < sweepEveryMs) return;
+    lastSweep = time;
     for (const [key, entry] of entries) {
       if (entry.expiresAt <= time) entries.delete(key);
     }
@@ -32,6 +44,10 @@ export const createStore = <T>(now: () => number = Date.now): Store<T> => {
   return {
     put(key, value, ttlMs) {
       sweep();
+      entries.delete(key);
+      if (entries.size >= maxEntries) {
+        entries.delete(entries.keys().next().value!);
+      }
       entries.set(key, { value, expiresAt: now() + ttlMs });
     },
     get,
@@ -43,7 +59,6 @@ export const createStore = <T>(now: () => number = Date.now): Store<T> => {
     delete(key) {
       entries.delete(key);
     },
-    sweep,
     get size() {
       return entries.size;
     }

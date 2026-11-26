@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "openid-client";
-import { createAuth, type Auth, type PendingSignIn, type StoredSession } from "./oidc";
-import { createStore, type Store } from "./store";
+import {
+  createAuth,
+  type Auth,
+  type PendingSignIn,
+  type StoredSession
+} from "#lib/server/auth/oidc.ts";
+import { createStore, type Store } from "#lib/server/auth/store.ts";
 
 vi.mock("openid-client", () => ({
   randomPKCECodeVerifier: vi.fn(() => "verifier-1"),
@@ -17,7 +22,8 @@ vi.mock("openid-client", () => ({
   buildEndSessionUrl: vi.fn(
     (_config: unknown, params: Record<string, string>) =>
       new URL(`https://idp.test/logout?${new URLSearchParams(params)}`)
-  )
+  ),
+  ResponseBodyError: class ResponseBodyError extends Error {}
 }));
 
 type TokenResponse = Awaited<ReturnType<typeof client.refreshTokenGrant>>;
@@ -57,8 +63,8 @@ describe("createAuth", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     time = 1_000_000;
     const now = () => time;
-    sessions = createStore<StoredSession>(now);
-    pending = createStore<PendingSignIn>(now);
+    sessions = createStore<StoredSession>({ now });
+    pending = createStore<PendingSignIn>({ now });
     auth = createAuth({ getConfig: async () => config, sessions, pending, origin: ORIGIN, now });
   });
 
@@ -141,11 +147,23 @@ describe("createAuth", () => {
     });
 
     it("creates a session that lives as long as the refresh token", async () => {
-      const { id, ttlMs } = await signIn();
+      const { id } = await signIn();
 
       expect(id).toMatch(/^[\w-]{43}$/);
-      expect(ttlMs).toBe(1800 * 1000);
-      await expect(auth.resolveSession(id)).resolves.toEqual({ accessToken: "access-1" });
+      time += 1800 * 1000 - 1;
+      expect(sessions.get(id)).toBeDefined();
+      time += 1;
+      expect(sessions.get(id)).toBeUndefined();
+    });
+
+    it("returns to the path the sign-in started from, defaulting to the landing page", async () => {
+      await auth.beginSignIn("/transactions/modify/7");
+      grant.mockResolvedValueOnce(tokens());
+      await expect(auth.completeSignIn(callback(), "state-1")).resolves.toMatchObject({
+        returnTo: "/transactions/modify/7"
+      });
+
+      await expect(signIn()).resolves.toMatchObject({ returnTo: "/" });
     });
   });
 
@@ -198,15 +216,30 @@ describe("createAuth", () => {
       expect(refreshGrant).toHaveBeenLastCalledWith(config, "refresh-1");
     });
 
-    it("ends the session when the refresh is rejected", async () => {
+    it("ends the session when Keycloak rejects the refresh", async () => {
       const { id } = await signIn();
       time += 300 * 1000;
-      refreshGrant.mockRejectedValueOnce(new Error("invalid_grant"));
+      refreshGrant.mockRejectedValueOnce(
+        Object.assign(Object.create(client.ResponseBodyError.prototype), {
+          message: "invalid_grant"
+        })
+      );
 
       await expect(auth.resolveSession(id)).resolves.toBeNull();
       await expect(auth.resolveSession(id)).resolves.toBeNull();
       expect(refreshGrant).toHaveBeenCalledTimes(1);
       expect(sessions.size).toBe(0);
+    });
+
+    it("keeps the session when Keycloak is unreachable, so a later request retries", async () => {
+      const { id } = await signIn();
+      time += (300 - 10) * 1000;
+      refreshGrant.mockRejectedValueOnce(new TypeError("fetch failed"));
+      refreshGrant.mockResolvedValueOnce(tokens({ access_token: "access-2" }));
+
+      await expect(auth.resolveSession(id)).resolves.toEqual({ accessToken: "access-1" });
+      await expect(auth.resolveSession(id)).resolves.toEqual({ accessToken: "access-2" });
+      expect(refreshGrant).toHaveBeenCalledTimes(2);
     });
 
     it("does not resurrect a session signed out during its refresh", async () => {

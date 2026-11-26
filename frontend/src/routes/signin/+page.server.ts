@@ -6,7 +6,9 @@ import {
   SIGNIN_COOKIE,
   SIGNIN_TTL_SECONDS
 } from "#lib/server/auth/index.ts";
-import type { Actions } from "./$types";
+import type { Actions, PageServerLoad } from "./$types";
+
+export const load: PageServerLoad = () => redirect(303, "/");
 
 export const actions = {
   default: async ({ cookies }) => {

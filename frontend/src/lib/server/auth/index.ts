@@ -5,24 +5,30 @@ import {
   KEYCLOAK_ISSUER,
   ORIGIN
 } from "$app/env/private";
-import { createAuth, type PendingSignIn, type StoredSession } from "./oidc";
-import { createStore } from "./store";
+import {
+  createAuth,
+  type Auth,
+  type PendingSignIn,
+  type StoredSession
+} from "#lib/server/auth/oidc.ts";
+import { createStore } from "#lib/server/auth/store.ts";
 
 export {
   SESSION_COOKIE,
   SIGNIN_COOKIE,
-  SIGNIN_TTL_SECONDS,
   cookieOptions,
   clearOptions
-} from "./cookies";
-export { describeError, type AppSession } from "./oidc";
+} from "#lib/server/auth/cookies.ts";
+export { SIGNIN_TTL_SECONDS, describeError, type AppSession } from "#lib/server/auth/oidc.ts";
+
+const MAX_PENDING_SIGN_INS = 10_000;
 
 export const keycloakOrigin = () => new URL(KEYCLOAK_ISSUER).origin;
 
 let discovered: Promise<client.Configuration> | undefined;
 
 // Cached on first use. A failure is dropped so the next request retries,
-// because compose does not start the frontend after Keycloak.
+// because Keycloak can start after the frontend.
 const getConfig = () => {
   discovered ??= client
     .discovery(
@@ -38,12 +44,12 @@ const getConfig = () => {
   return discovered;
 };
 
-let instance: ReturnType<typeof createAuth> | undefined;
+let instance: Auth | undefined;
 
 export const getAuth = () =>
   (instance ??= createAuth({
     getConfig,
     sessions: createStore<StoredSession>(),
-    pending: createStore<PendingSignIn>(),
+    pending: createStore<PendingSignIn>({ maxEntries: MAX_PENDING_SIGN_INS }),
     origin: ORIGIN
   }));

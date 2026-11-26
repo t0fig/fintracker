@@ -1,5 +1,5 @@
 import * as client from "openid-client";
-import type { Store } from "./store";
+import type { Store } from "#lib/server/auth/store.ts";
 
 /** What routes see. Tokens other than the access token never leave this module. */
 export interface AppSession {
@@ -17,6 +17,7 @@ export interface StoredSession {
 export interface PendingSignIn {
   codeVerifier: string;
   nonce: string;
+  returnTo: string;
 }
 
 export interface AuthDependencies {
@@ -29,7 +30,7 @@ export interface AuthDependencies {
 }
 
 export const CALLBACK_PATH = "/signin/callback";
-export const SIGNIN_TTL_MS = 10 * 60 * 1000;
+export const SIGNIN_TTL_SECONDS = 10 * 60;
 export const REFRESH_SKEW_MS = 30 * 1000;
 // Keycloak's SSO idle timeout, used when a response omits refresh_expires_in.
 const DEFAULT_SESSION_TTL_S = 30 * 60;
@@ -71,12 +72,12 @@ export const createAuth = ({
   };
 
   /** Returns the Keycloak URL to redirect to and the state to bind to the browser. */
-  const beginSignIn = async () => {
+  const beginSignIn = async (returnTo = "/") => {
     const config = await getConfig();
     const codeVerifier = client.randomPKCECodeVerifier();
     const state = client.randomState();
     const nonce = client.randomNonce();
-    pending.put(state, { codeVerifier, nonce }, SIGNIN_TTL_MS);
+    pending.put(state, { codeVerifier, nonce, returnTo }, SIGNIN_TTL_SECONDS * 1000);
     const url = client.buildAuthorizationUrl(config, {
       redirect_uri: redirectUri,
       scope: "openid profile email",
@@ -107,9 +108,8 @@ export const createAuth = ({
       idTokenExpected: true
     });
     const id = randomId();
-    const ttlMs = sessionTtlMs(tokens);
-    sessions.put(id, toStored(tokens), ttlMs);
-    return { id, ttlMs };
+    sessions.put(id, toStored(tokens), sessionTtlMs(tokens));
+    return { id, returnTo: signIn.returnTo };
   };
 
   const refresh = (id: string, session: StoredSession) => {
@@ -123,9 +123,14 @@ export const createAuth = ({
         sessions.put(id, next, sessionTtlMs(tokens));
         return next;
       } catch (error) {
-        console.error("Token refresh failed, ending session:", describeError(error));
-        sessions.delete(id);
-        return null;
+        if (error instanceof client.ResponseBodyError) {
+          console.error("Token refresh rejected, ending session:", describeError(error));
+          sessions.delete(id);
+          return null;
+        }
+        console.error("Token refresh failed, will retry:", describeError(error));
+        session.refreshing = undefined;
+        return session.accessExpiresAt > now() ? session : null;
       }
     })();
     return session.refreshing;
