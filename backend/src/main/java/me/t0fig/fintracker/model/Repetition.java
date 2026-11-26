@@ -60,41 +60,19 @@ public class Repetition {
     this.repetitionEnd = repetitionEnd;
   }
 
-  public List<LocalDate> getRepeatingDates(LocalDate dateFetchLimit) {
+  public List<LocalDate> getRepeatingDates(LocalDate limit) {
     List<LocalDate> dates = new ArrayList<>();
-    dates.add(startDate);
-    while (!repetitionEnd.isEndReached(dates)) {
-      LocalDate nextDate = repetitionFrequency.getNthDate(startDate, dates.size());
-      if (nextDate.isAfter(dateFetchLimit)) {
+    for (int index = 0; ; index++) {
+      LocalDate date = repetitionFrequency.getNthDate(startDate, index);
+      if (date.isAfter(limit) || !repetitionEnd.allows(index, date)) {
         return dates;
       }
-      List<LocalDate> temporaryList = new ArrayList<>(dates);
-      temporaryList.add(nextDate);
-      if (repetitionEnd.isEndReached(temporaryList)) {
-        return dates;
-      } else {
-        dates.add(nextDate);
-      }
+      dates.add(date);
     }
-    return dates;
   }
 
   public boolean hasEndedBefore(LocalDate date) {
-    if (repetitionEnd instanceof RepetitionEndNever) {
-      return false;
-    }
-    if (repetitionEnd instanceof RepetitionEndDate) {
-      final LocalDate endDate = (LocalDate) repetitionEnd.getValue();
-      return endDate.isBefore(date);
-    }
-    if (repetitionEnd instanceof RepetitionEndAfterXTimes) {
-      final List<LocalDate> repeatingDates = getRepeatingDates(LocalDate.MAX);
-      final LocalDate lastDate = repeatingDates.getLast();
-
-      return lastDate.isBefore(date);
-    }
-    throw new IllegalStateException(
-        String.format("Unexpected value for repetition end: %s!", repetitionEnd));
+    return repetitionEnd.hasEndedBefore(date, startDate, repetitionFrequency);
   }
 
   public RepetitionDTO toDTO() {
@@ -118,8 +96,8 @@ public class Repetition {
       case RepetitionEndDate date -> new RepeatingEndDTO("date", date.getEndDate(), null);
       case RepetitionEndAfterXTimes count -> new RepeatingEndDTO("count", null, count.getTimes());
       default ->
-          throw new RuntimeException(
-              String.format("Unexpected value for repetition end: %s !", repetitionEnd));
+          throw new IllegalStateException(
+              String.format("Unexpected value for repetition end: %s!", repetitionEnd));
     };
   }
 

@@ -3,81 +3,63 @@ package me.t0fig.fintracker.model.repetition_end;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-import java.util.List;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
 import org.junit.jupiter.api.Test;
 
 class RepetitionEndTest {
 
   private static final LocalDate START = LocalDate.of(2026, 1, 1);
-
-  private static List<LocalDate> consecutiveDays(int count) {
-    return java.util.stream.IntStream.range(0, count).mapToObj(START::plusDays).toList();
-  }
+  private static final RepetitionFrequency DAILY = new RepetitionFrequencyDays(1);
 
   @Test
-  void neverIsNotReachedForAnyDateList() {
+  void neverAllowsEveryOccurrenceAndNeverEnds() {
     RepetitionEndNever never = new RepetitionEndNever();
 
-    assertThat(never.isEndReached(consecutiveDays(1))).isFalse();
-    assertThat(never.isEndReached(consecutiveDays(500))).isFalse();
+    assertThat(never.allows(0, START)).isTrue();
+    assertThat(never.allows(10_000, START.plusYears(50))).isTrue();
+    assertThat(never.hasEndedBefore(LocalDate.of(3999, 1, 1), START, DAILY)).isFalse();
   }
 
   @Test
-  void neverHasNoValue() {
-    assertThat(new RepetitionEndNever().getValue()).isNull();
-  }
-
-  @Test
-  void endDateIsNotReachedWhileTheLastDateIsEarlier() {
+  void anEndDateAllowsOccurrencesUpToAndIncludingIt() {
     RepetitionEndDate end = new RepetitionEndDate(LocalDate.of(2026, 1, 5));
 
-    assertThat(end.isEndReached(List.of(LocalDate.of(2026, 1, 4)))).isFalse();
+    assertThat(end.allows(3, LocalDate.of(2026, 1, 4))).isTrue();
+    assertThat(end.allows(4, LocalDate.of(2026, 1, 5))).isTrue();
+    assertThat(end.allows(5, LocalDate.of(2026, 1, 6))).isFalse();
   }
 
   @Test
-  void endDateIsNotReachedOnTheEndDateItself() {
+  void anEndDateHasEndedOnlyAfterItPasses() {
     RepetitionEndDate end = new RepetitionEndDate(LocalDate.of(2026, 1, 5));
 
-    assertThat(end.isEndReached(List.of(LocalDate.of(2026, 1, 5)))).isFalse();
+    assertThat(end.hasEndedBefore(LocalDate.of(2026, 1, 5), START, DAILY)).isFalse();
+    assertThat(end.hasEndedBefore(LocalDate.of(2026, 1, 6), START, DAILY)).isTrue();
   }
 
   @Test
-  void endDateIsReachedOnceTheLastDatePassesIt() {
-    RepetitionEndDate end = new RepetitionEndDate(LocalDate.of(2026, 1, 5));
-
-    assertThat(end.isEndReached(List.of(LocalDate.of(2026, 1, 6)))).isTrue();
-  }
-
-  @Test
-  void endDateExposesTheConfiguredDate() {
-    assertThat(new RepetitionEndDate(LocalDate.of(2026, 1, 5)).getValue())
-        .isEqualTo(LocalDate.of(2026, 1, 5));
-  }
-
-  @Test
-  void afterXTimesIsNotReachedBelowTheRequestedCount() {
+  void aCountAllowsExactlyThatManyOccurrences() {
     RepetitionEndAfterXTimes end = new RepetitionEndAfterXTimes(3);
 
-    assertThat(end.isEndReached(consecutiveDays(1))).isFalse();
-    assertThat(end.isEndReached(consecutiveDays(3))).isFalse();
+    assertThat(end.allows(0, START)).isTrue();
+    assertThat(end.allows(2, START)).isTrue();
+    assertThat(end.allows(3, START)).isFalse();
   }
 
   @Test
-  void afterXTimesIsReachedOnceTheRequestedCountExists() {
+  void aCountHasEndedAfterItsLastOccurrence() {
     RepetitionEndAfterXTimes end = new RepetitionEndAfterXTimes(3);
 
-    assertThat(end.isEndReached(consecutiveDays(4))).isTrue();
+    assertThat(end.hasEndedBefore(LocalDate.of(2026, 1, 3), START, DAILY)).isFalse();
+    assertThat(end.hasEndedBefore(LocalDate.of(2026, 1, 4), START, DAILY)).isTrue();
   }
 
   @Test
-  void afterXTimesIsReachedTwoBeyondTheRequestedCount() {
-    RepetitionEndAfterXTimes end = new RepetitionEndAfterXTimes(3);
+  void aCountBelowOneAllowsNothingAndHasEnded() {
+    RepetitionEndAfterXTimes end = new RepetitionEndAfterXTimes(0);
 
-    assertThat(end.isEndReached(consecutiveDays(5))).isTrue();
-  }
-
-  @Test
-  void afterXTimesExposesTheConfiguredCount() {
-    assertThat(new RepetitionEndAfterXTimes(7).getValue()).isEqualTo(7);
+    assertThat(end.allows(0, START)).isFalse();
+    assertThat(end.hasEndedBefore(START, START, DAILY)).isTrue();
   }
 }

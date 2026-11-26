@@ -1,11 +1,10 @@
 package me.t0fig.fintracker.model.repetition_end;
 
 import jakarta.persistence.Entity;
-import jakarta.persistence.Transient;
 import java.time.LocalDate;
-import java.util.List;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
 @Entity
 @NoArgsConstructor
@@ -13,13 +12,12 @@ import lombok.NoArgsConstructor;
 public class RepetitionEndNever extends RepetitionEnd {
 
   @Override
-  @Transient
-  public boolean isEndReached(List<LocalDate> dates) {
-    return false;
+  public boolean allows(int index, LocalDate date) {
+    return true;
   }
 
   @Override
-  public Object getValue() {
-    return null;
+  public boolean hasEndedBefore(LocalDate date, LocalDate start, RepetitionFrequency frequency) {
+    return false;
   }
 }

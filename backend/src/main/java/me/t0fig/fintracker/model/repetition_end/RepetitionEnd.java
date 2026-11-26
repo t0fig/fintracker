@@ -8,8 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import java.time.LocalDate;
-import java.util.List;
 import lombok.NoArgsConstructor;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -21,7 +21,8 @@ public abstract class RepetitionEnd {
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Integer id;
 
-  public abstract boolean isEndReached(List<LocalDate> dates);
+  public abstract boolean allows(int index, LocalDate date);
 
-  public abstract Object getValue();
+  public abstract boolean hasEndedBefore(
+      LocalDate date, LocalDate start, RepetitionFrequency frequency);
 }

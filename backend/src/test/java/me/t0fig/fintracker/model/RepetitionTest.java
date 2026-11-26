@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -51,10 +52,33 @@ class RepetitionTest {
   }
 
   @Test
-  void dateGenerationAlwaysIncludesTheStartDate() {
+  void anEndBeforeTheStartYieldsNoOccurrence() {
     Repetition repetition = daily(new RepetitionEndDate(START.minusDays(10)));
 
-    assertThat(repetition.getRepeatingDates(FAR_LIMIT)).containsExactly(START);
+    assertThat(repetition.getRepeatingDates(FAR_LIMIT)).isEmpty();
+  }
+
+  @Test
+  void aStartAfterTheLimitYieldsNoOccurrence() {
+    Repetition repetition = daily(new RepetitionEndNever());
+
+    assertThat(repetition.getRepeatingDates(START.minusDays(1))).isEmpty();
+  }
+
+  @Test
+  void aCountOfZeroYieldsNoOccurrence() {
+    Repetition repetition = daily(new RepetitionEndAfterXTimes(0));
+
+    assertThat(repetition.getRepeatingDates(FAR_LIMIT)).isEmpty();
+  }
+
+  @Test
+  void aLargeCountIsAnsweredWithoutGeneratingItsDates() {
+    Repetition repetition = daily(new RepetitionEndAfterXTimes(Integer.MAX_VALUE));
+
+    assertTimeoutPreemptively(
+        java.time.Duration.ofSeconds(1),
+        () -> assertThat(repetition.hasEndedBefore(LocalDate.of(2027, 1, 1))).isFalse());
   }
 
   @Test
