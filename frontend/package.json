@@ -45,7 +45,6 @@
     "zod-form-data": "3.0.4"
   },
   "imports": {
-    "#lib": "./src/lib/index.js",
     "#lib/*": "./src/lib/*"
   }
 }
