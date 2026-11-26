@@ -22,8 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.IContext;
 
-// Renders the real report.html and the real PDF, with only the data source
-// mocked. ReportServiceTest covers the aggregation with a mocked template.
+// Renders the real report.html and PDF; only the data source is mocked.
 class ReportRenderingTest {
 
   private final AtomicReference<String> html = new AtomicReference<>();
@@ -58,7 +57,7 @@ class ReportRenderingTest {
             .category(Category.INCOME)
             .amount(me.t0fig.fintracker.Money.money(1000))
             .date(LocalDate.of(2026, 3, 1))
-            .description("")
+            .description("<b>x</b> & \"y\"")
             .build();
     salary.setId(2L);
 
@@ -82,14 +81,16 @@ class ReportRenderingTest {
   void theSummaryVariablesReachTheTemplate() {
     assertThat(html.get())
         .contains("01.03.2026 - 31.03.2026")
-        .contains("1000.0")
-        .contains("995.5")
-        .contains("coffee, 09.03.2026, 4.5");
+        .contains(">1000.00<")
+        .contains(">995.50<")
+        .contains("coffee, 09.03.2026, 4.50");
   }
 
   @Test
-  void theRenderedValuesAreNotTheTemplateFallbacks() {
-    assertThat(html.get()).doesNotContain(">period<").doesNotContain(">categories<");
+  void userTextIsEscapedInTheReport() {
+    assertThat(html.get())
+        .contains("&lt;b&gt;x&lt;/b&gt; &amp; &quot;y&quot;")
+        .doesNotContain("<b>x</b>");
   }
 
   @Test

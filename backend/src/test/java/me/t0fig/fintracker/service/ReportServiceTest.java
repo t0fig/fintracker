@@ -19,13 +19,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class ReportServiceTest {
 
   @Mock private TemplateEngine templateEngine;
@@ -234,7 +231,7 @@ class ReportServiceTest {
                 transaction("c", Category.EXPENSE, 20.0, LocalDate.of(2026, 1, 3), "travel")));
 
     assertThat(context.getVariable("tags_by_frequency"))
-        .isEqualTo("food (2 times), travel (1 times)");
+        .isEqualTo("food (2 times), travel (1 time)");
   }
 
   @Test

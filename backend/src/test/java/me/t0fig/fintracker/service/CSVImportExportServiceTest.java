@@ -316,10 +316,11 @@ class CSVImportExportServiceTest {
 
   @Test
   void corruptInputIsNotReportedAsAWrongPassword() {
-    String file = ("this is not base64 ciphertext at all");
+    String file = "this is not base64 ciphertext at all";
 
     assertThatThrownBy(() -> service.importCSV(account, file, null, true, PASSWORD))
-        .isNotInstanceOf(WrongFilePasswordException.class);
+        .isNotInstanceOf(WrongFilePasswordException.class)
+        .hasMessageContaining("not an encrypted");
   }
 
   @Test

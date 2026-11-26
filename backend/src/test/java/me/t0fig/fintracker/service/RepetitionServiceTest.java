@@ -3,6 +3,7 @@ package me.t0fig.fintracker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -28,11 +29,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.mockito.junit.jupiter.MockitoSettings;
-import org.mockito.quality.Strictness;
 
 @ExtendWith(MockitoExtension.class)
-@MockitoSettings(strictness = Strictness.LENIENT)
 class RepetitionServiceTest {
 
   private static final LocalDate TODAY = LocalDate.now();
@@ -55,7 +53,8 @@ class RepetitionServiceTest {
                 TODAY.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
                 java.time.ZoneOffset.UTC));
     account = new Account("main");
-    when(transactionRepository.save(any(Transaction.class)))
+    lenient()
+        .when(transactionRepository.save(any(Transaction.class)))
         .thenAnswer(invocation -> invocation.getArgument(0));
   }
 
@@ -70,7 +69,7 @@ class RepetitionServiceTest {
             .build());
     repetition.setId(1L);
     account.addRepetition(repetition);
-    when(repetitionRepository.findById(1L)).thenReturn(Optional.of(repetition));
+    lenient().when(repetitionRepository.findById(1L)).thenReturn(Optional.of(repetition));
     return repetition;
   }
 

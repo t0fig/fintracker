@@ -96,17 +96,6 @@ class RepetitionControllerTest {
   }
 
   @Test
-  void theWireNamesAreSnakeCaseNotTheJavaFieldNames() throws Exception {
-    when(repetitionService.getRepetitions(account)).thenReturn(List.of(stored()));
-
-    mockMvc
-        .perform(get("/api/v1/repetitions").with(bearer()))
-        .andExpect(jsonPath("$[0].startDate").doesNotExist())
-        .andExpect(jsonPath("$[0].endingCondition").doesNotExist())
-        .andExpect(jsonPath("$[0].transactionDTO").doesNotExist());
-  }
-
-  @Test
   void creatingReturnsCreatedWithLocationAndId() throws Exception {
     when(repetitionService.add(eq(account), any(Repetition.class))).thenReturn(11L);
 

@@ -26,14 +26,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 
-// Filtering runs in SQL, so its semantics are pinned against Postgres. Each
-// test gets a fresh account; the differential test compares the query with a
-// plain in-memory reference over random criteria.
+// Filtering runs in SQL, so its semantics are checked against Postgres.
 class TransactionQueryIT extends AbstractPostgresIT {
 
   private static final AtomicInteger SEQ = new AtomicInteger();
   private static final int INCOME = Category.INCOME.getCategoryId();
-  private static final int EXPENSE = Category.EXPENSE.getCategoryId();
 
   @Autowired private UserRepository userRepository;
   @Autowired private me.t0fig.fintracker.repository.AccountRepository accountRepository;

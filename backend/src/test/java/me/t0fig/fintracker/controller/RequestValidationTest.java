@@ -36,9 +36,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.TransactionSystemException;
 
-// Shape rules on request bodies: rejected with a 400 problem whose detail names
-// the field, before any service runs. Lengths match the varchar(255) columns,
-// so an oversized value is a 400 rather than a database error.
+// Lengths match the varchar(255) columns, so an oversized value is a 400, not a
+// database error.
 @WebMvcTest({
   AccountController.class,
   TagController.class,

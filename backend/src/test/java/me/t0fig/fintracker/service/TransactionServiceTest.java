@@ -20,9 +20,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 @ExtendWith(MockitoExtension.class)
 class TransactionServiceTest {
 
-  private static final int INCOME = Category.INCOME.getCategoryId();
-  private static final int EXPENSE = Category.EXPENSE.getCategoryId();
-
   @Mock private TransactionRepository transactionRepository;
   @Mock private TagService tagService;
 

@@ -62,7 +62,7 @@ public class ReportService {
         topFive(
             spentBy(expenses.stream().map(t -> Map.entry(t.getDate(), t.getAmount()))),
             day -> day.format(DISPLAY_DATE),
-            "spent %s"));
+            amount -> "spent " + amount));
     context.setVariable(
         "tags_by_amount",
         topFive(
@@ -73,7 +73,7 @@ public class ReportService {
                             t.getTags().stream()
                                 .map(tag -> Map.entry(tag.getName(), t.getAmount())))),
             Function.identity(),
-            "spent %s"));
+            amount -> "spent " + amount));
     context.setVariable(
         "tags_by_frequency",
         topFive(
@@ -81,7 +81,7 @@ public class ReportService {
                 .flatMap(t -> t.getTags().stream())
                 .collect(Collectors.groupingBy(Tag::getName, Collectors.counting())),
             Function.identity(),
-            "%s times"));
+            count -> count == 1 ? "1 time" : count + " times"));
 
     ByteArrayOutputStream pdf = new ByteArrayOutputStream();
     HtmlConverter.convertToPdf(templateEngine.process("report.html", context), pdf);
@@ -128,14 +128,14 @@ public class ReportService {
   }
 
   private static <K, V extends Comparable<V>> String topFive(
-      Map<K, V> totals, Function<K, String> name, String valueFormat) {
+      Map<K, V> totals, Function<K, String> name, Function<V, String> describe) {
     if (totals.isEmpty()) {
       return NONE;
     }
     return totals.entrySet().stream()
         .sorted(Entry.<K, V>comparingByValue().reversed())
         .limit(5)
-        .map(e -> name.apply(e.getKey()) + " (" + String.format(valueFormat, e.getValue()) + ")")
+        .map(e -> name.apply(e.getKey()) + " (" + describe.apply(e.getValue()) + ")")
         .collect(Collectors.joining(", "));
   }
 

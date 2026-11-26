@@ -103,6 +103,26 @@ class RepetitionDatesPropertyTest {
     }
   }
 
+  @Property
+  void aCountYieldsExactlyThatManyOccurrences(
+      @ForAll("frequencies") RepetitionFrequency frequency,
+      @ForAll("dates") LocalDate start,
+      @ForAll @IntRange(min = 1, max = 50) int times) {
+    Repetition repetition = new Repetition(start, frequency, new RepetitionEndAfterXTimes(times));
+
+    assertThat(repetition.getRepeatingDates(LocalDate.of(2999, 1, 1))).hasSize(times);
+  }
+
+  @Property
+  void theNthMonthlyOccurrenceIsTheStartPlusNMonths(
+      @ForAll("dates") LocalDate start, @ForAll @IntRange(min = 0, max = 30) int n) {
+    List<LocalDate> dates =
+        new Repetition(start, new RepetitionFrequencyMonths(1), new RepetitionEndNever())
+            .getRepeatingDates(start.plusMonths(n));
+
+    assertThat(dates.get(n)).isEqualTo(start.plusMonths(n));
+  }
+
   private static void assertStrictlyIncreasing(List<LocalDate> dates) {
     for (int i = 1; i < dates.size(); i++) {
       assertThat(dates.get(i)).isAfter(dates.get(i - 1));

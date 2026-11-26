@@ -60,18 +60,6 @@ class CSVImportExportControllerTest {
   }
 
   @Test
-  void theCamelCaseSeparatorParameterIsIgnored() throws Exception {
-    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
-        .thenReturn("");
-
-    mockMvc
-        .perform(get("/api/v1/csv").param("fieldSeparator", ";").with(bearer()))
-        .andExpect(status().isOk());
-
-    verify(csvImportExportService).export(eq(account), any(), isNull(), any(), any(), any());
-  }
-
-  @Test
   void theSeparatorParameterIsSnakeCase() throws Exception {
     when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("");

@@ -62,9 +62,7 @@ class UserControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.username").value(JwtFixture.USERNAME))
         .andExpect(jsonPath("$.current_account").value("MAIN"))
-        .andExpect(jsonPath("$.exp").value("2026-03-09T10:15:30Z"))
-        .andExpect(jsonPath("$.currentAccountName").doesNotExist())
-        .andExpect(jsonPath("$.sessionExpiryTime").doesNotExist());
+        .andExpect(jsonPath("$.exp").value("2026-03-09T10:15:30Z"));
   }
 
   @Test

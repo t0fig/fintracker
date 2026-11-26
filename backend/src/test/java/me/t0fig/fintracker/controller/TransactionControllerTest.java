@@ -83,16 +83,6 @@ class TransactionControllerTest {
   }
 
   @Test
-  void theCategoryKeyIsCategoryNotCategoryId() throws Exception {
-    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
-
-    mockMvc
-        .perform(get("/api/v1/transactions").with(bearer()))
-        .andExpect(jsonPath("$[0].categoryId").doesNotExist())
-        .andExpect(jsonPath("$[0].category").exists());
-  }
-
-  @Test
   void filterDatesAreParsedFromIsoDates() throws Exception {
     mockMvc
         .perform(

@@ -30,9 +30,7 @@ class CsvRoundTripPropertyTest {
   // characters a hand-written example tends not to reach.
   private static final String AWKWARD = "abcXYZ019 ,;\"'\n\r\téü漢€=+-@";
 
-  // Tags exclude '-' and are never empty: both are catalogued defects with
-  // their own disabled tests in CSVImportExportServiceTest.
-  private static final String TAG_CHARS = "abcxyz019 ,\"é";
+  private static final String TAG_CHARS = "abcxyz019 ,\"é-\\";
 
   @Provide
   Arbitrary<List<Transaction>> ledgers() {
@@ -43,7 +41,7 @@ class CsvRoundTripPropertyTest {
             .ofMinLength(1)
             .ofMaxLength(8)
             .set()
-            .ofMinSize(1)
+            .ofMinSize(0)
             .ofMaxSize(3);
     Arbitrary<Transaction> transaction =
         Combinators.combine(

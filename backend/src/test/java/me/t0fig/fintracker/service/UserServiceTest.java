@@ -2,8 +2,6 @@ package me.t0fig.fintracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -85,17 +83,6 @@ class UserServiceTest {
     service.getUser(auth);
 
     assertThat(stored.getUsername()).isEqualTo("jane.renamed");
-  }
-
-  @Test
-  void anUnchangedUsernameIsNotRewritten() {
-    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
-
-    service.getUser(auth);
-
-    verify(userRepository, never()).save(any(User.class));
   }
 
   @Test

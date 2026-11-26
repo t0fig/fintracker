@@ -24,6 +24,7 @@ configurations {
     compileOnly {
         extendsFrom annotationProcessor
     }
+    mockitoAgent
 }
 
 repositories {
@@ -57,15 +58,16 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'com.c4-soft.springaddons:spring-addons-starter-oidc-test:8.1.18'
     testImplementation 'org.testcontainers:postgresql'
-    testImplementation 'org.testcontainers:junit-jupiter'
     testImplementation 'net.jqwik:jqwik:1.9.2'
     testCompileOnly 'org.projectlombok:lombok'
     testAnnotationProcessor 'org.projectlombok:lombok'
+    mockitoAgent('org.mockito:mockito-core') { transitive = false }
 }
 
 tasks.withType(Test).configureEach {
-    // -PrunDisabled ignores @Disabled. Every disabled test encodes correct
-    // behaviour against a live defect, so under this flag each one must fail.
+    jvmArgs "-javaagent:${configurations.mockitoAgent.singleFile}"
+    // -PrunDisabled ignores @Disabled, so a test written against a known
+    // defect can be shown to fail before the fix.
     if (project.hasProperty('runDisabled')) {
         systemProperty 'junit.jupiter.conditions.deactivate', 'org.junit.*DisabledCondition'
     }
