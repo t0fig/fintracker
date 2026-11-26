@@ -25,9 +25,11 @@
 }
 
 @layer base {
-  html,
+  html {
+    @apply h-full scroll-pt-20;
+  }
   body {
-    @apply h-full;
+    @apply min-h-full;
   }
   body {
     @apply bg-slate-50 font-sans text-slate-900 dark:bg-slate-900 dark:text-slate-100;
