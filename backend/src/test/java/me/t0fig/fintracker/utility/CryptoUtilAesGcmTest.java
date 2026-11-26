@@ -25,11 +25,35 @@ class CryptoUtilAesGcmTest {
         .isNotEqualTo(CryptoUtilAesGcm.encrypt(PASSWORD, "x"));
   }
 
-  @Test
-  void anExportMadeBeforeTheIterationIncreaseStillDecrypts() {
-    String legacy = CryptoUtilAesGcm.encryptLegacy(PASSWORD, "old export");
+  // Produced by the encryption code before the format carried a version: one at
+  // the original 65,536 PBKDF2 iterations, one at 600,000. Password "correct horse".
+  private static final String LEGACY_65536 =
+      "/fX/dy/HHQxRklg4QY4+HstY/HzNLtkImr1h//7WEmXRoYeJT9IqiY2BZ44O9uMrkOTRsTbU";
+  private static final String UNVERSIONED_600000 =
+      "01OoMsFY+GNPNVblZZTwHHxRz3i4iXqjou+XfabZReUMmrzlvfZ8t+nWgyD8fN0SzEWQGWU2pqP4";
 
-    assertThat(CryptoUtilAesGcm.decrypt(PASSWORD, legacy)).isEqualTo("old export");
+  @Test
+  void exportsMadeBeforeTheFormatWasVersionedStillDecrypt() {
+    assertThat(CryptoUtilAesGcm.decrypt("correct horse", LEGACY_65536)).isEqualTo("old export");
+    assertThat(CryptoUtilAesGcm.decrypt("correct horse", UNVERSIONED_600000))
+        .isEqualTo("recent export");
+  }
+
+  @Test
+  void aNewExportCarriesTheFormatVersion() {
+    byte[] file = Base64.getDecoder().decode(CryptoUtilAesGcm.encrypt(PASSWORD, "x"));
+
+    assertThat(java.util.Arrays.copyOf(file, 4)).containsExactly('F', 'T', 'X', 2);
+  }
+
+  @Test
+  void aPlainCsvSentAsEncryptedIsReportedAsNotAnExportRatherThanAWrongPassword() {
+    String plainCsv =
+        "Name,Category,Amount,Tags,Description,Date\ncoffee,EXPENSE,4.50,,,01.11.2026";
+
+    assertThatThrownBy(() -> CryptoUtilAesGcm.decrypt(PASSWORD, plainCsv))
+        .isNotInstanceOf(WrongFilePasswordException.class)
+        .hasMessageContaining("not an encrypted");
   }
 
   @Test
