@@ -53,7 +53,7 @@
     {/each}
     <input
       bind:value={draft}
-      class="min-w-24 flex-1 border-0 bg-transparent p-1 focus:ring-0"
+      class="min-w-24 flex-1 border-0 bg-transparent p-1 placeholder:text-slate-500 focus:ring-0 dark:placeholder:text-slate-400"
       {id}
       list="{id}-suggestions"
       onblur={commit}
