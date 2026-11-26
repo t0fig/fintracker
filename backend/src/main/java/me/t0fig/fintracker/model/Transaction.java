@@ -41,7 +41,7 @@ public class Transaction {
   private Long id;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "account")
+  @JoinColumn(name = "account_id")
   private Account account;
 
   @ManyToMany

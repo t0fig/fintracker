@@ -44,7 +44,7 @@ public class Repetition {
   @Version private Long version;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "account")
+  @JoinColumn(name = "account_id")
   private Account account;
 
   @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
