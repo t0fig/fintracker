@@ -4,11 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,13 +23,12 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
 import org.mockito.ArgumentCaptor;
-import org.springframework.mock.web.MockMultipartFile;
 
 class CsvRoundTripPropertyTest {
 
   // Separator, quote, CR, LF, tab, semicolon, apostrophe and non-ASCII: the
   // characters a hand-written example tends not to reach.
-  private static final String AWKWARD = "abcXYZ019 ,;\"'\n\r\téü漢€";
+  private static final String AWKWARD = "abcXYZ019 ,;\"'\n\r\téü漢€=+-@";
 
   // Tags exclude '-' and are never empty: both are catalogued defects with
   // their own disabled tests in CSVImportExportServiceTest.
@@ -83,17 +80,15 @@ class CsvRoundTripPropertyTest {
     Account account = new Account("main");
 
     String csv =
-        service.export(account, null, null, null, null, null, null, null, null, null, null);
-    service.importCSV(
-        account,
-        new MockMultipartFile("file", "x.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
-        null,
-        null,
-        null);
+        service.export(
+            account, me.t0fig.fintracker.model.TransactionFilter.NONE, null, null, null, null);
+    service.importCSV(account, csv, null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService, times(originals.size())).add(eq(account), captor.capture());
-    List<Transaction> imported = captor.getAllValues();
+    @SuppressWarnings("unchecked")
+    ArgumentCaptor<List<Transaction>> captor = ArgumentCaptor.forClass(List.class);
+    verify(transactionService).addAll(eq(account), captor.capture());
+    List<Transaction> imported = captor.getValue();
+    assertThat(imported).hasSameSizeAs(originals);
     for (int i = 0; i < originals.size(); i++) {
       Transaction original = originals.get(i);
       Transaction copy = imported.get(i);

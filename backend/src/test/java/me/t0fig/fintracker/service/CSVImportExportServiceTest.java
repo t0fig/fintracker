@@ -22,7 +22,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class CSVImportExportServiceTest {
@@ -62,11 +61,19 @@ class CSVImportExportServiceTest {
 
   private String export(String separator, Boolean header, Boolean encrypted, String password) {
     return service.export(
-        account, null, null, null, null, null, null, separator, header, encrypted, password);
+        account,
+        me.t0fig.fintracker.model.TransactionFilter.NONE,
+        separator,
+        header,
+        encrypted,
+        password);
   }
 
-  private static MockMultipartFile csvFile(String content) {
-    return new MockMultipartFile("file", "data.csv", "text/csv", content.getBytes());
+  @SuppressWarnings("unchecked")
+  private List<Transaction> imported() {
+    ArgumentCaptor<List<Transaction>> captor = ArgumentCaptor.forClass(List.class);
+    verify(transactionService).addAll(eq(account), captor.capture());
+    return captor.getValue();
   }
 
   @Test
@@ -136,16 +143,6 @@ class CSVImportExportServiceTest {
   }
 
   @Test
-  void importRejectsANonCsvContentType() {
-    MockMultipartFile file =
-        new MockMultipartFile("file", "data.txt", "text/plain", "x".getBytes());
-
-    assertThatThrownBy(() -> service.importCSV(account, file, null, null, null))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("csv");
-  }
-
-  @Test
   void importCreatesATransactionPerRow() throws Exception {
     String csv =
         """
@@ -154,11 +151,9 @@ class CSVImportExportServiceTest {
         salary,INCOME,2000.0,work,monthly,01.03.2026
         """;
 
-    service.importCSV(account, csvFile(csv), null, null, null);
+    service.importCSV(account, (csv), null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService, org.mockito.Mockito.times(2)).add(eq(account), captor.capture());
-    assertThat(captor.getAllValues())
+    assertThat(imported())
         .extracting(Transaction::getName, Transaction::getCategory, Transaction::getAmount)
         .containsExactly(
             org.assertj.core.groups.Tuple.tuple(
@@ -175,11 +170,10 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
-    service.importCSV(account, csvFile(csv), null, null, null);
+    service.importCSV(account, (csv), null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService).add(eq(account), captor.capture());
-    assertThat(captor.getValue().getDate()).isEqualTo(DATE);
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getDate()).isEqualTo(DATE);
   }
 
   @Test
@@ -190,7 +184,7 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("headers");
   }
@@ -199,7 +193,7 @@ class CSVImportExportServiceTest {
   void aHeaderlessFileIsRejected() {
     String csv = "coffee,EXPENSE,4.50,food,morning,09.03.2026\n";
 
-    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("headers");
   }
@@ -212,9 +206,9 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,not-a-number,food,morning,09.03.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("invalid data");
+        .hasMessage("CSV line 2 has an invalid Amount!");
   }
 
   @Test
@@ -226,10 +220,10 @@ class CSVImportExportServiceTest {
         tea,EXPENSE,3.00,food,afternoon,31.02.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, csvFile(csv), null, null, null))
+    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("line 3");
-    verify(transactionService, org.mockito.Mockito.never()).add(any(), any());
+    verify(transactionService, org.mockito.Mockito.never()).addAll(any(), any());
   }
 
   @Test
@@ -237,26 +231,43 @@ class CSVImportExportServiceTest {
     String csv =
         "\uFEFFDate,Amount,Name,Category,Description,Tags\n09.03.2026,4.50,coffee,EXPENSE,morning,food\n";
 
-    service.importCSV(account, csvFile(csv), null, null, null);
+    service.importCSV(account, (csv), null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService).add(eq(account), captor.capture());
-    assertThat(captor.getValue().getName()).isEqualTo("coffee");
-    assertThat(captor.getValue().getDate()).isEqualTo(DATE);
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getName()).isEqualTo("coffee");
+    assertThat(imported.getDate()).isEqualTo(DATE);
   }
 
   @Test
-  void aCsvFileIsRecognisedByItsNameWhateverItsContentType() throws Exception {
-    MockMultipartFile file =
-        new MockMultipartFile(
-            "file",
-            "export.csv",
-            "application/octet-stream",
-            "Name,Category,Amount,Tags,Description,Date\n".getBytes());
+  void cellsASpreadsheetWouldRunAsAFormulaAreGuardedOnExport() {
+    Transaction formula = transaction(4.5);
+    formula.setName("=HYPERLINK(\"http://evil.test\")");
+    formula.setDescription("+1");
+    givenExported(formula);
 
-    service.importCSV(account, file, null, null, null);
+    assertThat(export(null, false, null, null))
+        .startsWith("\"'=HYPERLINK(\"\"http://evil.test\"\")\",EXPENSE,4.50,,'+1,");
+  }
 
-    verify(transactionService, org.mockito.Mockito.never()).add(any(), any());
+  @Test
+  void aGuardedCellImportsAsTheOriginalText() {
+    String csv =
+        "Name,Category,Amount,Tags,Description,Date\n"
+            + "'=SUM(A1),EXPENSE,1.00,,'''quoted,09.03.2026\n";
+
+    service.importCSV(account, csv, null, null, null);
+
+    assertThat(imported().getFirst().getName()).isEqualTo("=SUM(A1)");
+    assertThat(imported().getFirst().getDescription()).isEqualTo("''quoted");
+  }
+
+  @Test
+  void anInvalidDateNamesTheLineAndTheField() {
+    String csv =
+        "Name,Category,Amount,Tags,Description,Date\n" + "coffee,EXPENSE,1.00,,,2026-03-09\n";
+
+    assertThatThrownBy(() -> service.importCSV(account, csv, null, null, null))
+        .hasMessage("CSV line 2 has an invalid Date!");
   }
 
   @Test
@@ -277,7 +288,7 @@ class CSVImportExportServiceTest {
 
   @Test
   void importRequiresAPasswordForAnEncryptedFile() {
-    assertThatThrownBy(() -> service.importCSV(account, csvFile("x"), null, true, null))
+    assertThatThrownBy(() -> service.importCSV(account, ("x"), null, true, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("No password");
   }
@@ -287,18 +298,17 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
     String encrypted = export(null, null, true, PASSWORD);
 
-    service.importCSV(account, csvFile(encrypted), null, true, PASSWORD);
+    service.importCSV(account, (encrypted), null, true, PASSWORD);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService).add(eq(account), captor.capture());
-    assertThat(captor.getValue().getName()).isEqualTo("coffee");
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getName()).isEqualTo("coffee");
   }
 
   @Test
   void theWrongPasswordIsReported() {
     givenExported(transaction(4.5, "food"));
     String encrypted = export(null, null, true, PASSWORD);
-    MockMultipartFile file = csvFile(encrypted);
+    String file = (encrypted);
 
     assertThatThrownBy(() -> service.importCSV(account, file, null, true, "wrong password"))
         .isInstanceOf(WrongFilePasswordException.class);
@@ -306,7 +316,7 @@ class CSVImportExportServiceTest {
 
   @Test
   void corruptInputIsNotReportedAsAWrongPassword() {
-    MockMultipartFile file = csvFile("this is not base64 ciphertext at all");
+    String file = ("this is not base64 ciphertext at all");
 
     assertThatThrownBy(() -> service.importCSV(account, file, null, true, PASSWORD))
         .isNotInstanceOf(WrongFilePasswordException.class);
@@ -317,11 +327,10 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "eating-out"));
     String csv = export(null, null, null, null);
 
-    service.importCSV(account, csvFile(csv), null, null, null);
+    service.importCSV(account, (csv), null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService).add(eq(account), captor.capture());
-    assertThat(captor.getValue().getTags()).extracting(Tag::getName).containsExactly("eating-out");
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getTags()).extracting(Tag::getName).containsExactly("eating-out");
   }
 
   @Test
@@ -329,10 +338,9 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5));
     String csv = export(null, null, null, null);
 
-    service.importCSV(account, csvFile(csv), null, null, null);
+    service.importCSV(account, (csv), null, null, null);
 
-    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
-    verify(transactionService).add(eq(account), captor.capture());
-    assertThat(captor.getValue().getTags()).isEmpty();
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getTags()).isEmpty();
   }
 }

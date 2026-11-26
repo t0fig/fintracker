@@ -49,64 +49,55 @@ class CSVImportExportControllerTest {
 
   @Test
   void exportIsServedAsACsvAttachment() throws Exception {
-    when(csvImportExportService.export(
-            eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("Name,Category\ncoffee,EXPENSE\n");
 
     mockMvc
         .perform(get("/api/v1/csv").with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(header().string("Content-Type", "text/csv; charset=UTF-8"))
+        .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
         .andExpect(
             header()
                 .string(
-                    "Content-Disposition", org.hamcrest.Matchers.containsString("-csv-export.csv")))
+                    "Content-Disposition",
+                    org.hamcrest.Matchers.containsString("-fintracker-export.csv")))
         .andExpect(content().string("Name,Category\ncoffee,EXPENSE\n"));
   }
 
   @Test
   void theCamelCaseSeparatorParameterIsIgnored() throws Exception {
-    when(csvImportExportService.export(
-            eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("");
 
     mockMvc
         .perform(get("/api/v1/csv").param("fieldSeparator", ";").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(csvImportExportService)
-        .export(
-            eq(account), any(), any(), any(), any(), any(), any(), isNull(), any(), any(), any());
+    verify(csvImportExportService).export(eq(account), any(), isNull(), any(), any(), any());
   }
 
   @Test
   void theSeparatorParameterIsSnakeCase() throws Exception {
-    when(csvImportExportService.export(
-            eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("");
 
     mockMvc
         .perform(get("/api/v1/csv").param("field_separator", ";").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(csvImportExportService)
-        .export(
-            eq(account), any(), any(), any(), any(), any(), any(), eq(";"), any(), any(), any());
+    verify(csvImportExportService).export(eq(account), any(), eq(";"), any(), any(), any());
   }
 
   @Test
   void theHeaderFlagIsSnakeCaseToo() throws Exception {
-    when(csvImportExportService.export(
-            eq(account), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()))
+    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("");
 
     mockMvc
         .perform(get("/api/v1/csv").param("include_header", "false").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(csvImportExportService)
-        .export(
-            eq(account), any(), any(), any(), any(), any(), any(), any(), eq(false), any(), any());
+    verify(csvImportExportService).export(eq(account), any(), any(), eq(false), any(), any());
   }
 
   @Test
@@ -119,5 +110,29 @@ class CSVImportExportControllerTest {
         .andExpect(status().isNoContent());
 
     verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
+  }
+
+  @Test
+  void importRejectsANonCsvFile() throws Exception {
+    MockMultipartFile file =
+        new MockMultipartFile("file", "data.txt", "text/plain", "x".getBytes());
+
+    mockMvc
+        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.detail")
+                .value("The file type should be csv!"));
+    org.mockito.Mockito.verifyNoInteractions(csvImportExportService);
+  }
+
+  @Test
+  void aCsvFileIsRecognisedByItsNameWhateverItsContentType() throws Exception {
+    MockMultipartFile file =
+        new MockMultipartFile("file", "export.CSV", "application/octet-stream", "x".getBytes());
+
+    mockMvc
+        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .andExpect(status().isNoContent());
   }
 }

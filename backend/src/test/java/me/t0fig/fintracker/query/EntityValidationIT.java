@@ -12,7 +12,6 @@ import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mock.web.MockMultipartFile;
 
 // CSV import builds entities without a request DTO, so the column limits are
 // enforced on the entities when they are persisted. One bad row rejects the file.
@@ -34,11 +33,10 @@ class EntityValidationIT extends AbstractPostgresIT {
             + "Fine,EXPENSE,1.00,,,01.11.2026\n"
             + "x".repeat(256)
             + ",EXPENSE,2.00,,,02.11.2026\n";
-    var file = new MockMultipartFile("file", "import.csv", "text/csv", csv.getBytes());
 
     // Checked at commit, so Spring wraps it; ApiExceptionHandler unwraps it
     // into a 400.
-    assertThatThrownBy(() -> csvService.importCSV(account, file, ",", false, null))
+    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
         .rootCause()
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Transaction name must be at most 255 characters!");
@@ -57,14 +55,9 @@ class EntityValidationIT extends AbstractPostgresIT {
           {"Refund,EXPENSE,-5.00,,,01.11.2026", "Transaction amount must be greater than 0!"},
           {" ,EXPENSE,1.00,,,01.11.2026", "Transaction name is not provided!"}
         }) {
-      var file =
-          new MockMultipartFile(
-              "file",
-              "import.csv",
-              "text/csv",
-              ("Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n").getBytes());
+      String csv = "Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n";
 
-      assertThatThrownBy(() -> csvService.importCSV(account, file, ",", false, null))
+      assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
           .rootCause()
           .hasMessageContaining(row[1]);
     }

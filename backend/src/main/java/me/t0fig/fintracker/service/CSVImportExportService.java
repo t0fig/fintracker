@@ -11,7 +11,6 @@ import java.io.StringWriter;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -23,6 +22,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
@@ -31,25 +31,23 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
 
 @Service
-@Transactional
 public class CSVImportExportService {
 
-  public static final String NAME = "Name";
-  public static final String CATEGORY = "Category";
-  public static final String AMOUNT = "Amount";
-  public static final String TAGS = "Tags";
-  public static final String DESCRIPTION = "Description";
-  public static final String DATE = "Date";
+  private static final String NAME = "Name";
+  private static final String CATEGORY = "Category";
+  private static final String AMOUNT = "Amount";
+  private static final String TAGS = "Tags";
+  private static final String DESCRIPTION = "Description";
+  private static final String DATE = "Date";
   private static final List<String> HEADER =
       List.of(NAME, CATEGORY, AMOUNT, TAGS, DESCRIPTION, DATE);
-  private static final DateTimeFormatter WIRE_DATE =
+  private static final DateTimeFormatter FILE_DATE =
       DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
-  private static final Set<String> CSV_CONTENT_TYPES =
-      Set.of("text/csv", "application/csv", "application/vnd.ms-excel");
+  private static final String UTF8_BOM = "\uFEFF";
+  private static final char FORMULA_GUARD = '\'';
+  private static final String GUARDED_PREFIXES = "=+-@\t\r" + FORMULA_GUARD;
 
   private final TransactionService transactionService;
 
@@ -57,70 +55,45 @@ public class CSVImportExportService {
     this.transactionService = transactionService;
   }
 
-  @Transactional(readOnly = true)
   public String export(
       Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      Integer category,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount,
+      TransactionFilter filter,
       String fieldSeparator,
       Boolean includeHeader,
       Boolean encrypted,
       String password) {
     boolean encrypt = Boolean.TRUE.equals(encrypted);
-    if (encrypt && password == null) {
+    if (encrypt && (password == null || password.isBlank())) {
       throw new InvalidInputException("No password was provided for file encryption!");
     }
     char separator = separator(fieldSeparator);
-    StringWriter sw = new StringWriter();
-    CsvWriter csvWriter = CsvWriter.builder().fieldSeparator(separator).build(sw);
+    StringWriter csv = new StringWriter();
+    CsvWriter writer = CsvWriter.builder().fieldSeparator(separator).build(csv);
     if (includeHeader == null || includeHeader) {
-      csvWriter.writeRecord(HEADER);
+      writer.writeRecord(HEADER);
     }
-    transactionService
-        .list(
-            account, TransactionFilter.of(startDate, endDate, category, tags, minAmount, maxAmount))
-        .forEach(
-            transaction ->
-                csvWriter.writeRecord(
-                    transaction.getName(),
-                    transaction.getCategory().name(),
-                    transaction.getAmount().toPlainString(),
-                    joinTags(transaction.getTags()),
-                    transaction.getDescription(),
-                    transaction.getDate().format(WIRE_DATE)));
-    return encrypt ? encrypt(password, sw.toString()) : sw.toString();
+    for (Transaction transaction : transactionService.list(account, filter)) {
+      writer.writeRecord(
+          guardFormula(transaction.getName()),
+          transaction.getCategory().name(),
+          transaction.getAmount().toPlainString(),
+          guardFormula(joinTags(transaction.getTags())),
+          guardFormula(transaction.getDescription()),
+          transaction.getDate().format(FILE_DATE));
+    }
+    return encrypt ? encrypt(password, csv.toString()) : csv.toString();
   }
 
   public void importCSV(
-      Account account,
-      MultipartFile file,
-      String fieldSeparator,
-      Boolean encrypted,
-      String password) {
-    if (!looksLikeCsv(file)) {
-      throw new InvalidInputException("The file type should be csv!");
-    }
-    String csv;
-    try {
-      csv = new String(file.getBytes(), StandardCharsets.UTF_8);
-    } catch (IOException e) {
-      throw new UncheckedIOException("The uploaded file could not be read!", e);
-    }
-    if (csv.startsWith("\uFEFF")) {
-      csv = csv.substring(1);
-    }
+      Account account, String content, String fieldSeparator, Boolean encrypted, String password) {
+    String csv = content.startsWith(UTF8_BOM) ? content.substring(UTF8_BOM.length()) : content;
     if (Boolean.TRUE.equals(encrypted)) {
-      if (password == null) {
+      if (password == null || password.isBlank()) {
         throw new InvalidInputException("No password was provided for the encrypted file!");
       }
       csv = decrypt(password, csv);
     }
     char separator = separator(fieldSeparator);
-
     try (CsvReader<CsvRecord> reader =
         CsvReader.builder().fieldSeparator(separator).ofCsvRecord(csv)) {
       Iterator<CsvRecord> records = reader.iterator();
@@ -130,20 +103,12 @@ public class CSVImportExportService {
       Map<String, Integer> columns = columns(records.next().getFields());
       List<Transaction> parsed = new ArrayList<>();
       while (records.hasNext()) {
-        CsvRecord row = records.next();
-        parsed.add(toTransaction(row, columns));
+        parsed.add(toTransaction(records.next(), columns));
       }
-      parsed.forEach(transaction -> transactionService.add(account, transaction));
+      transactionService.addAll(account, parsed);
     } catch (IOException e) {
       throw new UncheckedIOException("The CSV file could not be read!", e);
     }
-  }
-
-  private static boolean looksLikeCsv(MultipartFile file) {
-    String type = file.getContentType();
-    String name = file.getOriginalFilename();
-    return (type != null && CSV_CONTENT_TYPES.contains(type.split(";")[0].trim()))
-        || (name != null && name.toLowerCase().endsWith(".csv"));
   }
 
   private static char separator(String fieldSeparator) {
@@ -163,30 +128,58 @@ public class CSVImportExportService {
     }
     if (!columns.keySet().containsAll(HEADER)) {
       throw new InvalidInputException(
-          "CSV file does not contain correct headers! Expected " + String.join(", ", HEADER) + ".");
+          "CSV file does not contain correct headers! Expected " + String.join(", ", HEADER) + "!");
     }
     return columns;
   }
 
   private static Transaction toTransaction(CsvRecord row, Map<String, Integer> columns) {
     long line = row.getStartingLineNumber();
+    if (row.getFieldCount() < HEADER.size()) {
+      throw new InvalidInputException(String.format("CSV line %d has missing fields!", line));
+    }
+    return Transaction.builder()
+        .name(unguardFormula(field(row, columns, NAME)))
+        .category(parse(line, CATEGORY, field(row, columns, CATEGORY), Category::valueOf))
+        .amount(
+            parse(
+                line,
+                AMOUNT,
+                field(row, columns, AMOUNT),
+                amount -> new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP)))
+        .tags(splitTags(unguardFormula(field(row, columns, TAGS))))
+        .description(unguardFormula(field(row, columns, DESCRIPTION)))
+        .date(
+            parse(line, DATE, field(row, columns, DATE), date -> LocalDate.parse(date, FILE_DATE)))
+        .build();
+  }
+
+  private static <T> T parse(
+      long line, String fieldName, String value, Function<String, T> parser) {
     try {
-      String amount = field(row, columns, AMOUNT);
-      return Transaction.builder()
-          .name(field(row, columns, NAME))
-          .category(Category.valueOf(field(row, columns, CATEGORY)))
-          .amount(new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP))
-          .tags(splitTags(field(row, columns, TAGS)))
-          .description(field(row, columns, DESCRIPTION))
-          .date(LocalDate.parse(field(row, columns, DATE), WIRE_DATE))
-          .build();
-    } catch (IllegalArgumentException | DateTimeParseException | IndexOutOfBoundsException e) {
-      throw new InvalidInputException(String.format("CSV line %d contains invalid data!", line), e);
+      return parser.apply(value);
+    } catch (IllegalArgumentException | DateTimeParseException e) {
+      throw new InvalidInputException(
+          String.format("CSV line %d has an invalid %s!", line, fieldName), e);
     }
   }
 
   private static String field(CsvRecord row, Map<String, Integer> columns, String name) {
     return row.getField(columns.get(name));
+  }
+
+  static String guardFormula(String cell) {
+    return !cell.isEmpty() && GUARDED_PREFIXES.indexOf(cell.charAt(0)) >= 0
+        ? FORMULA_GUARD + cell
+        : cell;
+  }
+
+  static String unguardFormula(String cell) {
+    return cell.length() > 1
+            && cell.charAt(0) == FORMULA_GUARD
+            && GUARDED_PREFIXES.indexOf(cell.charAt(1)) >= 0
+        ? cell.substring(1)
+        : cell;
   }
 
   static String joinTags(Set<Tag> tags) {
@@ -196,25 +189,25 @@ public class CSVImportExportService {
   }
 
   static Set<Tag> splitTags(String field) {
-    Set<Tag> tags = new LinkedHashSet<>();
+    Set<String> names = new LinkedHashSet<>();
     StringBuilder current = new StringBuilder();
     for (int i = 0; i < field.length(); i++) {
       char c = field.charAt(i);
       if (c == '\\' && i + 1 < field.length()) {
         current.append(field.charAt(++i));
       } else if (c == '-') {
-        addTag(tags, current);
+        addName(names, current);
       } else {
         current.append(c);
       }
     }
-    addTag(tags, current);
-    return tags;
+    addName(names, current);
+    return names.stream().map(Tag::new).collect(Collectors.toCollection(LinkedHashSet::new));
   }
 
-  private static void addTag(Set<Tag> tags, StringBuilder name) {
-    if (!name.isEmpty() && tags.stream().noneMatch(t -> t.getName().contentEquals(name))) {
-      tags.add(new Tag(name.toString()));
+  private static void addName(Set<String> names, StringBuilder name) {
+    if (!name.isEmpty()) {
+      names.add(name.toString());
     }
     name.setLength(0);
   }

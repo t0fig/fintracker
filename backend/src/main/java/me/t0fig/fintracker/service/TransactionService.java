@@ -2,11 +2,17 @@ package me.t0fig.fintracker.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.repository.TransactionRepository;
@@ -78,6 +84,24 @@ public class TransactionService {
     transaction.setTags(tagService.resolve(account, transaction.getTags()));
     account.addTransaction(transaction);
     return transactionRepository.save(transaction).getId();
+  }
+
+  @Transactional
+  public void addAll(Account account, List<Transaction> transactions) {
+    Map<String, Tag> tags =
+        tagService
+            .resolve(account, transactions.stream().flatMap(t -> t.getTags().stream()).toList())
+            .stream()
+            .collect(Collectors.toMap(Tag::getName, Function.identity()));
+    for (Transaction transaction : transactions) {
+      transaction.setTags(
+          transaction.getTags().stream()
+              .map(tag -> tags.get(tag.getName()))
+              .filter(Objects::nonNull)
+              .collect(Collectors.toCollection(LinkedHashSet::new)));
+      account.addTransaction(transaction);
+    }
+    transactionRepository.saveAll(transactions);
   }
 
   @Transactional
