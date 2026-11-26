@@ -28,6 +28,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -79,8 +80,8 @@ public class CSVImportExportService {
       csvWriter.writeRecord(HEADER);
     }
     transactionService
-        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            account, startDate, endDate, category, tags, minAmount, maxAmount)
+        .list(
+            account, TransactionFilter.of(startDate, endDate, category, tags, minAmount, maxAmount))
         .forEach(
             transaction ->
                 csvWriter.writeRecord(

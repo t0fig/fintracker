@@ -23,6 +23,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -81,9 +82,7 @@ class TransactionControllerTest {
 
   @Test
   void listingReturnsTheWireShape() throws Exception {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of(stored()));
+    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
 
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
@@ -99,9 +98,7 @@ class TransactionControllerTest {
 
   @Test
   void theCategoryKeyIsCategoryNotCategoryId() throws Exception {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of(stored()));
+    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
 
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
@@ -119,31 +116,20 @@ class TransactionControllerTest {
                 .with(bearer()))
         .andExpect(status().isOk());
 
-    org.mockito.ArgumentCaptor<LocalDate> start =
-        org.mockito.ArgumentCaptor.forClass(LocalDate.class);
-    org.mockito.ArgumentCaptor<LocalDate> end =
-        org.mockito.ArgumentCaptor.forClass(LocalDate.class);
-    verify(transactionService)
-        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), start.capture(), end.capture(), any(), any(), any(), any());
-    org.assertj.core.api.Assertions.assertThat(start.getValue())
+    org.mockito.ArgumentCaptor<TransactionFilter> filter =
+        org.mockito.ArgumentCaptor.forClass(TransactionFilter.class);
+    verify(transactionService).list(eq(account), filter.capture());
+    org.assertj.core.api.Assertions.assertThat(filter.getValue().start())
         .isEqualTo(LocalDate.of(2026, 1, 1));
-    org.assertj.core.api.Assertions.assertThat(end.getValue()).isEqualTo(LocalDate.of(2026, 1, 31));
+    org.assertj.core.api.Assertions.assertThat(filter.getValue().end())
+        .isEqualTo(LocalDate.of(2026, 1, 31));
   }
 
   @Test
-  void anIsoFilterDateIsSilentlyAcceptedToo() throws Exception {
+  void aDayFirstFilterDateIsRejected() throws Exception {
     mockMvc
-        .perform(get("/api/v1/transactions").param("start", "2026-01-02").with(bearer()))
-        .andExpect(status().isOk());
-
-    org.mockito.ArgumentCaptor<LocalDate> start =
-        org.mockito.ArgumentCaptor.forClass(LocalDate.class);
-    verify(transactionService)
-        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), start.capture(), any(), any(), any(), any(), any());
-    org.assertj.core.api.Assertions.assertThat(start.getValue())
-        .isEqualTo(LocalDate.of(2026, 1, 2));
+        .perform(get("/api/v1/transactions").param("start", "02.01.2026").with(bearer()))
+        .andExpect(status().isBadRequest());
   }
 
   @Test
@@ -155,8 +141,7 @@ class TransactionControllerTest {
 
   @Test
   void pageParametersReturnASliceAndTheTotal() throws Exception {
-    when(transactionService.getPage(
-            eq(account), any(), any(), any(), any(), any(), any(), eq(1), eq(2)))
+    when(transactionService.page(eq(account), any(), eq(1), eq(2)))
         .thenReturn(
             new org.springframework.data.domain.PageImpl<>(
                 List.of(stored()), org.springframework.data.domain.PageRequest.of(1, 2), 5));
@@ -172,9 +157,7 @@ class TransactionControllerTest {
 
   @Test
   void withoutPageParametersTheWholeListIsReturned() throws Exception {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of(stored()));
+    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
 
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
@@ -186,8 +169,7 @@ class TransactionControllerTest {
 
   @Test
   void everyFilterParameterIsOptional() throws Exception {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            eq(account), eq(null), eq(null), eq(null), eq(null), eq(null), eq(null)))
+    when(transactionService.list(eq(account), eq(me.t0fig.fintracker.model.TransactionFilter.NONE)))
         .thenReturn(List.of());
 
     mockMvc.perform(get("/api/v1/transactions").with(bearer())).andExpect(status().isOk());
@@ -321,14 +303,11 @@ class TransactionControllerTest {
 
   @Test
   void theAggregateEndpointsReturnBareNumbers() throws Exception {
-    when(transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any()))
+    when(transactionService.spending(eq(account), any()))
         .thenReturn(me.t0fig.fintracker.Money.money(25.5));
-    when(transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
-            eq(account), any(), any(), any(), any(), any()))
+    when(transactionService.income(eq(account), any()))
         .thenReturn(me.t0fig.fintracker.Money.money(100));
-    when(transactionService.getBalanceOf(account))
-        .thenReturn(me.t0fig.fintracker.Money.money(74.5));
+    when(transactionService.balance(account)).thenReturn(me.t0fig.fintracker.Money.money(74.5));
 
     mockMvc
         .perform(get("/api/v1/transactions/spending").with(bearer()))
@@ -347,9 +326,7 @@ class TransactionControllerTest {
         .perform(get("/api/v1/transactions").param("account", "999").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(transactionService)
-        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            org.mockito.ArgumentMatchers.same(account), any(), any(), any(), any(), any(), any());
+    verify(transactionService).list(org.mockito.ArgumentMatchers.same(account), any());
     org.mockito.Mockito.verifyNoMoreInteractions(transactionService);
   }
 }

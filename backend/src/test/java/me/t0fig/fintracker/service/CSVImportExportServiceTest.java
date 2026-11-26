@@ -57,9 +57,7 @@ class CSVImportExportServiceTest {
   }
 
   private void givenExported(Transaction... transactions) {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of(transactions));
+    when(transactionService.list(any(), any())).thenReturn(List.of(transactions));
   }
 
   private String export(String separator, Boolean header, Boolean encrypted, String password) {

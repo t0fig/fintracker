@@ -63,23 +63,13 @@ class ReportServiceTest {
 
   private Context generate(
       List<Transaction> transactions,
-      double income,
-      double spending,
       LocalDate start,
       LocalDate end,
       Integer category,
       List<String> tags,
       Double min,
       Double max) {
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any(), any()))
-        .thenReturn(transactions);
-    when(transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(income));
-    when(transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(spending));
+    when(transactionService.list(any(), any())).thenReturn(transactions);
 
     service.generateReport(
         account,
@@ -95,13 +85,17 @@ class ReportServiceTest {
     return captor.getValue();
   }
 
-  private Context generate(List<Transaction> transactions, double income, double spending) {
-    return generate(transactions, income, spending, null, null, null, null, null, null);
+  private Context generate(List<Transaction> transactions) {
+    return generate(transactions, null, null, null, null, null, null);
   }
 
   @Test
   void savedIsIncomeMinusSpending() {
-    Context context = generate(List.of(), 1000.0, 400.0);
+    Context context =
+        generate(
+            List.of(
+                transaction("salary", Category.INCOME, 1000.0, LocalDate.of(2026, 1, 1)),
+                transaction("rent", Category.EXPENSE, 400.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("income")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
     assertThat(context.getVariable("spending")).isEqualTo(me.t0fig.fintracker.Money.money(400));
@@ -109,8 +103,25 @@ class ReportServiceTest {
   }
 
   @Test
+  void totalsFollowTheFilteredListSoACategoryFilterLeavesTheOtherSideAtZero() {
+    Context context =
+        generate(
+            List.of(transaction("salary", Category.INCOME, 1000.0, LocalDate.of(2026, 1, 1))),
+            null,
+            null,
+            Category.INCOME.getCategoryId(),
+            null,
+            null,
+            null);
+
+    assertThat(context.getVariable("income")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
+    assertThat(context.getVariable("spending")).isEqualTo(me.t0fig.fintracker.Money.money(0));
+    assertThat(context.getVariable("saved")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
+  }
+
+  @Test
   void anEmptyReportSaysNoneEverywhere() {
-    Context context = generate(List.of(), 0.0, 0.0);
+    Context context = generate(List.of());
 
     assertThat(context.getVariable("biggest_spending")).isEqualTo("none");
     assertThat(context.getVariable("days_by_amount")).isEqualTo("none");
@@ -123,8 +134,6 @@ class ReportServiceTest {
     assertThat(
             generate(
                     List.of(),
-                    0.0,
-                    0.0,
                     LocalDate.of(2026, 1, 1),
                     LocalDate.of(2026, 1, 31),
                     null,
@@ -137,13 +146,13 @@ class ReportServiceTest {
 
   @Test
   void theTimePeriodIsAllTimeWithoutBounds() {
-    assertThat(generate(List.of(), 0.0, 0.0).getVariable("time_period")).isEqualTo("all time");
+    assertThat(generate(List.of()).getVariable("time_period")).isEqualTo("all time");
   }
 
   @Test
   void theTimePeriodReportsOnlyAStart() {
     assertThat(
-            generate(List.of(), 0.0, 0.0, LocalDate.of(2026, 1, 1), null, null, null, null, null)
+            generate(List.of(), LocalDate.of(2026, 1, 1), null, null, null, null, null)
                 .getVariable("time_period"))
         .isEqualTo("since 01.01.2026");
   }
@@ -151,7 +160,7 @@ class ReportServiceTest {
   @Test
   void theTimePeriodReportsOnlyAnEnd() {
     assertThat(
-            generate(List.of(), 0.0, 0.0, null, LocalDate.of(2026, 1, 31), null, null, null, null)
+            generate(List.of(), null, LocalDate.of(2026, 1, 31), null, null, null, null)
                 .getVariable("time_period"))
         .isEqualTo("until 31.01.2026");
   }
@@ -161,8 +170,6 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(),
-            0.0,
-            0.0,
             null,
             null,
             Category.INCOME.getCategoryId(),
@@ -177,20 +184,18 @@ class ReportServiceTest {
 
   @Test
   void theAmountSummaryIsNoneWithoutBounds() {
-    assertThat(generate(List.of(), 0.0, 0.0).getVariable("amount")).isEqualTo("none");
+    assertThat(generate(List.of()).getVariable("amount")).isEqualTo("none");
   }
 
   @Test
   void theAmountSummaryReportsOnlyAMinimum() {
-    assertThat(
-            generate(List.of(), 0.0, 0.0, null, null, null, null, 5.0, null).getVariable("amount"))
+    assertThat(generate(List.of(), null, null, null, null, 5.0, null).getVariable("amount"))
         .isEqualTo(">= 5.0");
   }
 
   @Test
   void theAmountSummaryReportsOnlyAMaximum() {
-    assertThat(
-            generate(List.of(), 0.0, 0.0, null, null, null, null, null, 50.0).getVariable("amount"))
+    assertThat(generate(List.of(), null, null, null, null, null, 50.0).getVariable("amount"))
         .isEqualTo("<= 50.0");
   }
 
@@ -201,9 +206,7 @@ class ReportServiceTest {
             List.of(
                 transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1)),
                 transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 1)),
-                transaction("c", Category.EXPENSE, 100.0, LocalDate.of(2026, 1, 2))),
-            0.0,
-            115.0);
+                transaction("c", Category.EXPENSE, 100.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("days_by_amount"))
         .isEqualTo("02.01.2026 (spent 100.00), 01.01.2026 (spent 15.00)");
@@ -215,9 +218,7 @@ class ReportServiceTest {
         generate(
             List.of(
                 transaction("salary", Category.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
-                transaction("coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))),
-            2000.0,
-            4.5);
+                transaction("coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))));
 
     assertThat(context.getVariable("days_by_amount")).isEqualTo("01.01.2026 (spent 4.50)");
   }
@@ -229,9 +230,7 @@ class ReportServiceTest {
             List.of(
                 transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
                 transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food"),
-                transaction("c", Category.EXPENSE, 20.0, LocalDate.of(2026, 1, 3), "travel")),
-            0.0,
-            35.0);
+                transaction("c", Category.EXPENSE, 20.0, LocalDate.of(2026, 1, 3), "travel")));
 
     assertThat(context.getVariable("tags_by_frequency"))
         .isEqualTo("food (2 times), travel (1 times)");
@@ -243,9 +242,7 @@ class ReportServiceTest {
         generate(
             List.of(
                 transaction(
-                    "coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 3, 9), "food", "work")),
-            0.0,
-            4.5);
+                    "coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 3, 9), "food", "work")));
 
     assertThat(context.getVariable("transactions").toString())
         .contains("coffee")
@@ -259,9 +256,7 @@ class ReportServiceTest {
         generate(
             List.of(
                 transaction("salary", Category.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
-                transaction("rent", Category.EXPENSE, 800.0, LocalDate.of(2026, 1, 2))),
-            2000.0,
-            800.0);
+                transaction("rent", Category.EXPENSE, 800.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("biggest_spending").toString()).startsWith("rent");
   }
@@ -272,9 +267,7 @@ class ReportServiceTest {
         generate(
             List.of(
                 transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
-                transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food")),
-            0.0,
-            15.0);
+                transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food")));
 
     assertThat(context.getVariable("tags_by_amount")).isEqualTo("food (spent 15.00)");
   }

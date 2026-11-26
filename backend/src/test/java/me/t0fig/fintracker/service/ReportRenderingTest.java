@@ -52,17 +52,18 @@ class ReportRenderingTest {
             .tags(tags)
             .build();
     coffee.setId(1L);
+    Transaction salary =
+        Transaction.builder()
+            .name("salary")
+            .category(Category.INCOME)
+            .amount(me.t0fig.fintracker.Money.money(1000))
+            .date(LocalDate.of(2026, 3, 1))
+            .description("")
+            .build();
+    salary.setId(2L);
 
     TransactionService transactions = mock(TransactionService.class);
-    when(transactions.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any(), any()))
-        .thenReturn(List.of(coffee));
-    when(transactions.getIncomeByAccountDuringByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(1000));
-    when(transactions.getSpendingByAccountDuringByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(4.5));
+    when(transactions.list(any(), any())).thenReturn(List.of(coffee, salary));
 
     pdf =
         new ReportService(engine, transactions)

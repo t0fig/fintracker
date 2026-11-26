@@ -75,14 +75,15 @@ class TransactionQueryIT extends AbstractPostgresIT {
   private List<String> names(
       LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
     return service
-        .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+        .list(
             account,
-            start,
-            end,
-            category,
-            tags,
-            min == null ? null : money(min),
-            max == null ? null : money(max))
+            me.t0fig.fintracker.model.TransactionFilter.of(
+                start,
+                end,
+                category,
+                tags,
+                min == null ? null : money(min),
+                max == null ? null : money(max)))
         .stream()
         .map(Transaction::getName)
         .toList();
@@ -153,10 +154,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("theirs", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
 
     assertThat(
-            service
-                .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-                    mine, null, null, null, null, null, null)
-                .stream()
+            service.list(mine, me.t0fig.fintracker.model.TransactionFilter.NONE).stream()
                 .map(Transaction::getName))
         .containsExactly("mine");
   }
@@ -167,16 +165,14 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("b", Category.EXPENSE, 0.2, LocalDate.of(2026, 1, 2));
     add("c", Category.INCOME, 100, LocalDate.of(2026, 1, 3));
 
-    assertThat(
-            service.getSpendingByAccountDuringByTagsBetweenAmount(
-                account, null, null, null, null, null))
+    assertThat(service.spending(account, me.t0fig.fintracker.model.TransactionFilter.NONE))
         .isEqualTo(money("0.30"));
-    assertThat(service.getBalanceOf(account)).isEqualTo(money("99.70"));
+    assertThat(service.balance(account)).isEqualTo(money("99.70"));
   }
 
   @Test
   void anEmptyAccountHasAZeroBalance() {
-    assertThat(service.getBalanceOf(account)).isEqualTo(money(0));
+    assertThat(service.balance(account)).isEqualTo(money(0));
   }
 
   @Test
@@ -185,8 +181,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
       add("d" + day, Category.EXPENSE, day, LocalDate.of(2026, 1, day));
     }
 
-    Page<Transaction> first = service.getPage(account, null, null, null, null, null, null, 0, 3);
-    Page<Transaction> last = service.getPage(account, null, null, null, null, null, null, 2, 3);
+    Page<Transaction> first =
+        service.page(account, me.t0fig.fintracker.model.TransactionFilter.NONE, 0, 3);
+    Page<Transaction> last =
+        service.page(account, me.t0fig.fintracker.model.TransactionFilter.NONE, 2, 3);
 
     assertThat(first.getTotalElements()).isEqualTo(7);
     assertThat(first.getContent())
@@ -199,14 +197,9 @@ class TransactionQueryIT extends AbstractPostgresIT {
   void anOversizedPageIsRejected() {
     assertThatThrownBy(
             () ->
-                service.getPage(
+                service.page(
                     account,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
-                    null,
+                    me.t0fig.fintracker.model.TransactionFilter.NONE,
                     0,
                     TransactionService.MAX_PAGE_SIZE + 1))
         .isInstanceOf(IllegalArgumentException.class);
@@ -264,8 +257,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
       List<String> actual =
           service
-              .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-                  account, start, end, category, tags, min, max)
+              .list(
+                  account,
+                  me.t0fig.fintracker.model.TransactionFilter.of(
+                      start, end, category, tags, min, max))
               .stream()
               .map(Transaction::getName)
               .toList();
@@ -286,13 +281,17 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("d", Category.INCOME, 50, LocalDate.of(2026, 1, 2), "food");
 
     assertThat(
-            service.getSpendingByAccountDuringByTagsBetweenAmount(
-                account, null, LocalDate.of(2026, 1, 6), List.of("food"), null, null))
+            service.spending(
+                account,
+                me.t0fig.fintracker.model.TransactionFilter.of(
+                    null, LocalDate.of(2026, 1, 6), null, List.of("food"), null, null)))
         .isEqualTo(money("13.00"));
     assertThat(
             Set.of(
-                service.getIncomeByAccountDuringByTagsBetweenAmount(
-                    account, null, null, List.of("food"), null, null)))
+                service.income(
+                    account,
+                    me.t0fig.fintracker.model.TransactionFilter.of(
+                        null, null, null, List.of("food"), null, null))))
         .containsExactly(money(50));
   }
 }

@@ -78,9 +78,7 @@ class CsvRoundTripPropertyTest {
   void exportThenImportPreservesEveryField(@ForAll("ledgers") List<Transaction> originals)
       throws Exception {
     TransactionService transactionService = mock(TransactionService.class);
-    when(transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            any(), any(), any(), any(), any(), any(), any()))
-        .thenReturn(originals);
+    when(transactionService.list(any(), any())).thenReturn(originals);
     CSVImportExportService service = new CSVImportExportService(transactionService);
     Account account = new Account("main");
 

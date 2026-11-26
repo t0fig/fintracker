@@ -51,14 +51,15 @@ class TransactionServiceTest {
 
   private List<Transaction> filter(
       LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
-    return service.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
+    return service.list(
         account,
-        start,
-        end,
-        category,
-        tags,
-        min == null ? null : me.t0fig.fintracker.Money.money(min),
-        max == null ? null : me.t0fig.fintracker.Money.money(max));
+        me.t0fig.fintracker.model.TransactionFilter.of(
+            start,
+            end,
+            category,
+            tags,
+            min == null ? null : me.t0fig.fintracker.Money.money(min),
+            max == null ? null : me.t0fig.fintracker.Money.money(max)));
   }
 
   @Test

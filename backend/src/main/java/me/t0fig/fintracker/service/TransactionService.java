@@ -2,18 +2,17 @@ package me.t0fig.fintracker.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,107 +38,38 @@ public class TransactionService {
             () -> new NotFoundException(String.format("Transaction with id %d not found!", id)));
   }
 
-  public List<Transaction> getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      Integer category,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
+  public List<Transaction> list(Account account, TransactionFilter filter) {
     return transactionRepository.findAll(
-        filtered(account, startDate, endDate, category, tags, minAmount, maxAmount), NEWEST_FIRST);
+        TransactionSpecifications.filtered(account, filter), NEWEST_FIRST);
   }
 
-  public Page<Transaction> getPage(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      Integer category,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount,
-      int page,
-      int size) {
+  public Page<Transaction> page(Account account, TransactionFilter filter, int page, int size) {
     if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
       throw new IllegalArgumentException(
           String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
     }
     return transactionRepository.findAll(
-        filtered(account, startDate, endDate, category, tags, minAmount, maxAmount),
+        TransactionSpecifications.filtered(account, filter),
         PageRequest.of(page, size, NEWEST_FIRST));
   }
 
-  private static Specification<Transaction> filtered(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      Integer category,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
-    return TransactionSpecifications.filtered(
-        account,
-        startDate,
-        endDate,
-        category == null ? null : Category.fromId(category),
-        tags,
-        minAmount,
-        maxAmount);
+  public BigDecimal income(Account account, TransactionFilter filter) {
+    return total(account, filter.withCategory(Category.INCOME));
   }
 
-  public BigDecimal getSpendingByAccountDuringByTagsBetweenAmount(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
-    return total(account, Category.EXPENSE, startDate, endDate, tags, minAmount, maxAmount);
+  public BigDecimal spending(Account account, TransactionFilter filter) {
+    return total(account, filter.withCategory(Category.EXPENSE));
   }
 
-  public BigDecimal getIncomeByAccountDuringByTagsBetweenAmount(
-      Account account,
-      LocalDate startDate,
-      LocalDate endDate,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
-    return total(account, Category.INCOME, startDate, endDate, tags, minAmount, maxAmount);
+  public BigDecimal balance(Account account) {
+    return income(account, TransactionFilter.NONE)
+        .subtract(spending(account, TransactionFilter.NONE));
   }
 
-  public BigDecimal getBalanceOf(Account account) {
-    return total(account, Category.INCOME, null, null, null, null, null)
-        .subtract(total(account, Category.EXPENSE, null, null, null, null, null));
-  }
-
-  private BigDecimal total(
-      Account account,
-      Category category,
-      LocalDate startDate,
-      LocalDate endDate,
-      List<String> tags,
-      BigDecimal minAmount,
-      BigDecimal maxAmount) {
-    if (startDate == null
-        && endDate == null
-        && tags == null
-        && minAmount == null
-        && maxAmount == null) {
-      return transactionRepository
-          .sumByAccountAndCategory(account, category)
-          .setScale(2, RoundingMode.HALF_UP);
-    }
-    return sum(
-        transactionRepository.findAll(
-            TransactionSpecifications.filtered(
-                account, startDate, endDate, category, tags, minAmount, maxAmount)));
-  }
-
-  private static BigDecimal sum(List<Transaction> transactions) {
-    return transactions.stream()
-        .map(Transaction::getAmount)
-        .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+  private BigDecimal total(Account account, TransactionFilter filter) {
+    return transactionRepository
+        .sumAmount(TransactionSpecifications.filtered(account, filter))
+        .setScale(2, RoundingMode.HALF_UP);
   }
 
   @Transactional

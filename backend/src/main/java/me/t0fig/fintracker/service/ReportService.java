@@ -14,6 +14,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.TemplateEngine;
@@ -41,16 +42,13 @@ public class ReportService {
       BigDecimal maxAmount) {
 
     List<Transaction> transactions =
-        transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-            account, startDate, endDate, category, tags, minAmount, maxAmount);
+        transactionService.list(
+            account,
+            TransactionFilter.of(startDate, endDate, category, tags, minAmount, maxAmount));
     List<RecordTransaction> recordTransactions =
         transactions.stream().map(RecordTransaction::new).toList();
-    BigDecimal income =
-        transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
-            account, startDate, endDate, tags, minAmount, maxAmount);
-    BigDecimal spending =
-        transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
-            account, startDate, endDate, tags, minAmount, maxAmount);
+    BigDecimal income = sumOf(transactions, Category.INCOME);
+    BigDecimal spending = sumOf(transactions, Category.EXPENSE);
     BigDecimal saved = income.subtract(spending);
     String timePeriod = "all time";
     if (startDate != null && endDate != null) {
@@ -180,5 +178,12 @@ public class ReportService {
           transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
           transaction.getDate().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")));
     }
+  }
+
+  private static BigDecimal sumOf(List<Transaction> transactions, Category category) {
+    return transactions.stream()
+        .filter(transaction -> transaction.getCategory() == category)
+        .map(Transaction::getAmount)
+        .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
   }
 }

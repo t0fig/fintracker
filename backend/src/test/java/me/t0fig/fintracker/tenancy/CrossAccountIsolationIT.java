@@ -95,8 +95,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   @Test
   void listingReturnsOnlyTheOwnAccountsTransactions() {
     assertThat(
-            transactionService.getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-                alice.account(), null, null, null, null, null, null))
+            transactionService.list(
+                alice.account(), me.t0fig.fintracker.model.TransactionFilter.NONE))
         .extracting(Transaction::getId)
         .containsExactly(alice.transactionId())
         .doesNotContain(bob.transactionId());

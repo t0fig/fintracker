@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
@@ -51,26 +52,14 @@ public class TransactionController {
       @RequestParam(required = false) Integer page,
       @RequestParam(required = false) Integer size) {
     Account account = userService.getCurrentAccountOfUser(auth);
+    TransactionFilter filter = TransactionFilter.of(start, end, category, tags, min, max);
     if (page == null && size == null) {
       return ResponseEntity.ok(
-          transactionService
-              .getTransactionsByAccountBetweenDateByCategoryByTagsBetweenAmount(
-                  account, start, end, category, tags, min, max)
-              .stream()
-              .map(Transaction::toDTO)
-              .toList());
+          transactionService.list(account, filter).stream().map(Transaction::toDTO).toList());
     }
     Page<Transaction> result =
-        transactionService.getPage(
-            account,
-            start,
-            end,
-            category,
-            tags,
-            min,
-            max,
-            page == null ? 0 : page,
-            size == null ? DEFAULT_PAGE_SIZE : size);
+        transactionService.page(
+            account, filter, page == null ? 0 : page, size == null ? DEFAULT_PAGE_SIZE : size);
     return ResponseEntity.ok()
         .header("X-Total-Count", String.valueOf(result.getTotalElements()))
         .body(result.getContent().stream().map(Transaction::toDTO).toList());
@@ -120,8 +109,9 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
-        transactionService.getSpendingByAccountDuringByTagsBetweenAmount(
-            userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
+        transactionService.spending(
+            userService.getCurrentAccountOfUser(authentication),
+            TransactionFilter.of(start, end, null, tags, min, max)));
   }
 
   @GetMapping("/income")
@@ -134,13 +124,14 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max) {
     return ResponseEntity.ok(
-        transactionService.getIncomeByAccountDuringByTagsBetweenAmount(
-            userService.getCurrentAccountOfUser(authentication), start, end, tags, min, max));
+        transactionService.income(
+            userService.getCurrentAccountOfUser(authentication),
+            TransactionFilter.of(start, end, null, tags, min, max)));
   }
 
   @GetMapping("/balance")
   ResponseEntity<BigDecimal> getBalance(Authentication authentication) {
     return ResponseEntity.ok(
-        transactionService.getBalanceOf(userService.getCurrentAccountOfUser(authentication)));
+        transactionService.balance(userService.getCurrentAccountOfUser(authentication)));
   }
 }
