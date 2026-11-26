@@ -3,6 +3,7 @@ package me.t0fig.fintracker.utility;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Arrays;
 import java.util.Base64;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
 import org.junit.jupiter.api.Test;
@@ -43,7 +44,7 @@ class CryptoUtilAesGcmTest {
   void aNewExportCarriesTheFormatVersion() {
     byte[] file = Base64.getDecoder().decode(CryptoUtilAesGcm.encrypt(PASSWORD, "x"));
 
-    assertThat(java.util.Arrays.copyOf(file, 4)).containsExactly('F', 'T', 'X', 2);
+    assertThat(Arrays.copyOf(file, 4)).containsExactly('F', 'T', 'X', 2);
   }
 
   @Test

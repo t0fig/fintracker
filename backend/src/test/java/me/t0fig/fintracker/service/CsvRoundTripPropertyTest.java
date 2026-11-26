@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -16,6 +17,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -48,7 +50,7 @@ class CsvRoundTripPropertyTest {
                 text,
                 Arbitraries.of(Category.class),
                 Arbitraries.bigDecimals()
-                    .between(new java.math.BigDecimal("0.01"), new java.math.BigDecimal("1000000"))
+                    .between(new BigDecimal("0.01"), new BigDecimal("1000000"))
                     .ofScale(2),
                 Arbitraries.integers().between(0, 365 * 30).map(LocalDate.of(2000, 1, 1)::plusDays),
                 text,
@@ -77,9 +79,7 @@ class CsvRoundTripPropertyTest {
     CSVImportExportService service = new CSVImportExportService(transactionService);
     Account account = new Account("main");
 
-    String csv =
-        service.export(
-            account, me.t0fig.fintracker.model.TransactionFilter.NONE, null, null, null, null);
+    String csv = service.export(account, TransactionFilter.NONE, null, null, null, null);
     service.importCSV(account, csv, null, null, null);
 
     @SuppressWarnings("unchecked")

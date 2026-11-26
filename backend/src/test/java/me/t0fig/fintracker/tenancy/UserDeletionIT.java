@@ -4,6 +4,7 @@ import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
@@ -76,8 +77,8 @@ class UserDeletionIT extends AbstractPostgresIT {
     return jdbc.queryForObject(sql, Integer.class, id);
   }
 
-  private java.util.List<Integer> footprint(Tenant tenant) {
-    return java.util.List.of(
+  private List<Integer> footprint(Tenant tenant) {
+    return List.of(
         count("select count(*) from accounts where id = ?", tenant.accountId()),
         count("select count(*) from transactions where account_id = ?", tenant.accountId()),
         count("select count(*) from tags where account_id = ?", tenant.accountId()),

@@ -6,7 +6,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
@@ -15,7 +17,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -46,7 +50,7 @@ class UserServiceTest {
             .claim("preferred_username", preferredUsername)
             .expiresAt(Instant.now().plusSeconds(300))
             .build();
-    return new JwtAuthenticationToken(jwt, java.util.List.of(), preferredUsername);
+    return new JwtAuthenticationToken(jwt, List.of(), preferredUsername);
   }
 
   @Test
@@ -66,8 +70,7 @@ class UserServiceTest {
     User createdElsewhere = new User(USERNAME, KEYCLOAK_ID);
     when(userRepository.findByKeycloakId(KEYCLOAK_ID))
         .thenReturn(Optional.empty(), Optional.of(createdElsewhere));
-    org.mockito.Mockito.doThrow(
-            new org.springframework.dao.DataIntegrityViolationException("duplicate keycloak_id"))
+    Mockito.doThrow(new DataIntegrityViolationException("duplicate keycloak_id"))
         .when(userProvisioner)
         .create(USERNAME, KEYCLOAK_ID);
 
@@ -93,8 +96,8 @@ class UserServiceTest {
 
     service.getUser(auth);
 
-    verify(userRepository, org.mockito.Mockito.times(1)).findByKeycloakId(KEYCLOAK_ID);
-    org.mockito.Mockito.verifyNoMoreInteractions(userRepository);
+    verify(userRepository, Mockito.times(1)).findByKeycloakId(KEYCLOAK_ID);
+    Mockito.verifyNoMoreInteractions(userRepository);
   }
 
   @Test
@@ -123,7 +126,7 @@ class UserServiceTest {
     when(accountRepository.findByIdAndOwner(99L, user)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.setCurrentAccountOfUser(99L, user))
-        .isInstanceOf(me.t0fig.fintracker.exception.NotFoundException.class)
+        .isInstanceOf(NotFoundException.class)
         .hasMessage("Account with id 99 not found!");
   }
 

@@ -18,6 +18,8 @@ import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsW
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
+import me.t0fig.fintracker.Money;
+import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -26,16 +28,25 @@ import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
+import org.assertj.core.api.Assertions;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 @WebMvcTest(TransactionController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class TransactionControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -57,7 +68,7 @@ class TransactionControllerTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(me.t0fig.fintracker.Money.money(4.5))
+            .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .description("morning")
             .tags(Set.of(tag))
@@ -92,13 +103,10 @@ class TransactionControllerTest {
                 .with(bearer()))
         .andExpect(status().isOk());
 
-    org.mockito.ArgumentCaptor<TransactionFilter> filter =
-        org.mockito.ArgumentCaptor.forClass(TransactionFilter.class);
+    ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
     verify(transactionService).list(eq(account), filter.capture());
-    org.assertj.core.api.Assertions.assertThat(filter.getValue().start())
-        .isEqualTo(LocalDate.of(2026, 1, 1));
-    org.assertj.core.api.Assertions.assertThat(filter.getValue().end())
-        .isEqualTo(LocalDate.of(2026, 1, 31));
+    Assertions.assertThat(filter.getValue().start()).isEqualTo(LocalDate.of(2026, 1, 1));
+    Assertions.assertThat(filter.getValue().end()).isEqualTo(LocalDate.of(2026, 1, 31));
   }
 
   @Test
@@ -118,16 +126,12 @@ class TransactionControllerTest {
   @Test
   void pageParametersReturnASliceAndTheTotal() throws Exception {
     when(transactionService.page(eq(account), any(), eq(1), eq(2)))
-        .thenReturn(
-            new org.springframework.data.domain.PageImpl<>(
-                List.of(stored()), org.springframework.data.domain.PageRequest.of(1, 2), 5));
+        .thenReturn(new PageImpl<>(List.of(stored()), PageRequest.of(1, 2), 5));
 
     mockMvc
         .perform(get("/api/v1/transactions").param("page", "1").param("size", "2").with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                .string("X-Total-Count", "5"))
+        .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "5"))
         .andExpect(jsonPath("$[0].name").value("coffee"));
   }
 
@@ -138,15 +142,12 @@ class TransactionControllerTest {
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
-                .doesNotExist("X-Total-Count"));
+        .andExpect(MockMvcResultMatchers.header().doesNotExist("X-Total-Count"));
   }
 
   @Test
   void everyFilterParameterIsOptional() throws Exception {
-    when(transactionService.list(eq(account), eq(me.t0fig.fintracker.model.TransactionFilter.NONE)))
-        .thenReturn(List.of());
+    when(transactionService.list(eq(account), eq(TransactionFilter.NONE))).thenReturn(List.of());
 
     mockMvc.perform(get("/api/v1/transactions").with(bearer())).andExpect(status().isOk());
   }
@@ -164,9 +165,7 @@ class TransactionControllerTest {
   @Test
   void anUnknownTransactionIsNotFound() throws Exception {
     when(transactionService.getByIdAndAccount(99L, account))
-        .thenThrow(
-            new me.t0fig.fintracker.exception.NotFoundException(
-                "Transaction with id 99 not found!"));
+        .thenThrow(new NotFoundException("Transaction with id 99 not found!"));
 
     mockMvc
         .perform(get("/api/v1/transactions/99").with(bearer()))
@@ -205,11 +204,9 @@ class TransactionControllerTest {
                 .with(bearer()))
         .andExpect(status().isCreated());
 
-    org.mockito.ArgumentCaptor<Transaction> captor =
-        org.mockito.ArgumentCaptor.forClass(Transaction.class);
+    ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
     verify(transactionService).add(eq(account), captor.capture());
-    org.assertj.core.api.Assertions.assertThat(captor.getValue().getDate())
-        .isEqualTo(LocalDate.of(2026, 3, 9));
+    Assertions.assertThat(captor.getValue().getDate()).isEqualTo(LocalDate.of(2026, 3, 9));
   }
 
   @Test
@@ -221,7 +218,7 @@ class TransactionControllerTest {
                 .content("{\"name\":\"coffee\",\"amount\":0,\"category\":1}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("amount")));
+        .andExpect(jsonPath("$.detail").value(Matchers.containsString("amount")));
   }
 
   @Test
@@ -233,7 +230,7 @@ class TransactionControllerTest {
                 .content("{\"name\":\"  \",\"amount\":4.5,\"category\":1}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("name")));
+        .andExpect(jsonPath("$.detail").value(Matchers.containsString("name")));
   }
 
   @Test
@@ -248,13 +245,12 @@ class TransactionControllerTest {
         .andExpect(content().string(""));
 
     verify(transactionService)
-        .updateByIdAndAccount(
-            eq(1L), org.mockito.ArgumentMatchers.same(account), any(Transaction.class));
+        .updateByIdAndAccount(eq(1L), ArgumentMatchers.same(account), any(Transaction.class));
   }
 
   @Test
   void updatingAnUnknownTransactionIsNotFound() throws Exception {
-    org.mockito.Mockito.doThrow(new NotFoundException("Transaction with id 99 not found!"))
+    Mockito.doThrow(new NotFoundException("Transaction with id 99 not found!"))
         .when(transactionService)
         .updateByIdAndAccount(eq(99L), eq(account), any(Transaction.class));
 
@@ -279,11 +275,9 @@ class TransactionControllerTest {
 
   @Test
   void theAggregateEndpointsReturnBareNumbers() throws Exception {
-    when(transactionService.spending(eq(account), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(25.5));
-    when(transactionService.income(eq(account), any()))
-        .thenReturn(me.t0fig.fintracker.Money.money(100));
-    when(transactionService.balance(account)).thenReturn(me.t0fig.fintracker.Money.money(74.5));
+    when(transactionService.spending(eq(account), any())).thenReturn(Money.money(25.5));
+    when(transactionService.income(eq(account), any())).thenReturn(Money.money(100));
+    when(transactionService.balance(account)).thenReturn(Money.money(74.5));
 
     mockMvc
         .perform(get("/api/v1/transactions/spending").with(bearer()))
@@ -302,7 +296,7 @@ class TransactionControllerTest {
         .perform(get("/api/v1/transactions").param("account", "999").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(transactionService).list(org.mockito.ArgumentMatchers.same(account), any());
-    org.mockito.Mockito.verifyNoMoreInteractions(transactionService);
+    verify(transactionService).list(ArgumentMatchers.same(account), any());
+    Mockito.verifyNoMoreInteractions(transactionService);
   }
 }

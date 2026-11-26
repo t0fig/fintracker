@@ -6,13 +6,16 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
+import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -51,7 +54,7 @@ class ReportServiceTest {
     return Transaction.builder()
         .name(name)
         .category(category)
-        .amount(me.t0fig.fintracker.Money.money(amount))
+        .amount(Money.money(amount))
         .date(date)
         .description("")
         .tags(tags)
@@ -70,13 +73,13 @@ class ReportServiceTest {
 
     service.generateReport(
         account,
-        me.t0fig.fintracker.model.TransactionFilter.of(
+        TransactionFilter.of(
             start,
             end,
             category,
             tags,
-            min == null ? null : java.math.BigDecimal.valueOf(min),
-            max == null ? null : java.math.BigDecimal.valueOf(max)));
+            min == null ? null : BigDecimal.valueOf(min),
+            max == null ? null : BigDecimal.valueOf(max)));
 
     ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
     verify(templateEngine).process(eq("report.html"), captor.capture());
@@ -95,9 +98,9 @@ class ReportServiceTest {
                 transaction("salary", Category.INCOME, 1000.0, LocalDate.of(2026, 1, 1)),
                 transaction("rent", Category.EXPENSE, 400.0, LocalDate.of(2026, 1, 2))));
 
-    assertThat(context.getVariable("income")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
-    assertThat(context.getVariable("spending")).isEqualTo(me.t0fig.fintracker.Money.money(400));
-    assertThat(context.getVariable("saved")).isEqualTo(me.t0fig.fintracker.Money.money(600));
+    assertThat(context.getVariable("income")).isEqualTo(Money.money(1000));
+    assertThat(context.getVariable("spending")).isEqualTo(Money.money(400));
+    assertThat(context.getVariable("saved")).isEqualTo(Money.money(600));
   }
 
   @Test
@@ -112,9 +115,9 @@ class ReportServiceTest {
             null,
             null);
 
-    assertThat(context.getVariable("income")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
-    assertThat(context.getVariable("spending")).isEqualTo(me.t0fig.fintracker.Money.money(0));
-    assertThat(context.getVariable("saved")).isEqualTo(me.t0fig.fintracker.Money.money(1000));
+    assertThat(context.getVariable("income")).isEqualTo(Money.money(1000));
+    assertThat(context.getVariable("spending")).isEqualTo(Money.money(0));
+    assertThat(context.getVariable("saved")).isEqualTo(Money.money(1000));
   }
 
   @Test

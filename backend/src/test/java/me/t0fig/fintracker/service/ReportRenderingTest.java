@@ -12,11 +12,13 @@ import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
+import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.config.ThymeleafConfig;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.thymeleaf.TemplateEngine;
@@ -45,7 +47,7 @@ class ReportRenderingTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(me.t0fig.fintracker.Money.money(4.5))
+            .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .description("")
             .tags(tags)
@@ -55,7 +57,7 @@ class ReportRenderingTest {
         Transaction.builder()
             .name("salary")
             .category(Category.INCOME)
-            .amount(me.t0fig.fintracker.Money.money(1000))
+            .amount(Money.money(1000))
             .date(LocalDate.of(2026, 3, 1))
             .description("<b>x</b> & \"y\"")
             .build();
@@ -68,7 +70,7 @@ class ReportRenderingTest {
         new ReportService(engine, transactions)
             .generateReport(
                 new Account("main"),
-                new me.t0fig.fintracker.model.TransactionFilter(
+                new TransactionFilter(
                     LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), null, null, null, null));
   }
 

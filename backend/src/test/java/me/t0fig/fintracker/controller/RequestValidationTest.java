@@ -16,6 +16,7 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
@@ -29,6 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -47,7 +50,7 @@ import org.springframework.transaction.TransactionSystemException;
   UserController.class
 })
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class RequestValidationTest {
 
   private static final String LONG = "x".repeat(256);
@@ -211,8 +214,7 @@ class RequestValidationTest {
   @Test
   void aUniqueNameConflictIsAConflictNotAServerError() throws Exception {
     when(tagService.add(any(), any()))
-        .thenThrow(
-            new org.springframework.dao.DataIntegrityViolationException("uq_tags_account_name"));
+        .thenThrow(new DataIntegrityViolationException("uq_tags_account_name"));
 
     mockMvc
         .perform(

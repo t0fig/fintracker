@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.util.List;
+import me.t0fig.fintracker.config.ClockConfig;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.service.TagService;
@@ -22,12 +24,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(TagController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class TagControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -105,7 +108,7 @@ class TagControllerTest {
   @Test
   void anotherAccountsTagIsNotFound() throws Exception {
     when(tagService.getByIdAndAccount(4L, account))
-        .thenThrow(new me.t0fig.fintracker.exception.NotFoundException("Tag with id 4 not found!"));
+        .thenThrow(new NotFoundException("Tag with id 4 not found!"));
 
     mockMvc.perform(get("/api/v1/tags/4").with(bearer())).andExpect(status().isNotFound());
   }

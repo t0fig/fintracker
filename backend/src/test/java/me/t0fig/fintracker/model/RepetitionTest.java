@@ -3,6 +3,7 @@ package me.t0fig.fintracker.model;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
@@ -74,7 +75,7 @@ class RepetitionTest {
     Repetition repetition = daily(new RepetitionEndAfterXTimes(Integer.MAX_VALUE));
 
     assertTimeoutPreemptively(
-        java.time.Duration.ofSeconds(1),
+        Duration.ofSeconds(1),
         () -> assertThat(repetition.hasEndedBefore(LocalDate.of(2027, 1, 1))).isFalse());
   }
 

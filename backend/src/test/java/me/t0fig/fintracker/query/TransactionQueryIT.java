@@ -18,13 +18,17 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.User;
+import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 // Filtering runs in SQL, so its semantics are checked against Postgres.
 class TransactionQueryIT extends AbstractPostgresIT {
@@ -33,15 +37,15 @@ class TransactionQueryIT extends AbstractPostgresIT {
   private static final int INCOME = Category.INCOME.getCategoryId();
 
   @Autowired private UserRepository userRepository;
-  @Autowired private me.t0fig.fintracker.repository.AccountRepository accountRepository;
+  @Autowired private AccountRepository accountRepository;
   @Autowired private TransactionService service;
 
-  private org.springframework.transaction.support.TransactionTemplate transactions;
+  private TransactionTemplate transactions;
   private Account account;
 
   @Autowired
-  void transactionTemplate(org.springframework.transaction.PlatformTransactionManager manager) {
-    transactions = new org.springframework.transaction.support.TransactionTemplate(manager);
+  void transactionTemplate(PlatformTransactionManager manager) {
+    transactions = new TransactionTemplate(manager);
   }
 
   @BeforeEach
@@ -74,7 +78,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
     return service
         .list(
             account,
-            me.t0fig.fintracker.model.TransactionFilter.of(
+            TransactionFilter.of(
                 start,
                 end,
                 category,
@@ -150,9 +154,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
     freshAccount();
     add("theirs", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
 
-    assertThat(
-            service.list(mine, me.t0fig.fintracker.model.TransactionFilter.NONE).stream()
-                .map(Transaction::getName))
+    assertThat(service.list(mine, TransactionFilter.NONE).stream().map(Transaction::getName))
         .containsExactly("mine");
   }
 
@@ -162,8 +164,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("b", Category.EXPENSE, 0.2, LocalDate.of(2026, 1, 2));
     add("c", Category.INCOME, 100, LocalDate.of(2026, 1, 3));
 
-    assertThat(service.spending(account, me.t0fig.fintracker.model.TransactionFilter.NONE))
-        .isEqualTo(money("0.30"));
+    assertThat(service.spending(account, TransactionFilter.NONE)).isEqualTo(money("0.30"));
     assertThat(service.balance(account)).isEqualTo(money("99.70"));
   }
 
@@ -178,10 +179,8 @@ class TransactionQueryIT extends AbstractPostgresIT {
       add("d" + day, Category.EXPENSE, day, LocalDate.of(2026, 1, day));
     }
 
-    Page<Transaction> first =
-        service.page(account, me.t0fig.fintracker.model.TransactionFilter.NONE, 0, 3);
-    Page<Transaction> last =
-        service.page(account, me.t0fig.fintracker.model.TransactionFilter.NONE, 2, 3);
+    Page<Transaction> first = service.page(account, TransactionFilter.NONE, 0, 3);
+    Page<Transaction> last = service.page(account, TransactionFilter.NONE, 2, 3);
 
     assertThat(first.getTotalElements()).isEqualTo(7);
     assertThat(first.getContent())
@@ -195,10 +194,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
     assertThatThrownBy(
             () ->
                 service.page(
-                    account,
-                    me.t0fig.fintracker.model.TransactionFilter.NONE,
-                    0,
-                    TransactionService.MAX_PAGE_SIZE + 1))
+                    account, TransactionFilter.NONE, 0, TransactionService.MAX_PAGE_SIZE + 1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -253,12 +249,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
               .toList();
 
       List<String> actual =
-          service
-              .list(
-                  account,
-                  me.t0fig.fintracker.model.TransactionFilter.of(
-                      start, end, category, tags, min, max))
-              .stream()
+          service.list(account, TransactionFilter.of(start, end, category, tags, min, max)).stream()
               .map(Transaction::getName)
               .toList();
 
@@ -280,15 +271,13 @@ class TransactionQueryIT extends AbstractPostgresIT {
     assertThat(
             service.spending(
                 account,
-                me.t0fig.fintracker.model.TransactionFilter.of(
+                TransactionFilter.of(
                     null, LocalDate.of(2026, 1, 6), null, List.of("food"), null, null)))
         .isEqualTo(money("13.00"));
     assertThat(
             Set.of(
                 service.income(
-                    account,
-                    me.t0fig.fintracker.model.TransactionFilter.of(
-                        null, null, null, List.of("food"), null, null))))
+                    account, TransactionFilter.of(null, null, null, List.of("food"), null, null))))
         .containsExactly(money(50));
   }
 }

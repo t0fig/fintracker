@@ -10,17 +10,21 @@ import static org.mockito.Mockito.when;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
+import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.utility.CryptoUtilAesGcm;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -48,7 +52,7 @@ class CSVImportExportServiceTest {
     return Transaction.builder()
         .name("coffee")
         .category(Category.EXPENSE)
-        .amount(me.t0fig.fintracker.Money.money(amount))
+        .amount(Money.money(amount))
         .date(DATE)
         .description("morning")
         .tags(tags)
@@ -60,13 +64,7 @@ class CSVImportExportServiceTest {
   }
 
   private String export(String separator, Boolean header, Boolean encrypted, String password) {
-    return service.export(
-        account,
-        me.t0fig.fintracker.model.TransactionFilter.NONE,
-        separator,
-        header,
-        encrypted,
-        password);
+    return service.export(account, TransactionFilter.NONE, separator, header, encrypted, password);
   }
 
   @SuppressWarnings("unchecked")
@@ -156,10 +154,8 @@ class CSVImportExportServiceTest {
     assertThat(imported())
         .extracting(Transaction::getName, Transaction::getCategory, Transaction::getAmount)
         .containsExactly(
-            org.assertj.core.groups.Tuple.tuple(
-                "coffee", Category.EXPENSE, me.t0fig.fintracker.Money.money(4.5)),
-            org.assertj.core.groups.Tuple.tuple(
-                "salary", Category.INCOME, me.t0fig.fintracker.Money.money(2000)));
+            Tuple.tuple("coffee", Category.EXPENSE, Money.money(4.5)),
+            Tuple.tuple("salary", Category.INCOME, Money.money(2000)));
   }
 
   @Test
@@ -223,7 +219,7 @@ class CSVImportExportServiceTest {
     assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("line 3");
-    verify(transactionService, org.mockito.Mockito.never()).addAll(any(), any());
+    verify(transactionService, Mockito.never()).addAll(any(), any());
   }
 
   @Test

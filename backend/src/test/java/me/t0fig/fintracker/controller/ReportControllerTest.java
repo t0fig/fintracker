@@ -10,20 +10,28 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
+import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.service.ReportService;
 import me.t0fig.fintracker.service.UserService;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ReportController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class ReportControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -49,9 +57,7 @@ class ReportControllerTest {
         .andExpect(header().string("Content-Length", "13"))
         .andExpect(
             header()
-                .string(
-                    "Content-Disposition",
-                    org.hamcrest.Matchers.containsString("attachment; filename=")))
+                .string("Content-Disposition", Matchers.containsString("attachment; filename=")))
         .andExpect(content().bytes("%PDF-1.7 fake".getBytes()));
   }
 
@@ -63,8 +69,7 @@ class ReportControllerTest {
             header()
                 .string(
                     "Content-Disposition",
-                    org.hamcrest.Matchers.containsString(
-                        LocalDate.now() + "-fintracker-report.pdf")));
+                    Matchers.containsString(LocalDate.now() + "-fintracker-report.pdf")));
   }
 
   @Test
@@ -81,16 +86,16 @@ class ReportControllerTest {
                 .with(bearer()))
         .andExpect(status().isOk());
 
-    org.mockito.Mockito.verify(reportService)
+    Mockito.verify(reportService)
         .generateReport(
             eq(account),
             eq(
-                new me.t0fig.fintracker.model.TransactionFilter(
+                new TransactionFilter(
                     LocalDate.of(2026, 1, 1),
                     LocalDate.of(2026, 1, 31),
-                    me.t0fig.fintracker.model.Category.EXPENSE,
-                    java.util.List.of("food"),
-                    new java.math.BigDecimal("5.0"),
-                    new java.math.BigDecimal("50.0"))));
+                    Category.EXPENSE,
+                    List.of("food"),
+                    new BigDecimal("5.0"),
+                    new BigDecimal("50.0"))));
   }
 }

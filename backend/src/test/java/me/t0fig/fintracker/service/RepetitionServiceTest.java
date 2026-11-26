@@ -8,9 +8,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -49,9 +52,7 @@ class RepetitionServiceTest {
             repetitionRepository,
             transactionRepository,
             tagService,
-            java.time.Clock.fixed(
-                TODAY.atStartOfDay(java.time.ZoneOffset.UTC).toInstant(),
-                java.time.ZoneOffset.UTC));
+            Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
     account = new Account("main");
     lenient()
         .when(transactionRepository.save(any(Transaction.class)))
@@ -64,7 +65,7 @@ class RepetitionServiceTest {
         Transaction.builder()
             .name("rent")
             .category(Category.EXPENSE)
-            .amount(me.t0fig.fintracker.Money.money(100))
+            .amount(Money.money(100))
             .date(startDate)
             .build());
     repetition.setId(1L);
@@ -120,7 +121,7 @@ class RepetitionServiceTest {
             t -> {
               assertThat(t.getId()).isNull();
               assertThat(t.getName()).isEqualTo("rent");
-              assertThat(t.getAmount()).isEqualTo(me.t0fig.fintracker.Money.money(100));
+              assertThat(t.getAmount()).isEqualTo(Money.money(100));
             });
   }
 

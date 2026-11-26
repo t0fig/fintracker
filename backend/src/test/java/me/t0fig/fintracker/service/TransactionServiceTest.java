@@ -5,16 +5,25 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import me.t0fig.fintracker.Money;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,12 +46,12 @@ class TransactionServiceTest {
     return Transaction.builder()
         .name(name)
         .category(category)
-        .amount(me.t0fig.fintracker.Money.money(amount))
+        .amount(Money.money(amount))
         .date(date)
         .tags(
-            java.util.Arrays.stream(tagNames)
+            Arrays.stream(tagNames)
                 .map(Tag::new)
-                .collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new)))
+                .collect(Collectors.toCollection(LinkedHashSet::new)))
         .build();
   }
 
@@ -50,13 +59,13 @@ class TransactionServiceTest {
       LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
     return service.list(
         account,
-        me.t0fig.fintracker.model.TransactionFilter.of(
+        TransactionFilter.of(
             start,
             end,
             category,
             tags,
-            min == null ? null : me.t0fig.fintracker.Money.money(min),
-            max == null ? null : me.t0fig.fintracker.Money.money(max)));
+            min == null ? null : Money.money(min),
+            max == null ? null : Money.money(max)));
   }
 
   @Test
@@ -69,16 +78,14 @@ class TransactionServiceTest {
   @Test
   void getByIdAndAccountDelegatesToTheScopedQuery() {
     Transaction expected = transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
-    when(transactionRepository.findByIdAndAccount(1L, account))
-        .thenReturn(java.util.Optional.of(expected));
+    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(expected));
 
     assertThat(service.getByIdAndAccount(1L, account)).isSameAs(expected);
   }
 
   @Test
   void updatingAnUnknownTransactionIsReportedAsNotFound() {
-    when(transactionRepository.findByIdAndAccount(99L, account))
-        .thenReturn(java.util.Optional.empty());
+    when(transactionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
 
     assertThatThrownBy(
             () ->
@@ -86,7 +93,7 @@ class TransactionServiceTest {
                     99L,
                     account,
                     transaction("x", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
-        .isInstanceOf(me.t0fig.fintracker.exception.NotFoundException.class)
+        .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
   }
 
@@ -96,7 +103,7 @@ class TransactionServiceTest {
         transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
     Tag food = new Tag("food");
     when(tagService.resolve(account, incoming.getTags()))
-        .thenReturn(new java.util.LinkedHashSet<>(List.of(food)));
+        .thenReturn(new LinkedHashSet<>(List.of(food)));
     when(transactionRepository.save(incoming)).thenReturn(incoming);
 
     service.add(account, incoming);
@@ -108,18 +115,16 @@ class TransactionServiceTest {
   @Test
   void updatingAppliesTheChangesToTheStoredTransaction() {
     Transaction stored = transaction("old", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1));
-    when(transactionRepository.findByIdAndAccount(1L, account))
-        .thenReturn(java.util.Optional.of(stored));
+    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));
     Transaction changes = transaction("new", Category.INCOME, 2.0, LocalDate.of(2026, 2, 2));
 
     service.updateByIdAndAccount(1L, account, changes);
 
     assertThat(stored.getName()).isEqualTo("new");
     assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
-    assertThat(stored.getAmount()).isEqualTo(me.t0fig.fintracker.Money.money(2.0));
+    assertThat(stored.getAmount()).isEqualTo(Money.money(2.0));
     assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
-    org.mockito.Mockito.verify(transactionRepository, org.mockito.Mockito.never())
-        .save(org.mockito.ArgumentMatchers.any());
+    Mockito.verify(transactionRepository, Mockito.never()).save(ArgumentMatchers.any());
   }
 
   @Test
@@ -127,8 +132,7 @@ class TransactionServiceTest {
     Transaction stored = transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
     stored.setId(1L);
     account.addTransaction(stored);
-    when(transactionRepository.findByIdAndAccount(1L, account))
-        .thenReturn(java.util.Optional.of(stored));
+    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));
 
     service.deleteTransactionByIdAndAccount(1L, account);
 
@@ -137,10 +141,9 @@ class TransactionServiceTest {
 
   @Test
   void deletingAnUnknownTransactionIsReportedAsNotFound() {
-    when(transactionRepository.findByIdAndAccount(99L, account))
-        .thenReturn(java.util.Optional.empty());
+    when(transactionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.deleteTransactionByIdAndAccount(99L, account))
-        .isInstanceOf(me.t0fig.fintracker.exception.NotFoundException.class);
+        .isInstanceOf(NotFoundException.class);
   }
 }

@@ -17,6 +17,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.time.LocalDate;
 import java.util.List;
+import me.t0fig.fintracker.Money;
+import me.t0fig.fintracker.config.ClockConfig;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
@@ -25,16 +28,21 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
+import org.assertj.core.api.Assertions;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatchers;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(RepetitionController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class RepetitionControllerTest {
 
   private static final String BODY =
@@ -71,7 +79,7 @@ class RepetitionControllerTest {
         Transaction.builder()
             .name("rent")
             .category(Category.EXPENSE)
-            .amount(me.t0fig.fintracker.Money.money(800))
+            .amount(Money.money(800))
             .date(LocalDate.of(2026, 3, 1))
             .description("")
             .build());
@@ -122,12 +130,10 @@ class RepetitionControllerTest {
                 .with(bearer()))
         .andExpect(status().isCreated());
 
-    org.mockito.ArgumentCaptor<Repetition> captor =
-        org.mockito.ArgumentCaptor.forClass(Repetition.class);
+    ArgumentCaptor<Repetition> captor = ArgumentCaptor.forClass(Repetition.class);
     verify(repetitionService).add(eq(account), captor.capture());
-    org.assertj.core.api.Assertions.assertThat(captor.getValue().getStartDate())
-        .isEqualTo(LocalDate.of(2026, 3, 1));
-    org.assertj.core.api.Assertions.assertThat(captor.getValue().getRepetitionEnd())
+    Assertions.assertThat(captor.getValue().getStartDate()).isEqualTo(LocalDate.of(2026, 3, 1));
+    Assertions.assertThat(captor.getValue().getRepetitionEnd())
         .isInstanceOf(RepetitionEndAfterXTimes.class);
   }
 
@@ -150,7 +156,7 @@ class RepetitionControllerTest {
                 .content(body)
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("end type")));
+        .andExpect(jsonPath("$.detail").value(Matchers.containsString("end type")));
   }
 
   @Test
@@ -165,8 +171,7 @@ class RepetitionControllerTest {
         .andExpect(content().string(""));
 
     verify(repetitionService)
-        .updateByIdAndAccount(
-            eq(5L), org.mockito.ArgumentMatchers.same(account), any(Repetition.class));
+        .updateByIdAndAccount(eq(5L), ArgumentMatchers.same(account), any(Repetition.class));
   }
 
   @Test
@@ -193,8 +198,7 @@ class RepetitionControllerTest {
   @Test
   void anotherAccountsRepetitionIsNotFound() throws Exception {
     when(repetitionService.getByIdAndAccount(6L, account))
-        .thenThrow(
-            new me.t0fig.fintracker.exception.NotFoundException("Repetition with id 6 not found!"));
+        .thenThrow(new NotFoundException("Repetition with id 6 not found!"));
 
     mockMvc.perform(get("/api/v1/repetitions/6").with(bearer())).andExpect(status().isNotFound());
   }

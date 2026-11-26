@@ -13,20 +13,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
+import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.UserService;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 @WebMvcTest(CSVImportExportController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class CSVImportExportControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -53,9 +58,7 @@ class CSVImportExportControllerTest {
         .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
         .andExpect(
             header()
-                .string(
-                    "Content-Disposition",
-                    org.hamcrest.Matchers.containsString("-fintracker-export.csv")))
+                .string("Content-Disposition", Matchers.containsString("-fintracker-export.csv")))
         .andExpect(content().string("Name,Category\ncoffee,EXPENSE\n"));
   }
 
@@ -104,9 +107,8 @@ class CSVImportExportControllerTest {
         .perform(multipart("/api/v1/csv").file(file).with(bearer()))
         .andExpect(status().isBadRequest())
         .andExpect(
-            org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.detail")
-                .value("The file type should be csv!"));
-    org.mockito.Mockito.verifyNoInteractions(csvImportExportService);
+            MockMvcResultMatchers.jsonPath("$.detail").value("The file type should be csv!"));
+    Mockito.verifyNoInteractions(csvImportExportService);
   }
 
   @Test

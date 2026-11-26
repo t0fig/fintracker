@@ -9,7 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
+import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
@@ -68,7 +70,7 @@ class TagServiceTest {
         Transaction.builder()
             .name("coffee")
             .category(Category.EXPENSE)
-            .amount(me.t0fig.fintracker.Money.money(4.5))
+            .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .build();
     transaction.setId(1L);
@@ -86,13 +88,11 @@ class TagServiceTest {
   void resolvingReusesKnownTagsAndCreatesUnknownOnesInOrder() {
     Tag food = new Tag("food");
     food.setId(5L);
-    when(tagRepository.findAllByAccountAndNameIn(eq(account), any()))
-        .thenReturn(java.util.List.of(food));
+    when(tagRepository.findAllByAccountAndNameIn(eq(account), any())).thenReturn(List.of(food));
     when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
     var resolved =
-        service.resolve(
-            account, java.util.List.of(new Tag("weekly"), new Tag("food"), new Tag(" ")));
+        service.resolve(account, List.of(new Tag("weekly"), new Tag("food"), new Tag(" ")));
 
     assertThat(resolved).extracting(Tag::getName).containsExactly("weekly", "food");
     assertThat(resolved).contains(food);
@@ -102,7 +102,7 @@ class TagServiceTest {
 
   @Test
   void resolvingNoNamesQueriesNothing() {
-    assertThat(service.resolve(account, java.util.List.of())).isEmpty();
+    assertThat(service.resolve(account, List.of())).isEmpty();
     verify(tagRepository, never()).findAllByAccountAndNameIn(any(), any());
   }
 }

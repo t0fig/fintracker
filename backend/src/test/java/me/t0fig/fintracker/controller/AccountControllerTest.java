@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.util.List;
+import me.t0fig.fintracker.config.ClockConfig;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.service.AccountService;
@@ -24,12 +26,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(AccountController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
-@org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
+@Import(ClockConfig.class)
 class AccountControllerTest {
 
   @Autowired private MockMvc mockMvc;
@@ -134,8 +137,7 @@ class AccountControllerTest {
   @Test
   void anotherOwnersAccountIsNotFound() throws Exception {
     when(accountService.getByIdAndOwner(3L, user))
-        .thenThrow(
-            new me.t0fig.fintracker.exception.NotFoundException("Account with id 3 not found!"));
+        .thenThrow(new NotFoundException("Account with id 3 not found!"));
 
     mockMvc.perform(get("/api/v1/accounts/3").with(bearer())).andExpect(status().isNotFound());
   }
