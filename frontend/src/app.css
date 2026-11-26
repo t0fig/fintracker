@@ -5,7 +5,8 @@
 
 @font-face {
   font-family: "Quicksand";
-  src: url("/fonts/Quicksand.ttf");
+  src: url("/fonts/Quicksand.woff2") format("woff2");
+  font-weight: 300 700;
   font-display: swap;
 }
 
