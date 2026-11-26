@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.service;
 
 import java.util.List;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
@@ -33,7 +34,7 @@ public class AccountService {
 
   public Long add(String accountName, User user) {
     if (accountRepository.existsByNameAndOwner(accountName, user)) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           String.format("Account with name %s already exists!", accountName));
     }
     Account account = new Account(accountName);
@@ -45,7 +46,7 @@ public class AccountService {
     Account account = getByIdAndOwner(id, user);
     if (!account.getName().equals(newName)
         && accountRepository.existsByNameAndOwner(newName, user)) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           String.format("Account with name %s already exists!", newName));
     }
     account.setName(newName);
@@ -62,8 +63,7 @@ public class AccountService {
           user.getAccounts().stream()
               .filter(a -> !a.equals(account))
               .findFirst()
-              .orElseThrow(
-                  () -> new IllegalArgumentException("You cannot delete your only account!"));
+              .orElseThrow(() -> new InvalidInputException("You cannot delete your only account!"));
       user.setCurrentAccount(next);
     }
     user.removeAccount(account);

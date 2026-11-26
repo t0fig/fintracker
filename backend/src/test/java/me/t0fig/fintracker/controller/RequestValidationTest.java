@@ -210,6 +210,36 @@ class RequestValidationTest {
   }
 
   @Test
+  void aUniqueNameConflictIsAConflictNotAServerError() throws Exception {
+    when(tagService.add(any(), any()))
+        .thenThrow(
+            new org.springframework.dao.DataIntegrityViolationException("uq_tags_account_name"));
+
+    mockMvc
+        .perform(
+            post("/api/v1/tags")
+                .with(bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"food\"}"))
+        .andExpect(status().isConflict())
+        .andExpect(jsonPath("$.detail").value("The request conflicts with existing data!"));
+  }
+
+  @Test
+  void aStrayIllegalArgumentExceptionIsAServerErrorWithoutItsMessage() throws Exception {
+    when(tagService.add(any(), any())).thenThrow(new IllegalArgumentException("internal detail"));
+
+    mockMvc
+        .perform(
+            post("/api/v1/tags")
+                .with(bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"food\"}"))
+        .andExpect(status().isInternalServerError())
+        .andExpect(jsonPath("$.detail").value("Unexpected error occurred!"));
+  }
+
+  @Test
   void aRepetitionValidatesItsTemplateTransaction() throws Exception {
     rejects(
         post("/api/v1/repetitions"),

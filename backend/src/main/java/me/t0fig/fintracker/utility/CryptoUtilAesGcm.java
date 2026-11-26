@@ -19,6 +19,7 @@ import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.PBEKeySpec;
 import javax.crypto.spec.SecretKeySpec;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
 
 public class CryptoUtilAesGcm {
@@ -91,14 +92,14 @@ public class CryptoUtilAesGcm {
       ByteBuffer byteBuffer =
           ByteBuffer.wrap(Base64.getMimeDecoder().decode(cipherMessage.strip().getBytes(UTF_8)));
       if (byteBuffer.remaining() <= IV_LENGTH_BYTE + SALT_LENGTH_BYTE + TAG_LENGTH_BIT / 8) {
-        throw new IllegalArgumentException("too short");
+        throw new InvalidInputException("too short");
       }
       byteBuffer.get(iv);
       byteBuffer.get(salt);
       encryptedByte = new byte[byteBuffer.remaining()];
       byteBuffer.get(encryptedByte);
     } catch (IllegalArgumentException e) {
-      throw new IllegalArgumentException("The file is not an encrypted Fintracker export!");
+      throw new InvalidInputException("The file is not an encrypted Fintracker export!");
     }
     for (int iterations : new int[] {ITERATION_COUNT, LEGACY_ITERATION_COUNT}) {
       try {

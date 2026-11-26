@@ -36,7 +36,7 @@ class EntityValidationIT extends AbstractPostgresIT {
             + ",EXPENSE,2.00,,,02.11.2026\n";
     var file = new MockMultipartFile("file", "import.csv", "text/csv", csv.getBytes());
 
-    // Checked at commit, so Spring wraps it; ExceptionHandlerAdvise unwraps it
+    // Checked at commit, so Spring wraps it; ApiExceptionHandler unwraps it
     // into a 400.
     assertThatThrownBy(() -> csvService.importCSV(account, file, ",", false, null))
         .rootCause()

@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -30,11 +31,11 @@ public record TransactionDTO(
 
   public Transaction toTransaction(LocalDate today) {
     if (name == null || name.isBlank()) {
-      throw new IllegalArgumentException("Transaction name is not provided!");
+      throw new InvalidInputException("Transaction name is not provided!");
     }
     BigDecimal money = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
     if (money == null || money.signum() <= 0) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           "Transaction amount is not provided or is invalid (it should be greater than 0)!");
     }
     Category category = categoryId == null ? Category.EXPENSE : Category.fromId(categoryId);

@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
@@ -71,7 +72,7 @@ public class CSVImportExportService {
       String password) {
     boolean encrypt = Boolean.TRUE.equals(encrypted);
     if (encrypt && password == null) {
-      throw new IllegalArgumentException("No password was provided for file encryption!");
+      throw new InvalidInputException("No password was provided for file encryption!");
     }
     char separator = separator(fieldSeparator);
     StringWriter sw = new StringWriter();
@@ -101,7 +102,7 @@ public class CSVImportExportService {
       Boolean encrypted,
       String password) {
     if (!looksLikeCsv(file)) {
-      throw new IllegalArgumentException("The file type should be csv!");
+      throw new InvalidInputException("The file type should be csv!");
     }
     String csv;
     try {
@@ -114,7 +115,7 @@ public class CSVImportExportService {
     }
     if (Boolean.TRUE.equals(encrypted)) {
       if (password == null) {
-        throw new IllegalArgumentException("No password was provided for the encrypted file!");
+        throw new InvalidInputException("No password was provided for the encrypted file!");
       }
       csv = decrypt(password, csv);
     }
@@ -124,7 +125,7 @@ public class CSVImportExportService {
         CsvReader.builder().fieldSeparator(separator).ofCsvRecord(csv)) {
       Iterator<CsvRecord> records = reader.iterator();
       if (!records.hasNext()) {
-        throw new IllegalArgumentException("The CSV file is empty!");
+        throw new InvalidInputException("The CSV file is empty!");
       }
       Map<String, Integer> columns = columns(records.next().getFields());
       List<Transaction> parsed = new ArrayList<>();
@@ -148,7 +149,7 @@ public class CSVImportExportService {
   private static char separator(String fieldSeparator) {
     String value = fieldSeparator == null ? "," : fieldSeparator;
     if (value.length() != 1 || "\"\n\r\\".contains(value)) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           "Field separator must be a single character other than a quote, a backslash or a line"
               + " break!");
     }
@@ -161,7 +162,7 @@ public class CSVImportExportService {
       columns.put(header.get(i).trim(), i);
     }
     if (!columns.keySet().containsAll(HEADER)) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           "CSV file does not contain correct headers! Expected " + String.join(", ", HEADER) + ".");
     }
     return columns;
@@ -180,8 +181,7 @@ public class CSVImportExportService {
           .date(LocalDate.parse(field(row, columns, DATE), WIRE_DATE))
           .build();
     } catch (IllegalArgumentException | DateTimeParseException | IndexOutOfBoundsException e) {
-      throw new IllegalArgumentException(
-          String.format("CSV line %d contains invalid data!", line), e);
+      throw new InvalidInputException(String.format("CSV line %d contains invalid data!", line), e);
     }
   }
 

@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.model;
 
 import lombok.Getter;
+import me.t0fig.fintracker.exception.InvalidInputException;
 
 @Getter
 public enum Category {
@@ -19,6 +20,6 @@ public enum Category {
         return category;
       }
     }
-    throw new IllegalArgumentException(String.format("Invalid category %d!", id));
+    throw new InvalidInputException(String.format("Invalid category %d!", id));
   }
 }

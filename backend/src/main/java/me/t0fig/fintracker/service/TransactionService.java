@@ -3,6 +3,7 @@ package me.t0fig.fintracker.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -45,7 +46,7 @@ public class TransactionService {
 
   public Page<Transaction> page(Account account, TransactionFilter filter, int page, int size) {
     if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
     }
     return transactionRepository.findAll(

@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
@@ -39,7 +40,7 @@ public class TagService {
 
   public Long add(String name, Account account) {
     if (tagRepository.existsByNameAndAccount(name, account)) {
-      throw new IllegalArgumentException(String.format("Tag with name %s already exists!", name));
+      throw new InvalidInputException(String.format("Tag with name %s already exists!", name));
     }
     Tag tag = new Tag(name);
     account.addTag(tag);

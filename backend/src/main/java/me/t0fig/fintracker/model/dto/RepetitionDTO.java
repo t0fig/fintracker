@@ -9,6 +9,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
@@ -34,7 +35,7 @@ public record RepetitionDTO(
 
   public Repetition toRepetition(LocalDate today) {
     if (startDate.isBefore(today.minusYears(MAX_YEARS_BACK))) {
-      throw new IllegalArgumentException(
+      throw new InvalidInputException(
           String.format(
               "Repetition start date must be at most %d years in the past!", MAX_YEARS_BACK));
     }
@@ -49,31 +50,30 @@ public record RepetitionDTO(
   private RepetitionEnd toEnd(RepetitionEndDTO end) {
     String type = end.type();
     if (type == null) {
-      throw new IllegalArgumentException("Repetition end type is not provided!");
+      throw new InvalidInputException("Repetition end type is not provided!");
     }
     return switch (type) {
       case "never" -> new RepetitionEndNever();
       case "date" -> {
         LocalDate date = end.date();
         if (date == null) {
-          throw new IllegalArgumentException("Repetition end date is not provided!");
+          throw new InvalidInputException("Repetition end date is not provided!");
         }
         if (date.isBefore(startDate)) {
-          throw new IllegalArgumentException(
-              "Repetition end date must not be before its start date!");
+          throw new InvalidInputException("Repetition end date must not be before its start date!");
         }
         yield new RepetitionEndDate(date);
       }
       case "count" -> {
         Integer count = end.count();
         if (count == null || count < 1) {
-          throw new IllegalArgumentException(
+          throw new InvalidInputException(
               "Repetition count is not provided or is invalid (it should be at least 1)!");
         }
         yield new RepetitionEndAfterXTimes(count);
       }
       default ->
-          throw new IllegalArgumentException(
+          throw new InvalidInputException(
               String.format("Invalid repetition end type with value %s is provided!", type));
     };
   }
@@ -81,12 +81,11 @@ public record RepetitionDTO(
   private RepetitionFrequency toFrequency(RepetitionFrequencyDTO frequencyDTO) {
     String type = frequencyDTO.type();
     if (type == null || type.isBlank()) {
-      throw new IllegalArgumentException("Repetition frequency type is not provided!");
+      throw new InvalidInputException("Repetition frequency type is not provided!");
     }
     Integer value = frequencyDTO.value();
     if (value == null || value < 1) {
-      throw new IllegalArgumentException(
-          "Repetition frequency value is not provided or is invalid!");
+      throw new InvalidInputException("Repetition frequency value is not provided or is invalid!");
     }
     return switch (type) {
       case "daily" -> RepetitionFrequency.fromModifierType(DAYS, value);
@@ -94,7 +93,7 @@ public record RepetitionDTO(
       case "monthly" -> RepetitionFrequency.fromModifierType(MONTHS, value);
       case "yearly" -> RepetitionFrequency.fromModifierType(YEARS, value);
       default ->
-          throw new IllegalArgumentException(
+          throw new InvalidInputException(
               String.format("Invalid repetition frequency type with value %s is provided!", type));
     };
   }
