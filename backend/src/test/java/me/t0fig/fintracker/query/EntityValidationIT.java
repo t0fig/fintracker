@@ -44,4 +44,30 @@ class EntityValidationIT extends AbstractPostgresIT {
         .hasMessageContaining("Transaction name must be at most 255 characters!");
     assertThat(transactionRepository.findAllByAccount(account)).isEmpty();
   }
+
+  @Test
+  void aNonPositiveAmountOrBlankNameInACsvRejectsTheImport() {
+    Account account =
+        userRepository
+            .save(new User("entity-validation-2", "kc-entity-validation-2"))
+            .getAccounts()
+            .getFirst();
+    for (String[] row :
+        new String[][] {
+          {"Refund,EXPENSE,-5.00,,,01.11.2026", "Transaction amount must be greater than 0!"},
+          {" ,EXPENSE,1.00,,,01.11.2026", "Transaction name is not provided!"}
+        }) {
+      var file =
+          new MockMultipartFile(
+              "file",
+              "import.csv",
+              "text/csv",
+              ("Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n").getBytes());
+
+      assertThatThrownBy(() -> csvService.importCSV(account, file, ",", false, null))
+          .rootCause()
+          .hasMessageContaining(row[1]);
+    }
+    assertThat(transactionRepository.findAllByAccount(account)).isEmpty();
+  }
 }

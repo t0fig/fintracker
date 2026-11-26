@@ -17,9 +17,9 @@ import java.util.List;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
-import me.t0fig.fintracker.model.dto.RepeatingEndDTO;
-import me.t0fig.fintracker.model.dto.RepeatingModifierDTO;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
+import me.t0fig.fintracker.model.dto.RepetitionEndDTO;
+import me.t0fig.fintracker.model.dto.RepetitionFrequencyDTO;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
@@ -88,16 +88,16 @@ public class Repetition {
         hasEndedBefore(today));
   }
 
-  private RepeatingModifierDTO repetitionFrequencyToDTO(RepetitionFrequency repetitionFrequency) {
-    return new RepeatingModifierDTO(
+  private RepetitionFrequencyDTO repetitionFrequencyToDTO(RepetitionFrequency repetitionFrequency) {
+    return new RepetitionFrequencyDTO(
         repetitionFrequency.getFrequency(), repetitionFrequency.getValue());
   }
 
-  private RepeatingEndDTO repetitionEndToDTO(RepetitionEnd repetitionEnd) {
+  private RepetitionEndDTO repetitionEndToDTO(RepetitionEnd repetitionEnd) {
     return switch (repetitionEnd) {
-      case RepetitionEndNever ignored -> new RepeatingEndDTO("never", null, null);
-      case RepetitionEndDate date -> new RepeatingEndDTO("date", date.getEndDate(), null);
-      case RepetitionEndAfterXTimes count -> new RepeatingEndDTO("count", null, count.getTimes());
+      case RepetitionEndNever ignored -> new RepetitionEndDTO("never", null, null);
+      case RepetitionEndDate date -> new RepetitionEndDTO("date", date.getEndDate(), null);
+      case RepetitionEndAfterXTimes count -> new RepetitionEndDTO("count", null, count.getTimes());
       default ->
           throw new IllegalStateException(
               String.format("Unexpected value for repetition end: %s!", repetitionEnd));

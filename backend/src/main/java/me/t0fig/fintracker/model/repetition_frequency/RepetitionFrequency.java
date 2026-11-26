@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
+import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -18,11 +19,12 @@ import lombok.NoArgsConstructor;
 @Data
 public abstract class RepetitionFrequency {
 
-  Integer value;
-
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Integer id;
+
+  @Positive(message = "Repetition frequency value must be at least 1!")
+  private Integer value;
 
   private String frequency;
 

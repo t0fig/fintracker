@@ -1,6 +1,8 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import me.t0fig.fintracker.model.dto.AccountDTO;
+import me.t0fig.fintracker.model.dto.CurrentAccountDTO;
 import me.t0fig.fintracker.model.dto.UserDTO;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.ResponseEntity;
@@ -35,8 +37,8 @@ public class UserController {
 
   @PutMapping("/current-account")
   public ResponseEntity<Void> updateCurrentAccount(
-      Authentication auth, @RequestBody AccountDTO accountDTO) {
-    userService.setCurrentAccountOfUser(accountDTO.id(), userService.getUser(auth));
+      Authentication auth, @Valid @RequestBody CurrentAccountDTO currentAccount) {
+    userService.setCurrentAccountOfUser(currentAccount.id(), userService.getUser(auth));
     return ResponseEntity.noContent().build();
   }
 

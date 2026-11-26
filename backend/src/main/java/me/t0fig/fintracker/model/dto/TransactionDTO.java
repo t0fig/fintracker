@@ -6,9 +6,10 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -34,17 +35,18 @@ public record TransactionDTO(
     BigDecimal money = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
     if (money == null || money.signum() <= 0) {
       throw new IllegalArgumentException(
-          "Transaction amount is not provided or is invalid (it should be greater than " + "0)!");
+          "Transaction amount is not provided or is invalid (it should be greater than 0)!");
     }
-    Category category =
-        (categoryId == null || categoryId < 0 || categoryId > 1)
-            ? Category.EXPENSE
-            : Category.fromId(categoryId);
-    Set<Tag> tags = new HashSet<>();
-    List<String> tagNames = this.tags();
-    if (tagNames != null) {
-      tagNames.stream().filter(t -> t != null && !t.isBlank()).map(Tag::new).forEach(tags::add);
-    }
+    Category category = categoryId == null ? Category.EXPENSE : Category.fromId(categoryId);
+    Set<Tag> tagSet =
+        tags == null
+            ? new LinkedHashSet<>()
+            : tags.stream()
+                .filter(tag -> tag != null && !tag.isBlank())
+                .map(String::strip)
+                .distinct()
+                .map(Tag::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
 
     return Transaction.builder()
         .name(name)
@@ -52,7 +54,7 @@ public record TransactionDTO(
         .amount(money)
         .date(date == null ? today : date)
         .description(description == null ? "" : description)
-        .tags(tags)
+        .tags(tagSet)
         .build();
   }
 }

@@ -14,6 +14,8 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -56,6 +58,7 @@ public class Transaction {
   @NonNull private LocalDate date;
 
   @NonNull
+  @NotBlank(message = "Transaction name is not provided!")
   @Size(max = 255, message = "Transaction name must be at most 255 characters!")
   private String name;
 
@@ -66,6 +69,10 @@ public class Transaction {
 
   @NonNull
   @Column(precision = 19, scale = 2)
+  @DecimalMin(
+      value = "0",
+      inclusive = false,
+      message = "Transaction amount must be greater than 0!")
   @DecimalMax(
       value = "100000000000000000",
       inclusive = false,

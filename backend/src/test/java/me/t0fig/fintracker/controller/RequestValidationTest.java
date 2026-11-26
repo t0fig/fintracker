@@ -44,7 +44,8 @@ import org.springframework.transaction.TransactionSystemException;
   TagController.class,
   TransactionController.class,
   RepetitionController.class,
-  CSVImportExportController.class
+  CSVImportExportController.class,
+  UserController.class
 })
 @AutoConfigureAddonsWebmvcResourceServerSecurity
 @org.springframework.context.annotation.Import(me.t0fig.fintracker.config.ClockConfig.class)
@@ -129,10 +130,94 @@ class RequestValidationTest {
   }
 
   @Test
+  void missingRepetitionPartsAreABadRequestNotAServerError() throws Exception {
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"2026-03-01\",\"ending_condition\":{\"ending_type\":\"never\"},"
+            + "\"transaction\":{\"name\":\"rent\",\"amount\":1}}",
+        "Repetition frequency is not provided!");
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"frequency\":{\"type\":\"monthly\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},"
+            + "\"transaction\":{\"name\":\"rent\",\"amount\":1}}",
+        "Repetition start date is not provided!");
+    verifyNoInteractions(repetitionService);
+  }
+
+  @Test
+  void contradictoryRepetitionEndsAreRejected() throws Exception {
+    String frequency = "\"frequency\":{\"type\":\"monthly\",\"value\":1},";
+    String template = "\"transaction\":{\"name\":\"rent\",\"amount\":1}";
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"2026-03-01\","
+            + frequency
+            + "\"ending_condition\":{\"ending_type\":\"count\",\"count\":0},"
+            + template
+            + "}",
+        "Repetition count is not provided or is invalid (it should be at least 1)!");
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"2026-03-01\","
+            + frequency
+            + "\"ending_condition\":{\"ending_type\":\"date\",\"ending_date\":\"2026-02-01\"},"
+            + template
+            + "}",
+        "Repetition end date must not be before its start date!");
+    verifyNoInteractions(repetitionService);
+  }
+
+  @Test
+  void repetitionSizeIsBounded() throws Exception {
+    String template = "\"transaction\":{\"name\":\"rent\",\"amount\":1}";
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"daily\",\"value\":1001},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},"
+            + template
+            + "}",
+        "Repetition frequency value must be at most 1000!");
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"daily\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"count\",\"count\":10001},"
+            + template
+            + "}",
+        "Repetition count must be at most 10000!");
+    rejects(
+        post("/api/v1/repetitions"),
+        "{\"start_date\":\"1900-01-01\",\"frequency\":{\"type\":\"daily\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},"
+            + template
+            + "}",
+        "Repetition start date must be at most 10 years in the past!");
+    verifyNoInteractions(repetitionService);
+  }
+
+  @Test
+  void anUnknownCategoryIsRejectedInsteadOfBecomingAnExpense() throws Exception {
+    rejects(
+        post("/api/v1/transactions"),
+        "{\"name\":\"a\",\"amount\":1,\"category\":7}",
+        "Invalid category 7!");
+    verifyNoInteractions(transactionService);
+  }
+
+  @Test
+  void switchingAccountNeedsAnId() throws Exception {
+    rejects(put("/api/v1/user/current-account"), "{}", "Account id is not provided!");
+  }
+
+  @Test
   void aRepetitionValidatesItsTemplateTransaction() throws Exception {
     rejects(
         post("/api/v1/repetitions"),
-        "{\"transaction\":{\"name\":\"" + LONG + "\",\"amount\":1}}",
+        "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"monthly\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},"
+            + "\"transaction\":{\"name\":\""
+            + LONG
+            + "\",\"amount\":1}}",
         "Transaction name must be at most 255 characters!");
     verifyNoInteractions(repetitionService);
   }

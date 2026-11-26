@@ -7,6 +7,7 @@ import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
@@ -17,39 +18,57 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
 public record RepetitionDTO(
     Long id,
-    @JsonProperty("start_date") LocalDate startDate,
-    RepeatingModifierDTO frequency,
-    @JsonProperty("ending_condition") RepeatingEndDTO endingCondition,
-    @JsonProperty("transaction") @Valid TransactionDTO transactionDTO,
+    @JsonProperty("start_date") @NotNull(message = "Repetition start date is not provided!")
+        LocalDate startDate,
+    @NotNull(message = "Repetition frequency is not provided!") @Valid
+        RepetitionFrequencyDTO frequency,
+    @JsonProperty("ending_condition") @NotNull(message = "Repetition end is not provided!") @Valid
+        RepetitionEndDTO endingCondition,
+    @JsonProperty("transaction")
+        @NotNull(message = "Repetition transaction is not provided!")
+        @Valid
+        TransactionDTO transactionDTO,
     Boolean ended) {
 
+  private static final int MAX_YEARS_BACK = 10;
+
   public Repetition toRepetition(LocalDate today) {
+    if (startDate.isBefore(today.minusYears(MAX_YEARS_BACK))) {
+      throw new IllegalArgumentException(
+          String.format(
+              "Repetition start date must be at most %d years in the past!", MAX_YEARS_BACK));
+    }
     Repetition repetition = new Repetition();
     repetition.setStartDate(startDate);
-    repetition.setRepetitionFrequency(repeatingModifierFromDTO(frequency));
-    repetition.setRepetitionEnd(repeatingEndFromDTO(endingCondition));
+    repetition.setRepetitionFrequency(toFrequency(frequency));
+    repetition.setRepetitionEnd(toEnd(endingCondition));
     repetition.setTransaction(transactionDTO.toTransaction(today));
     return repetition;
   }
 
-  private RepetitionEnd repeatingEndFromDTO(RepeatingEndDTO repeatingEndDTO) {
-    String type = repeatingEndDTO.type();
+  private RepetitionEnd toEnd(RepetitionEndDTO end) {
+    String type = end.type();
     if (type == null) {
-      throw new IllegalArgumentException("Repeating end type is not provided!");
+      throw new IllegalArgumentException("Repetition end type is not provided!");
     }
     return switch (type) {
       case "never" -> new RepetitionEndNever();
       case "date" -> {
-        LocalDate date = repeatingEndDTO.date();
+        LocalDate date = end.date();
         if (date == null) {
-          throw new IllegalArgumentException("Repeating end date is not provided!");
+          throw new IllegalArgumentException("Repetition end date is not provided!");
+        }
+        if (date.isBefore(startDate)) {
+          throw new IllegalArgumentException(
+              "Repetition end date must not be before its start date!");
         }
         yield new RepetitionEndDate(date);
       }
       case "count" -> {
-        Integer count = repeatingEndDTO.count();
-        if (count == null) {
-          throw new IllegalArgumentException("Repetition count is not provided!");
+        Integer count = end.count();
+        if (count == null || count < 1) {
+          throw new IllegalArgumentException(
+              "Repetition count is not provided or is invalid (it should be at least 1)!");
         }
         yield new RepetitionEndAfterXTimes(count);
       }
@@ -59,12 +78,12 @@ public record RepetitionDTO(
     };
   }
 
-  private RepetitionFrequency repeatingModifierFromDTO(RepeatingModifierDTO modifier) {
-    String type = modifier.type();
+  private RepetitionFrequency toFrequency(RepetitionFrequencyDTO frequencyDTO) {
+    String type = frequencyDTO.type();
     if (type == null || type.isBlank()) {
       throw new IllegalArgumentException("Repetition frequency type is not provided!");
     }
-    Integer value = modifier.value();
+    Integer value = frequencyDTO.value();
     if (value == null || value < 1) {
       throw new IllegalArgumentException(
           "Repetition frequency value is not provided or is invalid!");

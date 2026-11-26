@@ -14,6 +14,6 @@ public class RepetitionFrequencyYears extends RepetitionFrequency {
 
   @Override
   public LocalDate getNthDate(LocalDate startDate, int n) {
-    return startDate.plusYears((long) super.value * n);
+    return startDate.plusYears((long) getValue() * n);
   }
 }
