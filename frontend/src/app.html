@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <link href="%sveltekit.assets%/favicon.png" rel="icon" />
     <meta content="width=device-width, initial-scale=1" name="viewport" />
-    <script>
+    <script nonce="%sveltekit.nonce%">
       // Apply the stored or preferred theme before first paint to avoid a flash.
       const stored = localStorage.getItem("theme");
       const dark = stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;

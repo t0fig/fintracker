@@ -10,7 +10,24 @@ export default defineConfig({
     sveltekit({
       preprocess: vitePreprocess(),
       compilerOptions: { runes: true },
-      adapter: adapter()
+      adapter: adapter(),
+      // Kit adds nonces or hashes for its own scripts; app.html's theme script
+      // carries %sveltekit.nonce%.
+      csp: {
+        mode: "auto",
+        directives: {
+          "default-src": ["self"],
+          "script-src": ["self"],
+          "style-src": ["self", "unsafe-inline"],
+          "img-src": ["self", "data:"],
+          "font-src": ["self"],
+          "connect-src": ["self"],
+          "form-action": ["self"],
+          "frame-ancestors": ["none"],
+          "base-uri": ["self"],
+          "object-src": ["none"]
+        }
+      }
     })
   ],
   server: { host: "localhost", port: 3000, strictPort: true },
