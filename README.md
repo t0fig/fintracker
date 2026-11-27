@@ -5,8 +5,8 @@ with tags, define recurring transactions, export to CSV or a generated PDF
 report.
 
 Authentication uses the OIDC authorization code flow through Keycloak. The
-access token never reaches the browser: the SvelteKit server keeps it in an
-encrypted session cookie and attaches it per request.
+access token never reaches the browser: it stays in the SvelteKit server's
+memory, behind an opaque session cookie.
 
 ## Features
 
@@ -41,8 +41,7 @@ reach either database, and the API reaches Keycloak privately.
 
 nginx routes `/auth/` to Keycloak and everything else to the frontend. The
 frontend is a confidential OIDC client using
-[openid-client](https://github.com/panva/openid-client): tokens stay in server
-memory and the browser holds only an opaque session cookie.
+[openid-client](https://github.com/panva/openid-client).
 
 ## Stack
 
@@ -74,8 +73,7 @@ cp .env.template .env       # then fill it in, see Configuration
 docker compose up -d --build
 ```
 
-Open <https://fintracker.com> and register. The Keycloak admin console is at
-<https://fintracker.com/auth>.
+Open <https://fintracker.com> and register.
 
 ```bash
 docker compose down         # keeps data
@@ -83,10 +81,7 @@ docker compose down -v      # deletes both databases
 ```
 
 `down -v` is also the only way to apply edits to the Keycloak realm import,
-since Keycloak imports a realm only when it does not already exist. It is
-required once after upgrading past the 2024 schema too: Flyway creates the
-application schema from its own baseline and refuses a database Hibernate
-built.
+since Keycloak imports a realm only when it does not already exist.
 
 ## Configuration
 
@@ -101,35 +96,46 @@ built.
 
 ## Development
 
-`docker-compose.override.yml` publishes PostgreSQL on `127.0.0.1:5432`,
-Keycloak on `8081` and the API on `8080`, so either half can run on the host
-against containerised dependencies.
+`compose.dev.yml` publishes PostgreSQL on `127.0.0.1:5432`, Keycloak on
+`127.0.0.1:8081` and the API on `127.0.0.1:8080`. The Keycloak admin console
+is reachable only there, at <http://localhost:8081/auth/admin/>.
 
 ```bash
-docker compose stop api
-cd backend && ./gradlew bootRun
-
-docker compose stop frontend
-cd frontend && npm ci && npm run dev
+docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
 ```
 
-The backend reads `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`,
-`ISSUER` and `JWK_SET_URI`. The frontend reads a `frontend/.env` containing
-`API`, `KEYCLOAK_ISSUER`, `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_CLIENT_SECRET` and
-`ORIGIN`. Signing in also needs `${ORIGIN}/signin/callback` among the
-`fintracker` client's redirect URIs in Keycloak.
-
-Tool versions are pinned in `mise.toml`. Without a local JDK, Gradle build and
-format tasks can run in a container instead:
+To run the API on the host, stop its container and point it at the published
+ports. The containerised frontend then cannot reach it, so run the frontend on
+the host too.
 
 ```bash
-docker run --rm -v "$PWD/backend":/src -w /src eclipse-temurin:21-jdk-alpine \
-  ./gradlew --no-daemon spotlessApply
+docker compose stop api frontend
+cd backend && \
+  DATABASE_URL=jdbc:postgresql://localhost:5432/fintracker_db \
+  DATABASE_USERNAME=... DATABASE_PASSWORD=... \
+  ISSUER=https://fintracker.com/auth/realms/fintracker \
+  JWK_SET_URI=http://localhost:8081/auth/realms/fintracker/protocol/openid-connect/certs \
+  ./gradlew bootRun
 ```
 
-That covers `bootJar`, `spotlessCheck` and `wrapper`. Running `bootRun` this
-way needs the container on the compose network, so a local JDK is simpler for
-the app itself.
+The host frontend reads `frontend/.env` with `API=http://localhost:8080/api/v1`,
+`KEYCLOAK_ISSUER=https://fintracker.com/auth/realms/fintracker`,
+`KEYCLOAK_CLIENT_ID=fintracker`, `KEYCLOAK_CLIENT_SECRET` and
+`ORIGIN=http://localhost:3000`. Node does not read the mkcert store, so pass
+the root explicitly, and add `http://localhost:3000/signin/callback` to the
+`fintracker` client's redirect URIs in the admin console.
+
+```bash
+cd frontend && npm ci && NODE_EXTRA_CA_CERTS=../volumes/tls/rootCA.pem npm run dev
+```
+
+Tool versions are pinned in `mise.toml`. Without a local JDK, Gradle tasks can
+run in a container; the cache mount saves downloading Gradle on every run:
+
+```bash
+docker run --rm -v "$PWD/backend":/src -v "$HOME/.gradle":/root/.gradle \
+  -w /src eclipse-temurin:21-jdk-alpine ./gradlew --no-daemon spotlessApply
+```
 
 ## Testing
 
@@ -145,7 +151,7 @@ Integration tests start their own PostgreSQL container, so `check` and
 the Gradle container that means passing the daemon socket through:
 
 ```bash
-docker run --rm -v "$PWD/backend":/src \
+docker run --rm -v "$PWD/backend":/src -v "$HOME/.gradle":/root/.gradle \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -e DOCKER_HOST=unix:///var/run/docker.sock \
   -e TESTCONTAINERS_RYUK_DISABLED=true \
@@ -156,11 +162,7 @@ The socket source is `/var/run/docker.sock`, the path inside the VM, because
 Rancher Desktop cannot bind-mount the host-side `~/.rd/docker.sock`. Ryuk,
 the Testcontainers reaper, is disabled because it would need its own
 connection back from a sibling container; the JVM shutdown hook removes the
-database container instead, so a killed run can leave it behind. Testcontainers is pinned to 1.21.4 in `build.gradle`, because the version Spring
-Boot manages asks for a Docker API that Docker 29 rejects.
-
-Tests marked `@Disabled` are not broken. Each one encodes correct behaviour
-against a defect that still exists, and names the defect in its reason.
+database container instead, so a killed run can leave it behind.
 
 ## Layout
 
@@ -178,4 +180,6 @@ volumes/        nginx config, Keycloak realm, TLS material
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The PDF reports use iText, which is licensed
+under the AGPL-3.0, so a deployment that includes the report feature is
+subject to the AGPL as well.
