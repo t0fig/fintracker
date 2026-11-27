@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.controller;
 
 import static me.t0fig.fintracker.controller.JwtFixture.bearer;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -8,25 +9,33 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
+import java.time.LocalDate;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.UserService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 @WebMvcTest(CSVImportExportController.class)
@@ -53,7 +62,7 @@ class CSVImportExportControllerTest {
         .thenReturn("Name,Category\ncoffee,EXPENSE\n");
 
     mockMvc
-        .perform(get("/api/v1/csv").with(bearer()))
+        .perform(exportRequest("{}"))
         .andExpect(status().isOk())
         .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
         .andExpect(
@@ -63,27 +72,42 @@ class CSVImportExportControllerTest {
   }
 
   @Test
-  void theSeparatorParameterIsSnakeCase() throws Exception {
+  void theExportOptionsAreSnakeCaseFieldsOfTheBody() throws Exception {
     when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
         .thenReturn("");
 
     mockMvc
-        .perform(get("/api/v1/csv").param("field_separator", ";").with(bearer()))
+        .perform(
+            exportRequest(
+                """
+                {"start": "2026-01-01", "category": 0, "tags": ["food"],
+                 "field_separator": ";", "include_header": false,
+                 "encrypted": true, "password": "secret"}
+                """))
         .andExpect(status().isOk());
 
-    verify(csvImportExportService).export(eq(account), any(), eq(";"), any(), any(), any());
+    ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
+    verify(csvImportExportService)
+        .export(eq(account), filter.capture(), eq(";"), eq(false), eq(true), eq("secret"));
+    assertThat(filter.getValue().start()).isEqualTo(LocalDate.of(2026, 1, 1));
+    assertThat(filter.getValue().category()).isEqualTo(Category.INCOME);
+    assertThat(filter.getValue().tags()).containsExactly("food");
   }
 
   @Test
-  void theHeaderFlagIsSnakeCaseToo() throws Exception {
-    when(csvImportExportService.export(eq(account), any(), any(), any(), any(), any()))
-        .thenReturn("");
-
+  void theExportIsNoLongerAGetWithTheFiltersInTheUrl() throws Exception {
     mockMvc
-        .perform(get("/api/v1/csv").param("include_header", "false").with(bearer()))
-        .andExpect(status().isOk());
+        .perform(get("/api/v1/csv").param("password", "secret").with(bearer()))
+        .andExpect(status().is4xxClientError());
+    Mockito.verifyNoInteractions(csvImportExportService);
+  }
 
-    verify(csvImportExportService).export(eq(account), any(), any(), eq(false), any(), any());
+  @Test
+  void theExportRequestDoesNotPrintThePassword() {
+    CsvExportDTO request =
+        new CsvExportDTO(null, null, null, null, null, null, null, null, true, "secret");
+
+    assertThat(request.toString()).doesNotContain("secret");
   }
 
   @Test
@@ -96,6 +120,44 @@ class CSVImportExportControllerTest {
         .andExpect(status().isNoContent());
 
     verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
+  }
+
+  @Test
+  void theImportPasswordIsReadFromTheBody() throws Exception {
+    MockMultipartFile file =
+        new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
+    MockMultipartFile password =
+        new MockMultipartFile("password", "", "text/plain", "secret".getBytes());
+
+    mockMvc
+        .perform(
+            multipart("/api/v1/csv")
+                .file(file)
+                .file(password)
+                .param("encrypted", "true")
+                .with(bearer()))
+        .andExpect(status().isNoContent());
+
+    verify(csvImportExportService).importCSV(eq(account), any(), isNull(), eq(true), eq("secret"));
+  }
+
+  @Test
+  void anImportPasswordInTheUrlIsIgnored() throws Exception {
+    MockMultipartFile file =
+        new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
+
+    mockMvc
+        .perform(multipart("/api/v1/csv").file(file).param("password", "secret").with(bearer()))
+        .andExpect(status().isNoContent());
+
+    verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
+  }
+
+  private static MockHttpServletRequestBuilder exportRequest(String json) {
+    return post("/api/v1/csv/export")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(json)
+        .with(bearer());
   }
 
   @Test

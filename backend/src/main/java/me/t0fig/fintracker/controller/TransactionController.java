@@ -13,6 +13,8 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -53,17 +55,11 @@ public class TransactionController {
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
-      @RequestParam(required = false) Integer page,
-      @RequestParam(required = false) Integer size) {
+      @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
     Account account = userService.getCurrentAccountOfUser(auth);
     TransactionFilter filter = TransactionFilter.of(start, end, category, tags, min, max);
-    if (page == null && size == null) {
-      return ResponseEntity.ok(
-          transactionService.list(account, filter).stream().map(Transaction::toDTO).toList());
-    }
     Page<Transaction> result =
-        transactionService.page(
-            account, filter, page == null ? 0 : page, size == null ? DEFAULT_PAGE_SIZE : size);
+        transactionService.page(account, filter, pageable.getPageNumber(), pageable.getPageSize());
     return ResponseEntity.ok()
         .header("X-Total-Count", String.valueOf(result.getTotalElements()))
         .body(result.getContent().stream().map(Transaction::toDTO).toList());

@@ -1,28 +1,27 @@
 package me.t0fig.fintracker.controller;
 
+import jakarta.validation.Valid;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import me.t0fig.fintracker.exception.InvalidInputException;
-import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.UserService;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -45,28 +44,17 @@ public class CSVImportExportController {
     this.clock = clock;
   }
 
-  @GetMapping
+  @PostMapping("/export")
   public ResponseEntity<String> export(
-      Authentication auth,
-      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate start,
-      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
-      @RequestParam(required = false) Integer category,
-      @RequestParam(required = false) List<String> tags,
-      @RequestParam(required = false) BigDecimal min,
-      @RequestParam(required = false) BigDecimal max,
-      @RequestParam(name = "field_separator", required = false) String fieldSeparator,
-      @RequestParam(name = "include_header", required = false) Boolean includeHeader,
-      @RequestParam(required = false) Boolean encrypted,
-      @RequestParam(required = false) String password) {
+      Authentication auth, @Valid @RequestBody CsvExportDTO request) {
     String csv =
         csvImportExportService.export(
             userService.getCurrentAccountOfUser(auth),
-            TransactionFilter.of(start, end, category, tags, min, max),
-            fieldSeparator,
-            includeHeader,
-            encrypted,
-            password);
+            request.filter(),
+            request.fieldSeparator(),
+            request.includeHeader(),
+            request.encrypted(),
+            request.password());
     return ResponseEntity.ok()
         .contentType(CSV)
         .header(
@@ -84,7 +72,7 @@ public class CSVImportExportController {
       @RequestParam("file") MultipartFile file,
       @RequestParam(name = "field_separator", required = false) String fieldSeparator,
       @RequestParam(required = false) Boolean encrypted,
-      @RequestParam(required = false) String password) {
+      @RequestPart(required = false) String password) {
     if (!looksLikeCsv(file)) {
       throw new InvalidInputException("The file type should be csv!");
     }

@@ -2,8 +2,11 @@ import { readJson } from "#lib/utils/apiError.ts";
 import { get, post, put, remove } from "#lib/utils/requestHelpers.ts";
 import type { Transaction } from "#lib/api.ts";
 
-export const getTransactions = async (query: string, accessToken: string): Promise<Transaction[]> =>
-  readJson(await get("/transactions?" + query, accessToken));
+export const getTransactions = async (query: URLSearchParams, accessToken: string) => {
+  const res = await get("/transactions?" + query, accessToken);
+  const transactions = await readJson<Transaction[]>(res);
+  return { transactions, total: Number(res.headers.get("x-total-count") ?? transactions.length) };
+};
 
 export const getTransaction = async (id: string, accessToken: string): Promise<Transaction> =>
   readJson(await get(`/transactions/${id}`, accessToken));
@@ -26,10 +29,11 @@ export const modifyTransaction = (id: string, transaction: Transaction, accessTo
 export const removeTransaction = (id: string, accessToken: string) =>
   remove(`/transactions/${id}`, accessToken);
 
-export const getPdfReport = (query: string, accessToken: string) =>
+export const getPdfReport = (query: URLSearchParams, accessToken: string) =>
   get("/report?" + query, accessToken);
 
-export const getCsv = (query: string, accessToken: string) => get("/csv?" + query, accessToken);
+export const exportCsv = (request: object, accessToken: string) =>
+  post("/csv/export", request, accessToken);
 
-export const importCsv = (query: string, body: FormData, accessToken: string) =>
+export const importCsv = (query: URLSearchParams, body: FormData, accessToken: string) =>
   post("/csv?" + query, body, accessToken);

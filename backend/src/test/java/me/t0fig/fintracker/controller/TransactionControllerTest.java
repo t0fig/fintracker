@@ -2,6 +2,7 @@ package me.t0fig.fintracker.controller;
 
 import static me.t0fig.fintracker.controller.JwtFixture.bearer;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -38,6 +39,7 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -79,7 +81,8 @@ class TransactionControllerTest {
 
   @Test
   void listingReturnsTheWireShape() throws Exception {
-    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
+    when(transactionService.page(eq(account), any(), eq(0), eq(50)))
+        .thenReturn(new PageImpl<>(List.of(stored())));
 
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
@@ -95,6 +98,8 @@ class TransactionControllerTest {
 
   @Test
   void filterDatesAreParsedFromIsoDates() throws Exception {
+    when(transactionService.page(eq(account), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+
     mockMvc
         .perform(
             get("/api/v1/transactions")
@@ -104,7 +109,7 @@ class TransactionControllerTest {
         .andExpect(status().isOk());
 
     ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
-    verify(transactionService).list(eq(account), filter.capture());
+    verify(transactionService).page(eq(account), filter.capture(), anyInt(), anyInt());
     Assertions.assertThat(filter.getValue().start()).isEqualTo(LocalDate.of(2026, 1, 1));
     Assertions.assertThat(filter.getValue().end()).isEqualTo(LocalDate.of(2026, 1, 31));
   }
@@ -136,18 +141,31 @@ class TransactionControllerTest {
   }
 
   @Test
-  void withoutPageParametersTheWholeListIsReturned() throws Exception {
-    when(transactionService.list(eq(account), any())).thenReturn(List.of(stored()));
+  void withoutPageParametersTheFirstFiftyAreReturnedWithTheTotal() throws Exception {
+    when(transactionService.page(eq(account), any(), eq(0), eq(50)))
+        .thenReturn(new PageImpl<>(List.of(stored()), PageRequest.of(0, 50), 120));
 
     mockMvc
         .perform(get("/api/v1/transactions").with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(MockMvcResultMatchers.header().doesNotExist("X-Total-Count"));
+        .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "120"));
+  }
+
+  @Test
+  void theClientCannotChooseTheSortOrder() throws Exception {
+    when(transactionService.page(eq(account), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+
+    mockMvc
+        .perform(get("/api/v1/transactions").param("sort", "amount,asc").with(bearer()))
+        .andExpect(status().isOk());
+
+    verify(transactionService).page(eq(account), any(), eq(0), eq(50));
   }
 
   @Test
   void everyFilterParameterIsOptional() throws Exception {
-    when(transactionService.list(eq(account), eq(TransactionFilter.NONE))).thenReturn(List.of());
+    when(transactionService.page(eq(account), eq(TransactionFilter.NONE), eq(0), eq(50)))
+        .thenReturn(Page.empty());
 
     mockMvc.perform(get("/api/v1/transactions").with(bearer())).andExpect(status().isOk());
   }
@@ -292,11 +310,13 @@ class TransactionControllerTest {
 
   @Test
   void theOperatingAccountIsNeverTakenFromTheRequest() throws Exception {
+    when(transactionService.page(any(), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+
     mockMvc
         .perform(get("/api/v1/transactions").param("account", "999").with(bearer()))
         .andExpect(status().isOk());
 
-    verify(transactionService).list(ArgumentMatchers.same(account), any());
+    verify(transactionService).page(ArgumentMatchers.same(account), any(), anyInt(), anyInt());
     Mockito.verifyNoMoreInteractions(transactionService);
   }
 }

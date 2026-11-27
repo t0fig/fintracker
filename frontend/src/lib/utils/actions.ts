@@ -49,14 +49,18 @@ export const submit = async (form: FormData, call: () => Promise<Response>, succ
   return { successMsg };
 };
 
+export const failLoad = (cause: unknown): never => {
+  if (cause instanceof ApiError && cause.status === 404) {
+    error(404, cause.message);
+  }
+  console.error("Loading the page failed:", cause);
+  error(502, UNREACHABLE);
+};
+
 export const loadOrFail = async <T>(load: () => Promise<T>): Promise<T> => {
   try {
     return await load();
   } catch (cause) {
-    if (cause instanceof ApiError && cause.status === 404) {
-      error(404, cause.message);
-    }
-    console.error("Loading the page failed:", cause);
-    error(502, UNREACHABLE);
+    return failLoad(cause);
   }
 };
