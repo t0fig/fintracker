@@ -19,6 +19,11 @@ spring:
     properties:
       hibernate:
         default_batch_fetch_size: 50
+springdoc:
+  writer-with-order-by-keys: true
+  default-produces-media-type: application/json
+  api-docs:
+    version: openapi_3_1
 com:
   c4-soft:
     springaddons:

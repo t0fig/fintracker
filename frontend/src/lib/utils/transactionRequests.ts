@@ -1,6 +1,6 @@
 import { readJson } from "#lib/utils/apiError.ts";
 import { get, post, put, remove } from "#lib/utils/requestHelpers.ts";
-import type { Transaction } from "#lib/api.ts";
+import type { Transaction, TransactionRequest } from "#lib/api.ts";
 
 export const getTransactions = async (query: URLSearchParams, accessToken: string) => {
   const res = await get("/transactions?" + query, accessToken);
@@ -20,11 +20,14 @@ export const getIncome = async (accessToken: string): Promise<number> =>
 export const getBalance = async (accessToken: string): Promise<number> =>
   readJson(await get("/transactions/balance", accessToken));
 
-export const addTransaction = (transaction: Transaction, accessToken: string) =>
+export const addTransaction = (transaction: TransactionRequest, accessToken: string) =>
   post("/transactions", transaction, accessToken);
 
-export const modifyTransaction = (id: string, transaction: Transaction, accessToken: string) =>
-  put(`/transactions/${id}`, transaction, accessToken);
+export const modifyTransaction = (
+  id: string,
+  transaction: TransactionRequest,
+  accessToken: string
+) => put(`/transactions/${id}`, transaction, accessToken);
 
 export const removeTransaction = (id: string, accessToken: string) =>
   remove(`/transactions/${id}`, accessToken);

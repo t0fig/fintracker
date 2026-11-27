@@ -7,6 +7,7 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.dto.CategoryDTO;
 import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -44,6 +46,7 @@ public class CategoryController {
         categoryService.getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth)).toDTO());
   }
 
+  @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(
       Authentication auth, @Valid @RequestBody CategoryDTO categoryDTO) {
@@ -52,6 +55,7 @@ public class CategoryController {
     return ResponseEntity.created(URI.create("/api/v1/categories/" + id)).body(id);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody CategoryDTO categoryDTO) {
@@ -60,6 +64,7 @@ public class CategoryController {
     return ResponseEntity.noContent().build();
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     categoryService.deleteByIdAndAccount(id, userService.getCurrentAccountOfUser(auth));

@@ -13,10 +13,12 @@ import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -58,7 +61,7 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
       @RequestParam(required = false) String q,
-      @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
+      @ParameterObject @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
     Account account = userService.getCurrentAccountOfUser(auth);
     TransactionFilter filter =
         TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q);
@@ -77,6 +80,7 @@ public class TransactionController {
             .toDTO());
   }
 
+  @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(
       Authentication auth, @Valid @RequestBody TransactionDTO transactionDTO) {
@@ -87,6 +91,7 @@ public class TransactionController {
     return ResponseEntity.created(URI.create("/api/v1/transactions/" + id)).body(id);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth,
@@ -99,6 +104,7 @@ public class TransactionController {
     return ResponseEntity.noContent().build();
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     transactionService.deleteTransactionByIdAndAccount(

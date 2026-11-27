@@ -8,6 +8,7 @@ import java.util.List;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -50,6 +52,7 @@ public class RepetitionController {
             .toDTO(LocalDate.now(clock)));
   }
 
+  @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(
       Authentication auth, @Valid @RequestBody RepetitionDTO repetitionDTO) {
@@ -60,6 +63,7 @@ public class RepetitionController {
     return ResponseEntity.created(URI.create("/api/v1/repetitions/" + id)).body(id);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
@@ -70,6 +74,7 @@ public class RepetitionController {
     return ResponseEntity.noContent().build();
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     repetitionService.deleteByIdAndAccount(id, userService.getCurrentAccountOfUser(auth));

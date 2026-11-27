@@ -9,7 +9,7 @@ import { loadConfig } from "@sveltejs/load-config";
 const svelteConfig = (await loadConfig("./", { traverse: false }))?.config;
 
 export default defineConfig(
-  { ignores: ["build/", ".svelte-kit/", "node_modules/"] },
+  { ignores: ["build/", ".svelte-kit/", "node_modules/", "src/lib/api-types.ts"] },
   js.configs.recommended,
   ts.configs.recommended,
   svelte.configs.recommended,

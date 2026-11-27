@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.model.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -21,7 +22,11 @@ public record TransactionDTO(
     @Size(max = 255, message = "Transaction payee must be at most 255 characters!") String payee,
     @Size(max = 255, message = "Transaction memo must be at most 255 characters!") String memo,
     TransactionType type,
-    @JsonProperty("category_id") Long categoryId,
+    @JsonProperty("category_id")
+        @Schema(
+            types = {"integer", "null"},
+            format = "int64")
+        Long categoryId,
     @DecimalMax(
             value = "100000000000000000",
             inclusive = false,

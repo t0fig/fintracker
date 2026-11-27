@@ -7,6 +7,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.UserService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -43,6 +45,7 @@ public class AccountController {
     return ResponseEntity.ok(accountService.getByIdAndOwner(id, userService.getUser(auth)).toDTO());
   }
 
+  @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody AccountDTO accountDTO) {
     Long id =
@@ -50,6 +53,7 @@ public class AccountController {
     return ResponseEntity.created(URI.create("/api/v1/accounts/" + id)).body(id);
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody AccountDTO accountDTO) {
@@ -58,6 +62,7 @@ public class AccountController {
     return ResponseEntity.noContent().build();
   }
 
+  @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
   public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
     accountService.deleteByIdAndOwner(id, userService.getUser(auth));

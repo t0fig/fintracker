@@ -44,6 +44,7 @@ dependencies {
     implementation 'org.thymeleaf:thymeleaf'
     implementation 'com.itextpdf:html2pdf:6.3.4'
     implementation 'de.siegmar:fastcsv:3.6.0'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
@@ -63,6 +64,9 @@ tasks.withType(Test).configureEach {
     // defect can be shown to fail before the fix.
     if (project.hasProperty('runDisabled')) {
         systemProperty 'junit.jupiter.conditions.deactivate', 'org.junit.*DisabledCondition'
+    }
+    if (project.hasProperty('updateOpenApi')) {
+        systemProperty 'fintracker.updateOpenApi', 'true'
     }
 }
 

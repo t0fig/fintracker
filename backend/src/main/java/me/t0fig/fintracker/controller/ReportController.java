@@ -33,7 +33,7 @@ public class ReportController {
     this.userService = userService;
   }
 
-  @GetMapping
+  @GetMapping(produces = MediaType.APPLICATION_PDF_VALUE)
   public ResponseEntity<byte[]> getReport(
       Authentication auth,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

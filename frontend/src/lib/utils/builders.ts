@@ -1,9 +1,16 @@
-import type { EndingType, FrequencyType, Repetition, Transaction } from "#lib/api.ts";
+import type {
+  EndingType,
+  FrequencyType,
+  Repetition,
+  RepetitionRequest,
+  Transaction,
+  TransactionRequest
+} from "#lib/api.ts";
 import type { RepetitionInput, TransactionInput } from "#lib/utils/schemas.ts";
 
 type TemplateInput = Omit<TransactionInput, "date">;
 
-const template = (input: TemplateInput): Transaction => ({
+const template = (input: TemplateInput): TransactionRequest => ({
   payee: input.payee,
   amount: input.amount,
   type: input.type,
@@ -11,12 +18,12 @@ const template = (input: TemplateInput): Transaction => ({
   memo: input.memo
 });
 
-export const buildTransaction = (input: TransactionInput): Transaction => ({
+export const buildTransaction = (input: TransactionInput): TransactionRequest => ({
   ...template(input),
   date: input.date
 });
 
-export const buildRepetition = (input: RepetitionInput): Repetition => ({
+export const buildRepetition = (input: RepetitionInput): RepetitionRequest => ({
   start_date: input.startDate,
   frequency: { type: input.frequencyType, value: input.frequencyValue },
   ending_condition: {
@@ -31,7 +38,7 @@ export type TransactionDraft = Partial<Transaction>;
 export type RepetitionDraft = {
   start_date?: string;
   frequency?: Partial<Repetition["frequency"]>;
-  ending_condition?: Repetition["ending_condition"];
+  ending_condition?: Partial<Repetition["ending_condition"]>;
   transaction?: TransactionDraft;
 };
 
