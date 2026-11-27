@@ -30,8 +30,6 @@
     if (target > 1) params.set("page", String(target));
     return `${resolve("/transactions")}?${params}`;
   };
-  const typeFilterValue = (value: string): "" | 0 | 1 =>
-    value === "0" ? 0 : value === "1" ? 1 : "";
 
   let exportEncrypted = $state(false);
   let importEncrypted = $state(false);
@@ -45,10 +43,13 @@
 </svelte:head>
 
 {#snippet filterInputs()}
-  {#each ["start", "end", "min", "max", "category"] as const as key (key)}
+  {#each ["start", "end", "min", "max", "type", "q"] as const as key (key)}
     {#if data.filter[key]}
       <input name={key} type="hidden" value={data.filter[key]} />
     {/if}
+  {/each}
+  {#each data.filter.category_id as id (id)}
+    <input name="category_id" type="hidden" value={id} />
   {/each}
   {#each data.filter.tags as tag (tag)}
     <input name="tags" type="hidden" value={tag} />
@@ -104,13 +105,13 @@
           </div>
           <RadioGroup
             legend="Type"
-            name="category"
+            name="type"
             options={[
               { value: "", label: "Any" },
-              { value: 0, label: TYPE_LABELS.income },
-              { value: 1, label: TYPE_LABELS.expense }
+              { value: "income", label: TYPE_LABELS.income },
+              { value: "expense", label: TYPE_LABELS.expense }
             ]}
-            value={typeFilterValue(data.filter.category)}
+            value={data.filter.type}
           />
           <TagInput
             label="Tags"

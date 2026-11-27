@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
@@ -56,9 +58,49 @@ class CategoryServiceTest {
         .build();
   }
 
+  private void givenCategories(Category... categories) {
+    when(categoryRepository.findAllByAccountOrderByPositionAscIdAsc(account))
+        .thenReturn(List.of(categories));
+  }
+
+  private static Transaction named(TransactionType type, String category) {
+    Transaction transaction = transaction(type, null);
+    transaction.setCategory(Category.named(category));
+    return transaction;
+  }
+
+  @Test
+  void anImportedNameUsesTheExistingCategoryOrCreatesOneOnceWithTheRowsType() {
+    givenCategories(groceries);
+    when(categoryRepository.nextPosition(account)).thenReturn(14);
+    when(categoryRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    Transaction rewe = named(TransactionType.EXPENSE, "Groceries");
+    Transaction bonus = named(TransactionType.INCOME, "Bonus");
+    Transaction secondBonus = named(TransactionType.INCOME, "Bonus");
+
+    service.resolveAll(account, List.of(rewe, bonus, secondBonus));
+
+    assertThat(rewe.getCategory()).isSameAs(groceries);
+    assertThat(bonus.getCategory()).isSameAs(secondBonus.getCategory());
+    assertThat(bonus.getCategory().getKind()).isEqualTo(TransactionType.INCOME);
+    assertThat(bonus.getCategory().getGroupName()).isEqualTo("Imported");
+    assertThat(bonus.getCategory().getAccount()).isSameAs(account);
+    verify(categoryRepository, times(1)).save(any());
+  }
+
+  @Test
+  void anImportedNameOfTheOtherKindIsRejected() {
+    givenCategories(groceries);
+
+    assertThatThrownBy(
+            () -> service.resolveAll(account, List.of(named(TransactionType.INCOME, "Groceries"))))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Category Groceries is for expense transactions!");
+  }
+
   @Test
   void aTransactionGetsTheAccountsCategoryForTheRequestedId() {
-    when(categoryRepository.findByIdAndAccount(5L, account)).thenReturn(Optional.of(groceries));
+    givenCategories(groceries);
     Transaction transaction = transaction(TransactionType.EXPENSE, 5L);
 
     service.resolve(account, transaction);
@@ -77,7 +119,7 @@ class CategoryServiceTest {
 
   @Test
   void aCategoryOfTheOtherKindIsRejected() {
-    when(categoryRepository.findByIdAndAccount(5L, account)).thenReturn(Optional.of(groceries));
+    givenCategories(groceries);
 
     assertThatThrownBy(() -> service.resolve(account, transaction(TransactionType.INCOME, 5L)))
         .isInstanceOf(InvalidInputException.class)
@@ -86,7 +128,7 @@ class CategoryServiceTest {
 
   @Test
   void aCategoryOutsideTheAccountIsABadRequest() {
-    when(categoryRepository.findByIdAndAccount(6L, account)).thenReturn(Optional.empty());
+    givenCategories(groceries);
 
     assertThatThrownBy(() -> service.resolve(account, transaction(TransactionType.EXPENSE, 6L)))
         .isInstanceOf(InvalidInputException.class)

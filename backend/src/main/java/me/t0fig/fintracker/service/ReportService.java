@@ -3,6 +3,7 @@ package me.t0fig.fintracker.service;
 import com.itextpdf.html2pdf.HtmlConverter;
 import java.io.ByteArrayOutputStream;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
@@ -13,6 +14,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -30,10 +32,15 @@ public class ReportService {
 
   private final TemplateEngine templateEngine;
   private final TransactionService transactionService;
+  private final CategoryService categoryService;
 
-  public ReportService(TemplateEngine templateEngine, TransactionService transactionService) {
+  public ReportService(
+      TemplateEngine templateEngine,
+      TransactionService transactionService,
+      CategoryService categoryService) {
     this.templateEngine = templateEngine;
     this.transactionService = transactionService;
+    this.categoryService = categoryService;
   }
 
   public byte[] generateReport(Account account, TransactionFilter filter) {
@@ -50,12 +57,15 @@ public class ReportService {
     Context context = new Context();
     context.setVariable("transactions", transactions.stream().map(ReportRow::new).toList());
     context.setVariable("time_period", describePeriod(filter));
-    context.setVariable("categories", filter.type() == null ? "all" : label(filter.type()));
+    context.setVariable("types", filter.type() == null ? "all" : label(filter.type()));
+    context.setVariable("categories", describeCategories(account, filter));
     context.setVariable("tags", filter.tags() == null ? NONE : String.join(", ", filter.tags()));
     context.setVariable("amount", describeAmount(filter));
+    context.setVariable("search", filter.query() == null ? NONE : filter.query());
     context.setVariable("income", income);
     context.setVariable("spending", spending);
     context.setVariable("saved", income.subtract(spending));
+    context.setVariable("spending_by_category", spendingByCategory(expenses, spending));
     context.setVariable("biggest_spending", biggestSpending(expenses));
     context.setVariable(
         "days_by_amount",
@@ -148,18 +158,61 @@ public class ReportService {
     return type == TransactionType.INCOME ? "Income" : "Expense";
   }
 
+  private static String categoryName(Transaction transaction) {
+    return transaction.getCategory() == null
+        ? Category.UNCATEGORISED
+        : transaction.getCategory().getName();
+  }
+
+  private String describeCategories(Account account, TransactionFilter filter) {
+    if (!filter.filtersCategories()) {
+      return "all";
+    }
+    Stream<String> named =
+        categoryService.getAllByAccount(account).stream()
+            .filter(category -> filter.categoryIds().contains(category.getId()))
+            .map(Category::getName);
+    return Stream.concat(
+            named, filter.uncategorised() ? Stream.of(Category.UNCATEGORISED) : Stream.empty())
+        .collect(Collectors.joining(", "));
+  }
+
+  private static List<CategoryShare> spendingByCategory(
+      List<Transaction> expenses, BigDecimal spending) {
+    return spentBy(expenses.stream().map(t -> Map.entry(categoryName(t), t.getAmount())))
+        .entrySet()
+        .stream()
+        .sorted(
+            Entry.<String, BigDecimal>comparingByValue()
+                .reversed()
+                .thenComparing(Entry.comparingByKey()))
+        .map(e ->
+            new CategoryShare(
+                e.getKey(),
+                e.getValue().setScale(2, RoundingMode.HALF_UP),
+                e.getValue()
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(spending, 0, RoundingMode.HALF_UP)
+                    + "%"))
+        .toList();
+  }
+
+  public record CategoryShare(String name, BigDecimal amount, String share) {}
+
   public record ReportRow(
-      String name,
+      String payee,
+      String type,
       String category,
       BigDecimal amount,
       String tags,
-      String description,
+      String memo,
       String date) {
 
     ReportRow(Transaction transaction) {
       this(
           transaction.getPayee(),
           label(transaction.getType()),
+          transaction.getCategory() == null ? "" : transaction.getCategory().getName(),
           transaction.getAmount(),
           transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
           transaction.getMemo(),

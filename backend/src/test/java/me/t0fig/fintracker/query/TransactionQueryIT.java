@@ -9,12 +9,16 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -34,7 +38,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 class TransactionQueryIT extends AbstractPostgresIT {
 
   private static final AtomicInteger SEQ = new AtomicInteger();
-  private static final int INCOME = 0;
 
   @Autowired private UserRepository userRepository;
   @Autowired private AccountRepository accountRepository;
@@ -42,6 +45,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   private TransactionTemplate transactions;
   private Account account;
+  private Map<String, Long> categoryIds;
 
   @Autowired
   void transactionTemplate(PlatformTransactionManager manager) {
@@ -52,17 +56,32 @@ class TransactionQueryIT extends AbstractPostgresIT {
   void freshAccount() {
     String id = "query-" + SEQ.incrementAndGet();
     account = userRepository.save(new User(id, "kc-" + id)).getAccounts().getFirst();
+    categoryIds =
+        account.getCategories().stream()
+            .collect(Collectors.toMap(Category::getName, Category::getId));
   }
 
   private Transaction add(
       String name, TransactionType type, double amount, LocalDate date, String... tags) {
+    return add(name, "", null, type, amount, date, tags);
+  }
+
+  private Transaction add(
+      String name,
+      String memo,
+      String category,
+      TransactionType type,
+      double amount,
+      LocalDate date,
+      String... tags) {
     Transaction transaction =
         Transaction.builder()
             .payee(name)
+            .memo(memo)
             .type(type)
+            .category(category == null ? null : Category.reference(categoryIds.get(category)))
             .amount(money(amount))
             .date(date)
-            .memo("")
             .build();
     for (String tag : tags) {
       transaction.getTags().add(new Tag(tag));
@@ -73,21 +92,34 @@ class TransactionQueryIT extends AbstractPostgresIT {
     return transaction;
   }
 
-  private List<String> names(
-      LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
-    return service
-        .list(
-            account,
-            TransactionFilter.of(
-                start,
-                end,
-                category,
-                tags,
-                min == null ? null : money(min),
-                max == null ? null : money(max)))
-        .stream()
-        .map(Transaction::getPayee)
-        .toList();
+  private List<String> names(TransactionFilter filter) {
+    return service.list(account, filter).stream().map(Transaction::getPayee).toList();
+  }
+
+  private static TransactionFilter filter(
+      LocalDate start,
+      LocalDate end,
+      TransactionType type,
+      List<String> tags,
+      Double min,
+      Double max) {
+    return TransactionFilter.of(
+        start,
+        end,
+        type,
+        null,
+        tags,
+        min == null ? null : money(min),
+        max == null ? null : money(max),
+        null);
+  }
+
+  private static TransactionFilter byCategory(String... ids) {
+    return TransactionFilter.of(null, null, null, List.of(ids), null, null, null, null);
+  }
+
+  private static TransactionFilter bySearch(String query) {
+    return TransactionFilter.of(null, null, null, null, null, null, null, query);
   }
 
   @Test
@@ -96,23 +128,71 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("newest", TransactionType.INCOME, 10, LocalDate.of(2026, 3, 1));
     add("middle", TransactionType.EXPENSE, 10, LocalDate.of(2026, 2, 1));
 
-    assertThat(names(null, null, null, null, null, null))
-        .containsExactly("newest", "middle", "oldest");
+    assertThat(names(TransactionFilter.NONE)).containsExactly("newest", "middle", "oldest");
   }
 
   @Test
-  void categorySelectsOneSide() {
+  void typeSelectsOneSide() {
     add("spend", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
     add("earn", TransactionType.INCOME, 20, LocalDate.of(2026, 1, 2));
 
-    assertThat(names(null, null, INCOME, null, null, null)).containsExactly("earn");
+    assertThat(names(filter(null, null, TransactionType.INCOME, null, null, null)))
+        .containsExactly("earn");
   }
 
   @Test
-  void anUnknownCategoryIdIsRejected() {
-    assertThatThrownBy(() -> names(null, null, 7, null, null, null))
-        .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid category");
+  void categoriesMatchAnyRequestedOneAndNoneMeansUncategorised() {
+    LocalDate day = LocalDate.of(2026, 1, 1);
+    add("rewe", "", "Groceries", TransactionType.EXPENSE, 10, day);
+    add("landlord", "", "Rent", TransactionType.EXPENSE, 800, day.plusDays(1));
+    add("kiosk", TransactionType.EXPENSE, 3, day.plusDays(2));
+
+    String groceries = String.valueOf(categoryIds.get("Groceries"));
+    String rent = String.valueOf(categoryIds.get("Rent"));
+    assertThat(names(byCategory(groceries))).containsExactly("rewe");
+    assertThat(names(byCategory(groceries, rent))).containsExactly("landlord", "rewe");
+    assertThat(names(byCategory("none"))).containsExactly("kiosk");
+    assertThat(names(byCategory("none", groceries))).containsExactly("kiosk", "rewe");
+  }
+
+  @Test
+  void anotherAccountsCategoryIdMatchesNothing() {
+    add("rewe", "", "Groceries", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    String mine = String.valueOf(categoryIds.get("Groceries"));
+    freshAccount();
+
+    assertThat(names(byCategory(mine))).isEmpty();
+  }
+
+  @Test
+  void aNonNumericCategoryIdIsRejected() {
+    assertThatThrownBy(() -> byCategory("food"))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Invalid category id food!");
+  }
+
+  @Test
+  void searchMatchesPayeeOrMemoIgnoringCase() {
+    LocalDate day = LocalDate.of(2026, 1, 1);
+    add("REWE Markt", "", null, TransactionType.EXPENSE, 10, day);
+    add("Kiosk", "bought rewe bags", null, TransactionType.EXPENSE, 1, day.plusDays(1));
+    add("Rent", "", null, TransactionType.EXPENSE, 800, day.plusDays(2));
+
+    assertThat(names(bySearch("rewe"))).containsExactly("Kiosk", "REWE Markt");
+    assertThat(names(bySearch("  Markt "))).containsExactly("REWE Markt");
+    assertThat(names(bySearch(" "))).hasSize(3);
+  }
+
+  @Test
+  void searchTreatsWildcardsAsText() {
+    LocalDate day = LocalDate.of(2026, 1, 1);
+    add("100% refund", "", null, TransactionType.INCOME, 10, day);
+    add("1000 refund", "", null, TransactionType.INCOME, 10, day.plusDays(1));
+    add("a_b", "", null, TransactionType.INCOME, 10, day.plusDays(2));
+    add("axb", "", null, TransactionType.INCOME, 10, day.plusDays(3));
+
+    assertThat(names(bySearch("100%"))).containsExactly("100% refund");
+    assertThat(names(bySearch("a_b"))).containsExactly("a_b");
   }
 
   @Test
@@ -122,7 +202,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("end", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 20));
     add("after", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 21));
 
-    assertThat(names(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 20), null, null, null, null))
+    assertThat(
+            names(
+                filter(
+                    LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 20), null, null, null, null)))
         .containsExactly("end", "start");
   }
 
@@ -132,7 +215,8 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("mid", TransactionType.EXPENSE, 20, LocalDate.of(2026, 1, 2));
     add("high", TransactionType.EXPENSE, 30, LocalDate.of(2026, 1, 3));
 
-    assertThat(names(null, null, null, null, 10.0, 20.0)).containsExactlyInAnyOrder("low", "mid");
+    assertThat(names(filter(null, null, null, null, 10.0, 20.0)))
+        .containsExactlyInAnyOrder("low", "mid");
   }
 
   @Test
@@ -141,10 +225,11 @@ class TransactionQueryIT extends AbstractPostgresIT {
     add("one", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 2), "food");
     add("none", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 3));
 
-    assertThat(names(null, null, null, List.of("food", "work"), null, null))
+    assertThat(names(filter(null, null, null, List.of("food", "work"), null, null)))
         .containsExactly("both");
-    assertThat(names(null, null, null, List.of("food"), null, null)).containsExactly("one", "both");
-    assertThat(names(null, null, null, List.of(), null, null)).hasSize(3);
+    assertThat(names(filter(null, null, null, List.of("food"), null, null)))
+        .containsExactly("one", "both");
+    assertThat(names(filter(null, null, null, List.of(), null, null))).hasSize(3);
   }
 
   @Test
@@ -200,35 +285,63 @@ class TransactionQueryIT extends AbstractPostgresIT {
   void theQueryAgreesWithAPlainReferenceOverRandomCriteria() {
     Random random = new Random(20261123);
     List<String> vocabulary = List.of("food", "work", "travel");
+    List<String> incomeCategories = new ArrayList<>(List.of("Salary"));
+    List<String> expenseCategories = new ArrayList<>(List.of("Groceries", "Rent"));
+    incomeCategories.add(null);
+    expenseCategories.add(null);
     List<Transaction> ledger = new ArrayList<>();
     for (int i = 0; i < 60; i++) {
       List<String> tags = vocabulary.stream().filter(tag -> random.nextInt(3) == 0).toList();
+      TransactionType type =
+          random.nextBoolean() ? TransactionType.INCOME : TransactionType.EXPENSE;
+      List<String> choices = type == TransactionType.INCOME ? incomeCategories : expenseCategories;
       ledger.add(
           add(
-              "t" + i,
-              random.nextBoolean() ? TransactionType.INCOME : TransactionType.EXPENSE,
+              "T" + i,
+              "memo " + (i % 5),
+              choices.get(random.nextInt(choices.size())),
+              type,
               1 + random.nextInt(9999) / 100.0,
               LocalDate.of(2026, 1, 1).plusDays(random.nextInt(365)),
               tags.toArray(String[]::new)));
     }
+    List<String> categoryChoices =
+        List.of(
+            String.valueOf(categoryIds.get("Salary")),
+            String.valueOf(categoryIds.get("Groceries")),
+            String.valueOf(categoryIds.get("Rent")),
+            "none");
+    List<String> queries = List.of("t1", "T2", "MEMO 3", "emo");
 
     for (int round = 0; round < 300; round++) {
       LocalDate start =
           random.nextBoolean() ? null : LocalDate.of(2026, 1, 1).plusDays(random.nextInt(365));
       LocalDate end =
           random.nextBoolean() ? null : LocalDate.of(2026, 1, 1).plusDays(random.nextInt(365));
-      Integer category = random.nextBoolean() ? null : random.nextInt(2);
+      TransactionType type =
+          random.nextBoolean() ? null : TransactionType.values()[random.nextInt(2)];
+      List<String> categories =
+          random.nextBoolean()
+              ? null
+              : categoryChoices.stream().filter(c -> random.nextInt(2) == 0).toList();
       List<String> tags =
           random.nextBoolean()
               ? null
               : vocabulary.stream().filter(tag -> random.nextInt(3) == 0).toList();
       BigDecimal min = random.nextBoolean() ? null : money(random.nextInt(10000) / 100.0);
       BigDecimal max = random.nextBoolean() ? null : money(random.nextInt(10000) / 100.0);
+      String query = random.nextInt(3) == 0 ? queries.get(random.nextInt(queries.size())) : null;
 
       List<String> expected =
           ledger.stream()
-              .filter(
-                  t -> category == null || t.getType() == TransactionType.fromLegacyId(category))
+              .filter(t -> type == null || t.getType() == type)
+              .filter(t ->
+                  categories == null
+                      || categories.isEmpty()
+                      || categories.contains(
+                          t.getCategory() == null
+                              ? "none"
+                              : String.valueOf(t.getCategory().getId())))
               .filter(t -> start == null || !t.getDate().isBefore(start))
               .filter(t -> end == null || !t.getDate().isAfter(end))
               .filter(t -> min == null || t.getAmount().compareTo(min) >= 0)
@@ -239,6 +352,11 @@ class TransactionQueryIT extends AbstractPostgresIT {
                           .map(Tag::getName)
                           .collect(Collectors.toSet())
                           .containsAll(tags))
+              .filter(t ->
+                  query == null
+                      || (t.getPayee() + "\n" + t.getMemo())
+                          .toLowerCase(Locale.ROOT)
+                          .contains(query.toLowerCase(Locale.ROOT)))
               .sorted(
                   Comparator.comparing(Transaction::getDate)
                       .thenComparing(Transaction::getId)
@@ -247,14 +365,12 @@ class TransactionQueryIT extends AbstractPostgresIT {
               .toList();
 
       List<String> actual =
-          service.list(account, TransactionFilter.of(start, end, category, tags, min, max)).stream()
-              .map(Transaction::getPayee)
-              .toList();
+          names(TransactionFilter.of(start, end, type, categories, tags, min, max, query));
 
       assertThat(actual)
           .as(
-              "round %d: %s..%s cat=%s tags=%s amount %s..%s",
-              round, start, end, category, tags, min, max)
+              "round %d: %s..%s type=%s categories=%s tags=%s amount %s..%s q=%s",
+              round, start, end, type, categories, tags, min, max, query)
           .isEqualTo(expected);
     }
   }
@@ -268,14 +384,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
     assertThat(
             service.spending(
-                account,
-                TransactionFilter.of(
-                    null, LocalDate.of(2026, 1, 6), null, List.of("food"), null, null)))
+                account, filter(null, LocalDate.of(2026, 1, 6), null, List.of("food"), null, null)))
         .isEqualTo(money("13.00"));
     assertThat(
-            Set.of(
-                service.income(
-                    account, TransactionFilter.of(null, null, null, List.of("food"), null, null))))
+            Set.of(service.income(account, filter(null, null, null, List.of("food"), null, null))))
         .containsExactly(money(50));
   }
 }

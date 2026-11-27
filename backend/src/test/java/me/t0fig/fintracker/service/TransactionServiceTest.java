@@ -56,24 +56,12 @@ class TransactionServiceTest {
         .build();
   }
 
-  private List<Transaction> filter(
-      LocalDate start, LocalDate end, Integer category, List<String> tags, Double min, Double max) {
-    return service.list(
-        account,
-        TransactionFilter.of(
-            start,
-            end,
-            category,
-            tags,
-            min == null ? null : Money.money(min),
-            max == null ? null : Money.money(max)));
-  }
-
   @Test
-  void anUnknownCategoryIdIsRejected() {
-    assertThatThrownBy(() -> filter(null, null, 7, null, null, null))
+  void anOverlongSearchIsRejected() {
+    assertThatThrownBy(
+            () -> TransactionFilter.of(null, null, null, null, null, null, null, "x".repeat(256)))
         .isInstanceOf(IllegalArgumentException.class)
-        .hasMessageContaining("Invalid category");
+        .hasMessage("Search text must be at most 255 characters!");
   }
 
   @Test

@@ -148,6 +148,56 @@ class TransactionControllerTest {
   }
 
   @Test
+  void typeCategoriesAndSearchAreReadFromTheQuery() throws Exception {
+    when(transactionService.page(eq(account), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+
+    mockMvc
+        .perform(
+            get("/api/v1/transactions")
+                .param("type", "income")
+                .param("category_id", "3", "none")
+                .param("q", " rewe ")
+                .with(bearer()))
+        .andExpect(status().isOk());
+
+    ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
+    verify(transactionService).page(eq(account), filter.capture(), anyInt(), anyInt());
+    Assertions.assertThat(filter.getValue().type()).isEqualTo(TransactionType.INCOME);
+    Assertions.assertThat(filter.getValue().categoryIds()).containsExactly(3L);
+    Assertions.assertThat(filter.getValue().uncategorised()).isTrue();
+    Assertions.assertThat(filter.getValue().query()).isEqualTo("rewe");
+  }
+
+  @Test
+  void anUnknownTypeOrCategoryIdIsABadRequest() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/transactions").param("type", "sideways").with(bearer()))
+        .andExpect(status().isBadRequest());
+    mockMvc
+        .perform(get("/api/v1/transactions").param("category_id", "food").with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("Invalid category id food!"));
+  }
+
+  @Test
+  void theTotalsTakeTheSameCategoryAndSearchFilters() throws Exception {
+    when(transactionService.spending(eq(account), any())).thenReturn(Money.money(1));
+
+    mockMvc
+        .perform(
+            get("/api/v1/transactions/spending")
+                .param("category_id", "none")
+                .param("q", "kiosk")
+                .with(bearer()))
+        .andExpect(status().isOk());
+
+    ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
+    verify(transactionService).spending(eq(account), filter.capture());
+    Assertions.assertThat(filter.getValue().uncategorised()).isTrue();
+    Assertions.assertThat(filter.getValue().query()).isEqualTo("kiosk");
+  }
+
+  @Test
   void aDayFirstFilterDateIsRejected() throws Exception {
     mockMvc
         .perform(get("/api/v1/transactions").param("start", "02.01.2026").with(bearer()))

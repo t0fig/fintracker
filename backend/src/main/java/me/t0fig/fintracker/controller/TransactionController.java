@@ -9,6 +9,7 @@ import java.util.List;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
@@ -51,13 +52,16 @@ public class TransactionController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
-      @RequestParam(required = false) Integer category,
+      @RequestParam(required = false) TransactionType type,
+      @RequestParam(name = "category_id", required = false) List<String> categoryIds,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) String q,
       @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
     Account account = userService.getCurrentAccountOfUser(auth);
-    TransactionFilter filter = TransactionFilter.of(start, end, category, tags, min, max);
+    TransactionFilter filter =
+        TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q);
     Page<Transaction> result =
         transactionService.page(account, filter, pageable.getPageNumber(), pageable.getPageSize());
     return ResponseEntity.ok()
@@ -108,13 +112,15 @@ public class TransactionController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+      @RequestParam(name = "category_id", required = false) List<String> categoryIds,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
-      @RequestParam(required = false) BigDecimal max) {
+      @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) String q) {
     return ResponseEntity.ok(
         transactionService.spending(
             userService.getCurrentAccountOfUser(auth),
-            TransactionFilter.of(start, end, null, tags, min, max)));
+            TransactionFilter.of(start, end, null, categoryIds, tags, min, max, q)));
   }
 
   @GetMapping("/income")
@@ -123,13 +129,15 @@ public class TransactionController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+      @RequestParam(name = "category_id", required = false) List<String> categoryIds,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
-      @RequestParam(required = false) BigDecimal max) {
+      @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) String q) {
     return ResponseEntity.ok(
         transactionService.income(
             userService.getCurrentAccountOfUser(auth),
-            TransactionFilter.of(start, end, null, tags, min, max)));
+            TransactionFilter.of(start, end, null, categoryIds, tags, min, max, q)));
   }
 
   @GetMapping("/balance")

@@ -12,10 +12,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import org.assertj.core.api.InstanceOfAssertFactories;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,13 +33,14 @@ class ReportServiceTest {
 
   @Mock private TemplateEngine templateEngine;
   @Mock private TransactionService transactionService;
+  @Mock private CategoryService categoryService;
 
   private ReportService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
-    service = new ReportService(templateEngine, transactionService);
+    service = new ReportService(templateEngine, transactionService, categoryService);
     account = new Account("main");
     when(templateEngine.process(eq("report.html"), any(Context.class)))
         .thenReturn("<html><body>report</body></html>");
@@ -65,7 +69,7 @@ class ReportServiceTest {
       List<Transaction> transactions,
       LocalDate start,
       LocalDate end,
-      Integer category,
+      TransactionType type,
       List<String> tags,
       Double min,
       Double max) {
@@ -76,10 +80,12 @@ class ReportServiceTest {
         TransactionFilter.of(
             start,
             end,
-            category,
+            type,
+            null,
             tags,
             min == null ? null : BigDecimal.valueOf(min),
-            max == null ? null : BigDecimal.valueOf(max)));
+            max == null ? null : BigDecimal.valueOf(max),
+            null));
 
     ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
     verify(templateEngine).process(eq("report.html"), captor.capture());
@@ -104,14 +110,14 @@ class ReportServiceTest {
   }
 
   @Test
-  void totalsFollowTheFilteredListSoACategoryFilterLeavesTheOtherSideAtZero() {
+  void totalsFollowTheFilteredListSoATypeFilterLeavesTheOtherSideAtZero() {
     Context context =
         generate(
             List.of(
                 transaction("salary", TransactionType.INCOME, 1000.0, LocalDate.of(2026, 1, 1))),
             null,
             null,
-            0,
+            TransactionType.INCOME,
             null,
             null,
             null);
@@ -168,10 +174,13 @@ class ReportServiceTest {
   }
 
   @Test
-  void theFilterSummaryReportsCategoryTagsAndAmount() {
-    Context context = generate(List.of(), null, null, 0, List.of("food", "work"), 5.0, 50.0);
+  void theFilterSummaryReportsTypeTagsAndAmount() {
+    Context context =
+        generate(List.of(), null, null, TransactionType.INCOME, List.of("food", "work"), 5.0, 50.0);
 
-    assertThat(context.getVariable("categories")).isEqualTo("Income");
+    assertThat(context.getVariable("types")).isEqualTo("Income");
+    assertThat(context.getVariable("categories")).isEqualTo("all");
+    assertThat(context.getVariable("search")).isEqualTo("none");
     assertThat(context.getVariable("tags")).isEqualTo("food, work");
     assertThat(context.getVariable("amount")).isEqualTo("5.0 - 50.0");
   }
@@ -270,5 +279,59 @@ class ReportServiceTest {
                 transaction("b", TransactionType.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food")));
 
     assertThat(context.getVariable("tags_by_amount")).isEqualTo("food (spent 15.00)");
+  }
+
+  private static Transaction in(Transaction transaction, String category) {
+    transaction.setCategory(
+        new Category(category, "Food", transaction.getType(), CategoryColor.AMBER, "x", 0));
+    return transaction;
+  }
+
+  @Test
+  void spendingIsBrokenDownByCategoryLargestFirstWithUncategorisedAsItsOwnLine() {
+    Context context =
+        generate(
+            List.of(
+                in(
+                    transaction("rewe", TransactionType.EXPENSE, 30.0, LocalDate.of(2026, 1, 1)),
+                    "Groceries"),
+                in(
+                    transaction("lidl", TransactionType.EXPENSE, 20.0, LocalDate.of(2026, 1, 2)),
+                    "Groceries"),
+                in(
+                    transaction("flat", TransactionType.EXPENSE, 120.0, LocalDate.of(2026, 1, 3)),
+                    "Rent"),
+                transaction("kiosk", TransactionType.EXPENSE, 30.0, LocalDate.of(2026, 1, 4)),
+                in(
+                    transaction("salary", TransactionType.INCOME, 900.0, LocalDate.of(2026, 1, 1)),
+                    "Salary")));
+
+    assertThat(context.getVariable("spending_by_category"))
+        .asInstanceOf(InstanceOfAssertFactories.list(ReportService.CategoryShare.class))
+        .containsExactly(
+            new ReportService.CategoryShare("Rent", Money.money(120), "60%"),
+            new ReportService.CategoryShare("Groceries", Money.money(50), "25%"),
+            new ReportService.CategoryShare("Uncategorised", Money.money(30), "15%"));
+  }
+
+  @Test
+  void theFilterSummaryNamesTheChosenCategoriesAndTheSearch() {
+    Category groceries =
+        new Category("Groceries", "Food", TransactionType.EXPENSE, CategoryColor.AMBER, "x", 0);
+    groceries.setId(4L);
+    Category rent =
+        new Category("Rent", "Housing", TransactionType.EXPENSE, CategoryColor.INDIGO, "x", 1);
+    rent.setId(5L);
+    when(categoryService.getAllByAccount(account)).thenReturn(List.of(groceries, rent));
+    when(transactionService.list(any(), any())).thenReturn(List.of());
+
+    service.generateReport(
+        account,
+        TransactionFilter.of(null, null, null, List.of("4", "none"), null, null, null, "rewe"));
+
+    ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
+    verify(templateEngine).process(eq("report.html"), captor.capture());
+    assertThat(captor.getValue().getVariable("categories")).isEqualTo("Groceries, Uncategorised");
+    assertThat(captor.getValue().getVariable("search")).isEqualTo("rewe");
   }
 }

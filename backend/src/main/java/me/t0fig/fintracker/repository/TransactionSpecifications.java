@@ -6,6 +6,7 @@ import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -14,7 +15,13 @@ import org.springframework.data.jpa.domain.Specification;
 
 public final class TransactionSpecifications {
 
+  private static final char LIKE_ESCAPE = '\\';
+
   private TransactionSpecifications() {}
+
+  static String escapeLike(String text) {
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+  }
 
   public static Specification<Transaction> filtered(Account account, TransactionFilter filter) {
     return (root, query, cb) -> {
@@ -22,6 +29,23 @@ public final class TransactionSpecifications {
       predicates.add(cb.equal(root.get("account"), account));
       if (filter.type() != null) {
         predicates.add(cb.equal(root.get("type"), filter.type()));
+      }
+      if (filter.filtersCategories()) {
+        List<Predicate> anyOf = new ArrayList<>();
+        if (!filter.categoryIds().isEmpty()) {
+          anyOf.add(root.get("category").get("id").in(filter.categoryIds()));
+        }
+        if (filter.uncategorised()) {
+          anyOf.add(cb.isNull(root.get("category")));
+        }
+        predicates.add(cb.or(anyOf.toArray(Predicate[]::new)));
+      }
+      if (filter.query() != null) {
+        String pattern = "%" + escapeLike(filter.query().toLowerCase(Locale.ROOT)) + "%";
+        predicates.add(
+            cb.or(
+                cb.like(cb.lower(root.get("payee")), pattern, LIKE_ESCAPE),
+                cb.like(cb.lower(root.get("memo")), pattern, LIKE_ESCAPE)));
       }
       if (filter.start() != null) {
         predicates.add(cb.greaterThanOrEqualTo(root.get("date"), filter.start()));

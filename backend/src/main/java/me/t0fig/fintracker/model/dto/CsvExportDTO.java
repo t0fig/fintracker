@@ -5,21 +5,24 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 
 public record CsvExportDTO(
     LocalDate start,
     LocalDate end,
-    Integer category,
+    TransactionType type,
+    @JsonProperty("category_id") List<String> categoryIds,
     List<String> tags,
     BigDecimal min,
     BigDecimal max,
+    String q,
     @JsonProperty("field_separator") String fieldSeparator,
     @JsonProperty("include_header") Boolean includeHeader,
     Boolean encrypted,
     String password) {
 
   public TransactionFilter filter() {
-    return TransactionFilter.of(start, end, category, tags, min, max);
+    return TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q);
   }
 
   @Override

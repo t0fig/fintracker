@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.service.ReportService;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -38,14 +39,16 @@ public class ReportController {
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate start,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
-      @RequestParam(required = false) Integer category,
+      @RequestParam(required = false) TransactionType type,
+      @RequestParam(name = "category_id", required = false) List<String> categoryIds,
       @RequestParam(required = false) List<String> tags,
       @RequestParam(required = false) BigDecimal min,
-      @RequestParam(required = false) BigDecimal max) {
+      @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) String q) {
     byte[] pdf =
         reportService.generateReport(
             userService.getCurrentAccountOfUser(auth),
-            TransactionFilter.of(start, end, category, tags, min, max));
+            TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q));
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_PDF)
         .header(

@@ -94,13 +94,13 @@ public class TransactionService {
 
   @Transactional
   public void addAll(Account account, List<Transaction> transactions) {
+    categoryService.resolveAll(account, transactions);
     Map<String, Tag> tags =
         tagService
             .resolve(account, transactions.stream().flatMap(t -> t.getTags().stream()).toList())
             .stream()
             .collect(Collectors.toMap(Tag::getName, Function.identity()));
     for (Transaction transaction : transactions) {
-      categoryService.resolve(account, transaction);
       transaction.setTags(
           transaction.getTags().stream()
               .map(tag -> tags.get(tag.getName()))

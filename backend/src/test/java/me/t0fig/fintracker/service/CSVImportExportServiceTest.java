@@ -13,6 +13,8 @@ import java.util.List;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -80,8 +82,8 @@ class CSVImportExportServiceTest {
 
     assertThat(export(null, null, null, null).lines())
         .containsExactly(
-            "Name,Category,Amount,Tags,Description,Date",
-            "coffee,EXPENSE,4.50,food,morning,09.03.2026");
+            "Date,Payee,Type,Category,Amount,Tags,Memo",
+            "09.03.2026,coffee,expense,,4.50,food,morning");
   }
 
   @Test
@@ -89,7 +91,75 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
 
     assertThat(export(null, false, null, null).lines())
-        .containsExactly("coffee,EXPENSE,4.50,food,morning,09.03.2026");
+        .containsExactly("09.03.2026,coffee,expense,,4.50,food,morning");
+  }
+
+  @Test
+  void exportNamesTheCategory() {
+    Transaction categorised = transaction(4.5);
+    categorised.setCategory(
+        new Category("Eating out", "Food", TransactionType.EXPENSE, CategoryColor.ORANGE, "x", 0));
+    givenExported(categorised);
+
+    assertThat(export(null, false, null, null).lines())
+        .containsExactly("09.03.2026,coffee,expense,Eating out,4.50,,morning");
+  }
+
+  @Test
+  void importReadsTheCurrentHeaderWithACategoryNameAndAnyCaseOfType() {
+    String csv =
+        """
+        Date,Payee,Type,Category,Amount,Tags,Memo
+        09.03.2026,coffee,Expense,Eating out,4.50,food,morning
+        01.03.2026,salary,income,,2000.00,,March
+        """;
+
+    service.importCSV(account, csv, null, null, null);
+
+    assertThat(imported())
+        .extracting(
+            Transaction::getPayee,
+            Transaction::getType,
+            t -> t.getCategory() == null ? null : t.getCategory().getName(),
+            Transaction::getMemo)
+        .containsExactly(
+            Tuple.tuple("coffee", TransactionType.EXPENSE, "Eating out", "morning"),
+            Tuple.tuple("salary", TransactionType.INCOME, null, "March"));
+  }
+
+  @Test
+  void anOldExportImportsUnchangedAndUncategorised() {
+    String csv =
+        """
+        Name,Category,Amount,Tags,Description,Date
+        coffee,EXPENSE,4.50,food,morning,09.03.2026
+        """;
+
+    service.importCSV(account, csv, null, null, null);
+
+    Transaction imported = imported().getFirst();
+    assertThat(imported.getPayee()).isEqualTo("coffee");
+    assertThat(imported.getType()).isEqualTo(TransactionType.EXPENSE);
+    assertThat(imported.getMemo()).isEqualTo("morning");
+    assertThat(imported.getTags()).extracting(Tag::getName).containsExactly("food");
+    assertThat(imported.getDate()).isEqualTo(DATE);
+    assertThat(imported.getCategory()).isNull();
+  }
+
+  @Test
+  void anUnknownTypeNamesItsLine() {
+    String csv = "Date,Payee,Type,Category,Amount,Tags,Memo\n09.03.2026,coffee,spend,,1.00,,\n";
+
+    assertThatThrownBy(() -> service.importCSV(account, csv, null, null, null))
+        .hasMessage("CSV line 2 has an invalid Type!");
+  }
+
+  @Test
+  void aMismatchedHeaderNamesTheCurrentFormat() {
+    assertThatThrownBy(() -> service.importCSV(account, "Payee,Amount\nx,1\n", null, null, null))
+        .hasMessage(
+            "CSV file does not contain correct headers! Expected Date, Payee, Type, Category,"
+                + " Amount, Tags, Memo!");
   }
 
   @Test
@@ -97,7 +167,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
 
     assertThat(export(";", false, null, null).lines())
-        .containsExactly("coffee;EXPENSE;4.50;food;morning;09.03.2026");
+        .containsExactly("09.03.2026;coffee;expense;;4.50;food;morning");
   }
 
   @Test
@@ -242,7 +312,7 @@ class CSVImportExportServiceTest {
     givenExported(formula);
 
     assertThat(export(null, false, null, null))
-        .startsWith("\"'=HYPERLINK(\"\"http://evil.test\"\")\",EXPENSE,4.50,,'+1,");
+        .startsWith("09.03.2026,\"'=HYPERLINK(\"\"http://evil.test\"\")\",expense,,4.50,,'+1");
   }
 
   @Test

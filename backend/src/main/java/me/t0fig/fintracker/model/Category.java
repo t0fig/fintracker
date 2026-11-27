@@ -27,6 +27,9 @@ import me.t0fig.fintracker.model.dto.CategoryDTO;
 public class Category {
 
   public static final int MAX_ICON_LENGTH = 16;
+  public static final String UNCATEGORISED = "Uncategorised";
+  private static final String IMPORTED_GROUP = "Imported";
+  private static final String IMPORTED_ICON = "📥";
 
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
@@ -75,6 +78,16 @@ public class Category {
     Category category = new Category();
     category.setId(id);
     return category;
+  }
+
+  public static Category named(String name) {
+    Category category = new Category();
+    category.setName(name);
+    return category;
+  }
+
+  public static Category imported(String name, TransactionType kind) {
+    return new Category(name, IMPORTED_GROUP, kind, CategoryColor.SLATE, IMPORTED_ICON, null);
   }
 
   public static List<Category> defaults() {

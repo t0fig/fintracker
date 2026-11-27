@@ -26,6 +26,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -35,19 +36,38 @@ import org.springframework.stereotype.Service;
 @Service
 public class CSVImportExportService {
 
-  private static final String NAME = "Name";
+  private static final String DATE = "Date";
+  private static final String PAYEE = "Payee";
+  private static final String TYPE = "Type";
   private static final String CATEGORY = "Category";
   private static final String AMOUNT = "Amount";
   private static final String TAGS = "Tags";
-  private static final String DESCRIPTION = "Description";
-  private static final String DATE = "Date";
-  private static final List<String> HEADER =
-      List.of(NAME, CATEGORY, AMOUNT, TAGS, DESCRIPTION, DATE);
+  private static final String MEMO = "Memo";
+  private static final Layout CURRENT =
+      new Layout(
+          List.of(DATE, PAYEE, TYPE, CATEGORY, AMOUNT, TAGS, MEMO), PAYEE, TYPE, CATEGORY, MEMO);
+  private static final Layout LEGACY =
+      new Layout(
+          List.of("Name", "Category", AMOUNT, TAGS, "Description", DATE),
+          "Name",
+          "Category",
+          null,
+          "Description");
   private static final DateTimeFormatter FILE_DATE =
       DateTimeFormatter.ofPattern("dd.MM.uuuu").withResolverStyle(ResolverStyle.STRICT);
   private static final String UTF8_BOM = "\uFEFF";
   private static final char FORMULA_GUARD = '\'';
   private static final String GUARDED_PREFIXES = "=+-@\t\r" + FORMULA_GUARD;
+
+  private record Layout(
+      List<String> header, String payee, String type, String category, String memo) {}
+
+  private record Columns(Layout layout, Map<String, Integer> index) {
+
+    String get(CsvRecord row, String name) {
+      return row.getField(index.get(name));
+    }
+  }
 
   private final TransactionService transactionService;
 
@@ -70,16 +90,19 @@ public class CSVImportExportService {
     StringWriter csv = new StringWriter();
     CsvWriter writer = CsvWriter.builder().fieldSeparator(separator).build(csv);
     if (includeHeader == null || includeHeader) {
-      writer.writeRecord(HEADER);
+      writer.writeRecord(CURRENT.header());
     }
     for (Transaction transaction : transactionService.list(account, filter)) {
       writer.writeRecord(
+          transaction.getDate().format(FILE_DATE),
           guardFormula(transaction.getPayee()),
-          transaction.getType().name(),
+          transaction.getType().wire(),
+          transaction.getCategory() == null
+              ? ""
+              : guardFormula(transaction.getCategory().getName()),
           transaction.getAmount().toPlainString(),
           guardFormula(joinTags(transaction.getTags())),
-          guardFormula(transaction.getMemo()),
-          transaction.getDate().format(FILE_DATE));
+          guardFormula(transaction.getMemo()));
     }
     return encrypt ? encrypt(password, csv.toString()) : csv.toString();
   }
@@ -100,7 +123,7 @@ public class CSVImportExportService {
       if (!records.hasNext()) {
         throw new InvalidInputException("The CSV file is empty!");
       }
-      Map<String, Integer> columns = columns(records.next().getFields());
+      Columns columns = columns(records.next().getFields());
       List<Transaction> parsed = new ArrayList<>();
       while (records.hasNext()) {
         parsed.add(toTransaction(records.next(), columns));
@@ -121,36 +144,46 @@ public class CSVImportExportService {
     return value.charAt(0);
   }
 
-  private static Map<String, Integer> columns(List<String> header) {
-    Map<String, Integer> columns = new HashMap<>();
+  private static Columns columns(List<String> header) {
+    Map<String, Integer> index = new HashMap<>();
     for (int i = 0; i < header.size(); i++) {
-      columns.put(header.get(i).trim(), i);
+      index.put(header.get(i).trim(), i);
     }
-    if (!columns.keySet().containsAll(HEADER)) {
-      throw new InvalidInputException(
-          "CSV file does not contain correct headers! Expected " + String.join(", ", HEADER) + "!");
+    for (Layout layout : List.of(CURRENT, LEGACY)) {
+      if (index.keySet().containsAll(layout.header())) {
+        return new Columns(layout, index);
+      }
     }
-    return columns;
+    throw new InvalidInputException(
+        "CSV file does not contain correct headers! Expected "
+            + String.join(", ", CURRENT.header())
+            + "!");
   }
 
-  private static Transaction toTransaction(CsvRecord row, Map<String, Integer> columns) {
+  private static Transaction toTransaction(CsvRecord row, Columns columns) {
     long line = row.getStartingLineNumber();
-    if (row.getFieldCount() < HEADER.size()) {
+    Layout layout = columns.layout();
+    if (row.getFieldCount() < layout.header().size()) {
       throw new InvalidInputException(String.format("CSV line %d has missing fields!", line));
     }
+    String category =
+        layout.category() == null
+            ? ""
+            : unguardFormula(columns.get(row, layout.category())).strip();
     return Transaction.builder()
-        .payee(unguardFormula(field(row, columns, NAME)))
-        .type(parse(line, CATEGORY, field(row, columns, CATEGORY), TransactionType::valueOf))
+        .payee(unguardFormula(columns.get(row, layout.payee())))
+        .type(
+            parse(line, layout.type(), columns.get(row, layout.type()), TransactionType::fromFile))
+        .category(category.isEmpty() ? null : Category.named(category))
         .amount(
             parse(
                 line,
                 AMOUNT,
-                field(row, columns, AMOUNT),
+                columns.get(row, AMOUNT),
                 amount -> new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP)))
-        .tags(splitTags(unguardFormula(field(row, columns, TAGS))))
-        .memo(unguardFormula(field(row, columns, DESCRIPTION)))
-        .date(
-            parse(line, DATE, field(row, columns, DATE), date -> LocalDate.parse(date, FILE_DATE)))
+        .tags(splitTags(unguardFormula(columns.get(row, TAGS))))
+        .memo(unguardFormula(columns.get(row, layout.memo())))
+        .date(parse(line, DATE, columns.get(row, DATE), date -> LocalDate.parse(date, FILE_DATE)))
         .build();
   }
 
@@ -162,10 +195,6 @@ public class CSVImportExportService {
       throw new InvalidInputException(
           String.format("CSV line %d has an invalid %s!", line, fieldName), e);
     }
-  }
-
-  private static String field(CsvRecord row, Map<String, Integer> columns, String name) {
-    return row.getField(columns.get(name));
   }
 
   static String guardFormula(String cell) {

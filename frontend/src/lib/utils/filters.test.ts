@@ -10,7 +10,8 @@ const form = (entries: [string, string][]) => {
 describe("readFilter and filterQuery", () => {
   it("round-trip the filter through the address", () => {
     const params = new URLSearchParams(
-      "start=2026-03-01&end=2026-03-31&min=5&max=&category=0&tags=food&tags=work&page=3"
+      "start=2026-03-01&end=2026-03-31&min=5&max=&type=income&q=+rewe+" +
+        "&category_id=3&category_id=none&tags=food&tags=work&page=3"
     );
     const filter = readFilter(params);
 
@@ -19,12 +20,19 @@ describe("readFilter and filterQuery", () => {
       end: "2026-03-31",
       min: "5",
       max: "",
-      category: "0",
+      type: "income",
+      q: "rewe",
+      category_id: ["3", "none"],
       tags: ["food", "work"]
     });
     expect(filterQuery(filter).toString()).toBe(
-      "start=2026-03-01&end=2026-03-31&min=5&category=0&tags=food&tags=work"
+      "start=2026-03-01&end=2026-03-31&min=5&type=income&q=rewe" +
+        "&category_id=3&category_id=none&tags=food&tags=work"
     );
+  });
+
+  it("drops a type the API does not know", () => {
+    expect(readFilter(new URLSearchParams("type=0")).type).toBe("");
   });
 
   it("never carries a password or the encryption flag", () => {
@@ -52,7 +60,9 @@ describe("exportRequest", () => {
         form([
           ["start", "2026-03-01"],
           ["min", "5"],
-          ["category", "1"],
+          ["type", "expense"],
+          ["category_id", "4"],
+          ["q", "kiosk"],
           ["tags", "food"],
           ["encrypted", "true"],
           ["password", "secret"]
@@ -63,7 +73,9 @@ describe("exportRequest", () => {
       end: undefined,
       min: 5,
       max: undefined,
-      category: 1,
+      type: "expense",
+      q: "kiosk",
+      category_id: ["4"],
       tags: ["food"],
       encrypted: true,
       password: "secret"

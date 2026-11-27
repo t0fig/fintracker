@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -45,6 +46,13 @@ class CsvRoundTripPropertyTest {
             .set()
             .ofMinSize(0)
             .ofMaxSize(3);
+    Arbitrary<String> category =
+        Arbitraries.strings()
+            .withChars(AWKWARD)
+            .ofMinLength(1)
+            .ofMaxLength(12)
+            .filter(name -> name.strip().equals(name))
+            .injectNull(0.3);
     Arbitrary<Transaction> transaction =
         Combinators.combine(
                 text,
@@ -54,11 +62,13 @@ class CsvRoundTripPropertyTest {
                     .ofScale(2),
                 Arbitraries.integers().between(0, 365 * 30).map(LocalDate.of(2000, 1, 1)::plusDays),
                 text,
-                tags)
-            .as((name, type, amount, date, description, tagNames) ->
+                tags,
+                category)
+            .as((name, type, amount, date, description, tagNames, categoryName) ->
                 Transaction.builder()
                     .payee(name)
                     .type(type)
+                    .category(categoryName == null ? null : Category.named(categoryName))
                     .amount(amount)
                     .date(date)
                     .memo(description)
@@ -95,7 +105,12 @@ class CsvRoundTripPropertyTest {
       assertThat(copy.getDate()).isEqualTo(original.getDate());
       assertThat(copy.getMemo()).isEqualTo(original.getMemo());
       assertThat(tagNames(copy)).isEqualTo(tagNames(original));
+      assertThat(categoryName(copy)).isEqualTo(categoryName(original));
     }
+  }
+
+  private static String categoryName(Transaction transaction) {
+    return transaction.getCategory() == null ? null : transaction.getCategory().getName();
   }
 
   private static Set<String> tagNames(Transaction transaction) {

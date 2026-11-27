@@ -79,10 +79,12 @@ class ReportControllerTest {
             get("/api/v1/report")
                 .param("start", "2026-01-01")
                 .param("end", "2026-01-31")
-                .param("category", "1")
+                .param("type", "expense")
+                .param("category_id", "3", "none")
                 .param("tags", "food")
                 .param("min", "5.0")
                 .param("max", "50.0")
+                .param("q", "rewe")
                 .with(bearer()))
         .andExpect(status().isOk());
 
@@ -94,8 +96,19 @@ class ReportControllerTest {
                     LocalDate.of(2026, 1, 1),
                     LocalDate.of(2026, 1, 31),
                     TransactionType.EXPENSE,
+                    List.of(3L),
+                    true,
                     List.of("food"),
                     new BigDecimal("5.0"),
-                    new BigDecimal("50.0"))));
+                    new BigDecimal("50.0"),
+                    "rewe")));
+  }
+
+  @Test
+  void anUnknownTypeIsABadRequest() throws Exception {
+    mockMvc
+        .perform(get("/api/v1/report").param("type", "sideways").with(bearer()))
+        .andExpect(status().isBadRequest());
+    Mockito.verifyNoInteractions(reportService);
   }
 }

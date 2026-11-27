@@ -80,7 +80,8 @@ class CSVImportExportControllerTest {
         .perform(
             exportRequest(
                 """
-                {"start": "2026-01-01", "category": 0, "tags": ["food"],
+                {"start": "2026-01-01", "type": "income", "category_id": ["4", "none"],
+                 "tags": ["food"], "q": "bonus",
                  "field_separator": ";", "include_header": false,
                  "encrypted": true, "password": "secret"}
                 """))
@@ -91,7 +92,10 @@ class CSVImportExportControllerTest {
         .export(eq(account), filter.capture(), eq(";"), eq(false), eq(true), eq("secret"));
     assertThat(filter.getValue().start()).isEqualTo(LocalDate.of(2026, 1, 1));
     assertThat(filter.getValue().type()).isEqualTo(TransactionType.INCOME);
+    assertThat(filter.getValue().categoryIds()).containsExactly(4L);
+    assertThat(filter.getValue().uncategorised()).isTrue();
     assertThat(filter.getValue().tags()).containsExactly("food");
+    assertThat(filter.getValue().query()).isEqualTo("bonus");
   }
 
   @Test
@@ -105,7 +109,8 @@ class CSVImportExportControllerTest {
   @Test
   void theExportRequestDoesNotPrintThePassword() {
     CsvExportDTO request =
-        new CsvExportDTO(null, null, null, null, null, null, null, null, true, "secret");
+        new CsvExportDTO(
+            null, null, null, null, null, null, null, null, null, null, true, "secret");
 
     assertThat(request.toString()).doesNotContain("secret");
   }

@@ -13,6 +13,10 @@
       text-align: center;
     }
 
+    h3 {
+      margin: 10px 0 5px;
+    }
+
     .filters,
     .highlights {
       margin-bottom: 10px;
@@ -48,29 +52,33 @@
 <h2>Transactions</h2>
 <div class="filters">
   <div>Covered time period: <span th:text="${time_period}">period</span></div>
-  <div>Included transaction categories: <span th:text="${categories}">categories</span></div>
+  <div>Included transaction types: <span th:text="${types}">types</span></div>
+  <div>Included categories: <span th:text="${categories}">categories</span></div>
   <div>Tags used for filtering transactions: <span th:text="${tags}">tags</span></div>
   <div>Restrictions on the amount of included transactions: <span th:text="${amount}">amount</span>
   </div>
+  <div>Search text: <span th:text="${search}">search</span></div>
 </div>
 <table class="ledger">
   <thead>
   <tr>
-    <th style="width: 20%">Name</th>
-    <th style="width: 10%">Category</th>
-    <th style="width: 12%">Amount</th>
-    <th style="width: 20%">Tags</th>
-    <th style="width: 26%">Description</th>
-    <th style="width: 12%">Date</th>
+    <th style="width: 18%">Payee</th>
+    <th style="width: 9%">Type</th>
+    <th style="width: 14%">Category</th>
+    <th style="width: 11%">Amount</th>
+    <th style="width: 15%">Tags</th>
+    <th style="width: 22%">Memo</th>
+    <th style="width: 11%">Date</th>
   </tr>
   </thead>
   <tbody>
   <tr th:each="t : ${transactions}">
-    <td th:text="${t.name}">name</td>
+    <td th:text="${t.payee}">payee</td>
+    <td th:text="${t.type}">type</td>
     <td th:text="${t.category}">category</td>
     <td th:text="${t.amount}">0</td>
     <td th:text="${t.tags}">tags</td>
-    <td th:text="${t.description}">description</td>
+    <td th:text="${t.memo}">memo</td>
     <td th:text="${t.date}">date</td>
   </tr>
   </tbody>
@@ -81,6 +89,23 @@
     <td>Expenses: <span th:text="${spending}">0</span></td>
     <td>Saved amount: <span th:text="${saved}">0</span></td>
   </tr>
+</table>
+<h3 th:if="${!spending_by_category.isEmpty()}">Spending by category</h3>
+<table class="ledger" th:if="${!spending_by_category.isEmpty()}">
+  <thead>
+  <tr>
+    <th style="width: 60%">Category</th>
+    <th style="width: 25%">Spent</th>
+    <th style="width: 15%">Share</th>
+  </tr>
+  </thead>
+  <tbody>
+  <tr th:each="c : ${spending_by_category}">
+    <td th:text="${c.name}">category</td>
+    <td th:text="${c.amount}">0</td>
+    <td th:text="${c.share}">0%</td>
+  </tr>
+  </tbody>
 </table>
 <div class="highlights">
   <div>Biggest spending: <span th:text="${biggest_spending}">spending</span></div>

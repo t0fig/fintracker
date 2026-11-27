@@ -15,6 +15,8 @@ import java.util.concurrent.atomic.AtomicReference;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.config.ThymeleafConfig;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -53,6 +55,8 @@ class ReportRenderingTest {
             .tags(tags)
             .build();
     coffee.setId(1L);
+    coffee.setCategory(
+        new Category("Eating out", "Food", TransactionType.EXPENSE, CategoryColor.ORANGE, "x", 6));
     Transaction salary =
         Transaction.builder()
             .payee("salary")
@@ -67,11 +71,18 @@ class ReportRenderingTest {
     when(transactions.list(any(), any())).thenReturn(List.of(coffee, salary));
 
     pdf =
-        new ReportService(engine, transactions)
+        new ReportService(engine, transactions, mock(CategoryService.class))
             .generateReport(
                 new Account("main"),
-                new TransactionFilter(
-                    LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31), null, null, null, null));
+                TransactionFilter.of(
+                    LocalDate.of(2026, 3, 1),
+                    LocalDate.of(2026, 3, 31),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null));
   }
 
   @Test
@@ -98,6 +109,13 @@ class ReportRenderingTest {
   @Test
   void eachTransactionRowIsRendered() {
     assertThat(html.get()).contains("coffee").contains("Expense").contains("food, work");
+  }
+
+  @Test
+  void spendingByCategoryIsASectionOfItsOwn() {
+    assertThat(html.get())
+        .contains("Spending by category")
+        .containsPattern("<td>Eating out</td>\\s*<td>4.50</td>\\s*<td>100%</td>");
   }
 
   @Test

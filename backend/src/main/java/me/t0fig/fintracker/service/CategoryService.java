@@ -1,11 +1,15 @@
 package me.t0fig.fintracker.service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.CategoryRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
@@ -65,23 +69,46 @@ public class CategoryService {
   }
 
   public void resolve(Account account, Transaction transaction) {
-    Category requested = transaction.getCategory();
-    if (requested == null) {
+    resolveAll(account, List.of(transaction));
+  }
+
+  public void resolveAll(Account account, List<Transaction> transactions) {
+    if (transactions.stream().allMatch(transaction -> transaction.getCategory() == null)) {
       return;
     }
-    Category category =
-        categoryRepository
-            .findByIdAndAccount(requested.getId(), account)
-            .orElseThrow(() ->
-                new InvalidInputException(
-                    String.format("Category with id %d not found!", requested.getId())));
-    if (category.getKind() != transaction.getType()) {
-      throw new InvalidInputException(
-          String.format(
-              "Category %s is for %s transactions!",
-              category.getName(), category.getKind().wire()));
+    List<Category> existing = getAllByAccount(account);
+    Map<Long, Category> byId =
+        existing.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
+    Map<String, Category> byName =
+        existing.stream().collect(Collectors.toMap(Category::getName, Function.identity()));
+    for (Transaction transaction : transactions) {
+      Category requested = transaction.getCategory();
+      if (requested == null) {
+        continue;
+      }
+      Category category =
+          requested.getId() != null
+              ? byId.get(requested.getId())
+              : byName.computeIfAbsent(
+                  requested.getName(), name -> created(account, name, transaction.getType()));
+      if (category == null) {
+        throw new InvalidInputException(
+            String.format("Category with id %d not found!", requested.getId()));
+      }
+      if (category.getKind() != transaction.getType()) {
+        throw new InvalidInputException(
+            String.format(
+                "Category %s is for %s transactions!",
+                category.getName(), category.getKind().wire()));
+      }
+      transaction.setCategory(category);
     }
-    transaction.setCategory(category);
+  }
+
+  private Category created(Account account, String name, TransactionType kind) {
+    Category category = Category.imported(name, kind);
+    add(account, category);
+    return category;
   }
 
   private void rejectDuplicateName(String name, Account account) {
