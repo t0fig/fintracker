@@ -1,5 +1,7 @@
 export const MAX_TEXT = 255;
 
+export const MAX_UPLOAD_BYTES = 1024 * 1024;
+
 export type Category = 0 | 1;
 export type FrequencyType = "daily" | "weekly" | "monthly" | "yearly";
 export type EndingType = "never" | "count" | "date";

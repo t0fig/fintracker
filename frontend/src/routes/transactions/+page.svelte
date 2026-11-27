@@ -4,6 +4,7 @@
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
   import type { Category } from "#lib/api.ts";
+  import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
   import Paginator from "#lib/components/Paginator.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
@@ -211,7 +212,18 @@
     >
       <label>
         <span class="sr-only">CSV file</span>
-        <input accept=".csv,text/csv" class="input w-64" name="file" required type="file" />
+        <input
+          accept=".csv,text/csv"
+          class="input w-64"
+          name="file"
+          onchange={(event) => {
+            const input = event.currentTarget;
+            const tooLarge = (input.files?.[0]?.size ?? 0) > MAX_UPLOAD_BYTES;
+            input.setCustomValidity(tooLarge ? "The file is larger than 1 MB." : "");
+          }}
+          required
+          type="file"
+        />
       </label>
       <Toggle bind:checked={importEncrypted} label="File is encrypted" name="encrypted" />
       {#if importEncrypted}

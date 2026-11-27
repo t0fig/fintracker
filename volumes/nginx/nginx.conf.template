@@ -61,9 +61,19 @@ server {
 
   client_max_body_size 1m;
 
+  error_page 413 /errors/413.html;
+  error_page 429 /errors/429.html;
+
   # Keycloak sends its own security headers; this is the only HSTS.
   add_header Strict-Transport-Security "max-age=31536000" always;
   proxy_hide_header Strict-Transport-Security;
+
+  location ^~ /errors/ {
+    internal;
+    # The redirect from a 413 keeps the oversized request; do not refuse it again.
+    client_max_body_size 0;
+    root /etc/nginx/templates;
+  }
 
   location / {
     limit_req zone=general burst=100 nodelay;
