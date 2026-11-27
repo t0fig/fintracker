@@ -7,7 +7,7 @@ import java.util.List;
 public record TransactionFilter(
     LocalDate start,
     LocalDate end,
-    Category category,
+    TransactionType type,
     List<String> tags,
     BigDecimal min,
     BigDecimal max) {
@@ -23,10 +23,15 @@ public record TransactionFilter(
       BigDecimal min,
       BigDecimal max) {
     return new TransactionFilter(
-        start, end, category == null ? null : Category.fromId(category), tags, min, max);
+        start,
+        end,
+        category == null ? null : TransactionType.fromLegacyId(category),
+        tags,
+        min,
+        max);
   }
 
-  public TransactionFilter withCategory(Category newCategory) {
-    return new TransactionFilter(start, end, newCategory, tags, min, max);
+  public TransactionFilter withType(TransactionType newType) {
+    return new TransactionFilter(start, end, newType, tags, min, max);
   }
 }

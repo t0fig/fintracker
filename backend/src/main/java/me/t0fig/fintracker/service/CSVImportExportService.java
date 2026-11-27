@@ -26,10 +26,10 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -74,11 +74,11 @@ public class CSVImportExportService {
     }
     for (Transaction transaction : transactionService.list(account, filter)) {
       writer.writeRecord(
-          guardFormula(transaction.getName()),
-          transaction.getCategory().name(),
+          guardFormula(transaction.getPayee()),
+          transaction.getType().name(),
           transaction.getAmount().toPlainString(),
           guardFormula(joinTags(transaction.getTags())),
-          guardFormula(transaction.getDescription()),
+          guardFormula(transaction.getMemo()),
           transaction.getDate().format(FILE_DATE));
     }
     return encrypt ? encrypt(password, csv.toString()) : csv.toString();
@@ -139,8 +139,8 @@ public class CSVImportExportService {
       throw new InvalidInputException(String.format("CSV line %d has missing fields!", line));
     }
     return Transaction.builder()
-        .name(unguardFormula(field(row, columns, NAME)))
-        .category(parse(line, CATEGORY, field(row, columns, CATEGORY), Category::valueOf))
+        .payee(unguardFormula(field(row, columns, NAME)))
+        .type(parse(line, CATEGORY, field(row, columns, CATEGORY), TransactionType::valueOf))
         .amount(
             parse(
                 line,
@@ -148,7 +148,7 @@ public class CSVImportExportService {
                 field(row, columns, AMOUNT),
                 amount -> new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP)))
         .tags(splitTags(unguardFormula(field(row, columns, TAGS))))
-        .description(unguardFormula(field(row, columns, DESCRIPTION)))
+        .memo(unguardFormula(field(row, columns, DESCRIPTION)))
         .date(
             parse(line, DATE, field(row, columns, DATE), date -> LocalDate.parse(date, FILE_DATE)))
         .build();

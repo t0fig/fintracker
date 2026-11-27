@@ -64,6 +64,7 @@ class AccountControllerTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(1))
         .andExpect(jsonPath("$[0].name").value("MAIN"))
+        .andExpect(jsonPath("$[0].currency").value("USD"))
         .andExpect(jsonPath("$[1].id").value(2))
         .andExpect(jsonPath("$[1].name").value("SAVINGS"));
   }
@@ -79,13 +80,13 @@ class AccountControllerTest {
 
   @Test
   void creatingReturnsCreatedWithLocationAndId() throws Exception {
-    when(accountService.add("SAVINGS", user)).thenReturn(9L);
+    when(accountService.add("SAVINGS", "USD", user)).thenReturn(9L);
 
     mockMvc
         .perform(
             post("/api/v1/accounts")
                 .contentType("application/json")
-                .content("{\"name\":\"SAVINGS\"}")
+                .content("{\"name\":\"SAVINGS\",\"currency\":\"USD\"}")
                 .with(bearer()))
         .andExpect(status().isCreated())
         .andExpect(header().string("Location", "/api/v1/accounts/9"))
@@ -93,7 +94,7 @@ class AccountControllerTest {
   }
 
   @Test
-  void renamingReturnsNoContent() throws Exception {
+  void updatingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
             put("/api/v1/accounts/1")
@@ -103,7 +104,7 @@ class AccountControllerTest {
         .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
-    verify(accountService).renameByIdAndOwner(eq(1L), eq("RENAMED"), eq(user));
+    verify(accountService).updateByIdAndOwner(eq(1L), eq("RENAMED"), eq(null), eq(user));
   }
 
   @Test

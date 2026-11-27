@@ -31,6 +31,6 @@ class FintrackerApplicationIT extends AbstractPostgresIT {
     assertThat(
             jdbc.queryForList(
                 "select version from flyway_schema_history where success", String.class))
-        .containsExactly("1", "2", "3", "4");
+        .containsExactly("1", "2", "3", "4", "5");
   }
 }

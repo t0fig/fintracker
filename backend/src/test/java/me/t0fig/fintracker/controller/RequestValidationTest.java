@@ -18,10 +18,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.CSVImportExportService;
+import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.TransactionService;
@@ -47,6 +48,7 @@ import org.springframework.transaction.TransactionSystemException;
   TransactionController.class,
   RepetitionController.class,
   CSVImportExportController.class,
+  CategoryController.class,
   UserController.class
 })
 @AutoConfigureAddonsWebmvcResourceServerSecurity
@@ -63,6 +65,7 @@ class RequestValidationTest {
   @MockitoBean private TransactionService transactionService;
   @MockitoBean private RepetitionService repetitionService;
   @MockitoBean private CSVImportExportService csvService;
+  @MockitoBean private CategoryService categoryService;
 
   @BeforeEach
   void setUp() {
@@ -110,15 +113,15 @@ class RequestValidationTest {
   void transactionTextFieldsFitTheirColumns() throws Exception {
     rejects(
         post("/api/v1/transactions"),
-        "{\"name\":\"" + LONG + "\",\"amount\":1}",
-        "Transaction name must be at most 255 characters!");
+        "{\"payee\":\"" + LONG + "\",\"amount\":1}",
+        "Transaction payee must be at most 255 characters!");
     rejects(
         put("/api/v1/transactions/1"),
-        "{\"name\":\"a\",\"amount\":1,\"description\":\"" + LONG + "\"}",
-        "Transaction description must be at most 255 characters!");
+        "{\"payee\":\"a\",\"amount\":1,\"memo\":\"" + LONG + "\"}",
+        "Transaction memo must be at most 255 characters!");
     rejects(
         post("/api/v1/transactions"),
-        "{\"name\":\"a\",\"amount\":1,\"tags\":[\"" + LONG + "\"]}",
+        "{\"payee\":\"a\",\"amount\":1,\"tags\":[\"" + LONG + "\"]}",
         "Tag name must be at most 255 characters!");
     verifyNoInteractions(transactionService);
   }
@@ -127,7 +130,7 @@ class RequestValidationTest {
   void aTransactionAmountFitsItsColumn() throws Exception {
     rejects(
         post("/api/v1/transactions"),
-        "{\"name\":\"a\",\"amount\":100000000000000000}",
+        "{\"payee\":\"a\",\"amount\":100000000000000000}",
         "Transaction amount must be less than 100000000000000000!");
   }
 
@@ -136,13 +139,13 @@ class RequestValidationTest {
     rejects(
         post("/api/v1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"ending_condition\":{\"ending_type\":\"never\"},"
-            + "\"transaction\":{\"name\":\"rent\",\"amount\":1}}",
+            + "\"transaction\":{\"payee\":\"rent\",\"amount\":1}}",
         "Repetition frequency is not provided!");
     rejects(
         post("/api/v1/repetitions"),
         "{\"frequency\":{\"type\":\"monthly\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
-            + "\"transaction\":{\"name\":\"rent\",\"amount\":1}}",
+            + "\"transaction\":{\"payee\":\"rent\",\"amount\":1}}",
         "Repetition start date is not provided!");
     verifyNoInteractions(repetitionService);
   }
@@ -150,7 +153,7 @@ class RequestValidationTest {
   @Test
   void contradictoryRepetitionEndsAreRejected() throws Exception {
     String frequency = "\"frequency\":{\"type\":\"monthly\",\"value\":1},";
-    String template = "\"transaction\":{\"name\":\"rent\",\"amount\":1}";
+    String template = "\"transaction\":{\"payee\":\"rent\",\"amount\":1}";
     rejects(
         post("/api/v1/repetitions"),
         "{\"start_date\":\"2026-03-01\","
@@ -172,7 +175,7 @@ class RequestValidationTest {
 
   @Test
   void repetitionSizeIsBounded() throws Exception {
-    String template = "\"transaction\":{\"name\":\"rent\",\"amount\":1}";
+    String template = "\"transaction\":{\"payee\":\"rent\",\"amount\":1}";
     rejects(
         post("/api/v1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"daily\",\"value\":1001},"
@@ -198,12 +201,46 @@ class RequestValidationTest {
   }
 
   @Test
-  void anUnknownCategoryIsRejectedInsteadOfBecomingAnExpense() throws Exception {
-    rejects(
-        post("/api/v1/transactions"),
-        "{\"name\":\"a\",\"amount\":1,\"category\":7}",
-        "Invalid category 7!");
+  void anUnknownTypeIsRejectedInsteadOfBecomingAnExpense() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/transactions")
+                .with(bearer())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"payee\":\"a\",\"amount\":1,\"type\":\"sideways\"}"))
+        .andExpect(status().isBadRequest());
     verifyNoInteractions(transactionService);
+  }
+
+  @Test
+  void aCategoryNeedsANameGroupKindColorAndIcon() throws Exception {
+    rejects(
+        post("/api/v1/categories"),
+        "{\"name\":\" \",\"group\":\"Food\",\"kind\":\"expense\",\"color\":\"amber\",\"icon\":\"x\"}",
+        "Category name is not provided!");
+    rejects(
+        post("/api/v1/categories"),
+        "{\"name\":\"Food\",\"group\":\"Food\",\"color\":\"amber\",\"icon\":\"x\"}",
+        "Category kind is not provided!");
+    rejects(
+        put("/api/v1/categories/1"),
+        "{\"name\":\"Food\",\"group\":\"Food\",\"kind\":\"expense\",\"icon\":\"x\"}",
+        "Category color is not provided!");
+    rejects(
+        post("/api/v1/categories"),
+        "{\"name\":\"Food\",\"group\":\"Food\",\"kind\":\"expense\",\"color\":\"amber\","
+            + "\"icon\":\"12345678901234567\"}",
+        "Category icon must be at most 16 characters!");
+    verifyNoInteractions(categoryService);
+  }
+
+  @Test
+  void anAccountCurrencyIsAnIsoCode() throws Exception {
+    rejects(
+        post("/api/v1/accounts"),
+        "{\"name\":\"MAIN\",\"currency\":\"euro\"}",
+        "Account currency must be a 3-letter ISO code!");
+    verifyNoInteractions(accountService);
   }
 
   @Test
@@ -246,10 +283,10 @@ class RequestValidationTest {
         post("/api/v1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"monthly\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
-            + "\"transaction\":{\"name\":\""
+            + "\"transaction\":{\"payee\":\""
             + LONG
             + "\",\"amount\":1}}",
-        "Transaction name must be at most 255 characters!");
+        "Transaction payee must be at most 255 characters!");
     verifyNoInteractions(repetitionService);
   }
 
@@ -262,8 +299,8 @@ class RequestValidationTest {
             .getValidator()
             .validate(
                 Transaction.builder()
-                    .name(LONG)
-                    .category(Category.EXPENSE)
+                    .payee(LONG)
+                    .type(TransactionType.EXPENSE)
                     .amount(BigDecimal.ONE)
                     .date(LocalDate.now())
                     .build());
@@ -279,6 +316,6 @@ class RequestValidationTest {
                 .file(new MockMultipartFile("file", "a.csv", "text/csv", new byte[] {1}))
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value("Transaction name must be at most 255 characters!"));
+        .andExpect(jsonPath("$.detail").value("Transaction payee must be at most 255 characters!"));
   }
 }

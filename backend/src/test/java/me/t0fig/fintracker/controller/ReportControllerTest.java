@@ -15,8 +15,8 @@ import java.time.LocalDate;
 import java.util.List;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.service.ReportService;
 import me.t0fig.fintracker.service.UserService;
 import org.hamcrest.Matchers;
@@ -93,7 +93,7 @@ class ReportControllerTest {
                 new TransactionFilter(
                     LocalDate.of(2026, 1, 1),
                     LocalDate.of(2026, 1, 31),
-                    Category.EXPENSE,
+                    TransactionType.EXPENSE,
                     List.of("food"),
                     new BigDecimal("5.0"),
                     new BigDecimal("50.0"))));

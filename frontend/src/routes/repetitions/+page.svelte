@@ -6,7 +6,7 @@
   import Paginator from "#lib/components/Paginator.svelte";
   import { formatDate } from "#lib/utils/dates.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { CATEGORY_LABELS, endsLabel, repeatsLabel, signedAmount } from "#lib/utils/labels.ts";
+  import { TYPE_LABELS, endsLabel, repeatsLabel, signedAmount } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
   import { pageSlice } from "#lib/utils/pagination.ts";
 
@@ -40,8 +40,8 @@
       <caption class="sr-only">Scheduled transactions</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Category</th>
+          <th scope="col">Payee</th>
+          <th scope="col">Type</th>
           <th scope="col">Amount</th>
           <th scope="col">Starts</th>
           <th scope="col">Repeats</th>
@@ -53,10 +53,10 @@
       <tbody>
         {#each visible as row (row.id)}
           <tr>
-            <td>{row.transaction.name}</td>
-            <td>{CATEGORY_LABELS[row.transaction.category]}</td>
-            <td class="amount amount-{row.transaction.category === 0 ? 'income' : 'expense'}">
-              {signedAmount(row.transaction.category, row.transaction.amount)}
+            <td>{row.transaction.payee}</td>
+            <td>{TYPE_LABELS[row.transaction.type]}</td>
+            <td class="amount amount-{row.transaction.type}">
+              {signedAmount(row.transaction.type, row.transaction.amount)}
             </td>
             <td>{formatDate(row.start_date)}</td>
             <td>{repeatsLabel(row.frequency)}</td>
@@ -65,7 +65,7 @@
             <td>
               <div class="flex justify-center gap-2">
                 <a
-                  aria-label="View or modify {row.transaction.name}"
+                  aria-label="View or modify {row.transaction.payee}"
                   class="btn btn-primary btn-sm"
                   href={resolve("/repetitions/modify/[id=integer]", { id: String(row.id) })}
                 >
@@ -74,13 +74,13 @@
                 <form
                   action="?/remove"
                   data-confirm="Delete the scheduled transaction {row.transaction
-                    .name}? Transactions it already created stay."
+                    .payee}? Transactions it already created stay."
                   method="POST"
                   use:enhance={removing.enhance}
                 >
                   <input name="id" type="hidden" value={row.id} />
                   <button
-                    aria-label="Delete {row.transaction.name}"
+                    aria-label="Delete {row.transaction.payee}"
                     class="btn btn-ghost btn-sm"
                     disabled={removing.pending}
                   >

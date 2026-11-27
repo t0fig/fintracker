@@ -54,21 +54,21 @@ describe("renameAccountSchema", () => {
 
 describe("transactionSchema", () => {
   const valid = {
-    name: "coffee",
+    payee: "coffee",
     amount: "4.5",
     date: "2026-03-09",
-    category: "0",
-    description: ""
+    type: "income",
+    memo: ""
   };
 
   it("parses a browser post", () => {
     expect(transactionSchema.parse(form(valid))).toEqual({
-      name: "coffee",
+      payee: "coffee",
       amount: 4.5,
       date: "2026-03-09",
-      category: 0,
+      type: "income",
       tags: [],
-      description: ""
+      memo: ""
     });
   });
 
@@ -85,25 +85,31 @@ describe("transactionSchema", () => {
     expect(transactionSchema.safeParse(form({ ...valid, amount: "-1" })).success).toBe(false);
   });
 
-  it("rejects a category other than income or expense", () => {
-    expect(issues(transactionSchema.safeParse(form({ ...valid, category: "7" })))).toEqual([
-      ["category", "Please choose a category!"]
+  it("rejects a type other than income or expense", () => {
+    expect(issues(transactionSchema.safeParse(form({ ...valid, type: "0" })))).toEqual([
+      ["type", "Please choose a type!"]
     ]);
   });
 
-  it("rejects a description over 255 characters", () => {
-    expect(
-      issues(transactionSchema.safeParse(form({ ...valid, description: "x".repeat(256) })))
-    ).toEqual([["description", "Description must be at most 255 characters!"]]);
+  it("requires a payee", () => {
+    expect(issues(transactionSchema.safeParse(form({ ...valid, payee: " " })))).toEqual([
+      ["payee", "Payee is required!"]
+    ]);
+  });
+
+  it("rejects a memo over 255 characters", () => {
+    expect(issues(transactionSchema.safeParse(form({ ...valid, memo: "x".repeat(256) })))).toEqual([
+      ["memo", "Memo must be at most 255 characters!"]
+    ]);
   });
 });
 
 describe("repetitionSchema", () => {
   const valid = {
-    name: "rent",
+    payee: "rent",
     amount: "800",
-    category: "1",
-    description: "",
+    type: "expense",
+    memo: "",
     startDate: "2026-03-01",
     frequencyType: "monthly",
     frequencyValue: "1",

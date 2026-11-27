@@ -13,10 +13,10 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
@@ -43,14 +43,14 @@ public class ReportService {
           String.format("A report can hold at most %d transactions, narrow the filter!", MAX_ROWS));
     }
     List<Transaction> expenses =
-        transactions.stream().filter(t -> t.getCategory() == Category.EXPENSE).toList();
-    BigDecimal income = sumOf(transactions, Category.INCOME);
-    BigDecimal spending = sumOf(transactions, Category.EXPENSE);
+        transactions.stream().filter(t -> t.getType() == TransactionType.EXPENSE).toList();
+    BigDecimal income = sumOf(transactions, TransactionType.INCOME);
+    BigDecimal spending = sumOf(transactions, TransactionType.EXPENSE);
 
     Context context = new Context();
     context.setVariable("transactions", transactions.stream().map(ReportRow::new).toList());
     context.setVariable("time_period", describePeriod(filter));
-    context.setVariable("categories", filter.category() == null ? "all" : label(filter.category()));
+    context.setVariable("categories", filter.type() == null ? "all" : label(filter.type()));
     context.setVariable("tags", filter.tags() == null ? NONE : String.join(", ", filter.tags()));
     context.setVariable("amount", describeAmount(filter));
     context.setVariable("income", income);
@@ -115,7 +115,7 @@ public class ReportService {
   private static String biggestSpending(List<Transaction> expenses) {
     return expenses.stream()
         .max(Comparator.comparing(Transaction::getAmount))
-        .map(t -> t.getName() + ", " + t.getDate().format(DISPLAY_DATE) + ", " + t.getAmount())
+        .map(t -> t.getPayee() + ", " + t.getDate().format(DISPLAY_DATE) + ", " + t.getAmount())
         .orElse(NONE);
   }
 
@@ -137,15 +137,15 @@ public class ReportService {
         .collect(Collectors.joining(", "));
   }
 
-  private static BigDecimal sumOf(List<Transaction> transactions, Category category) {
+  private static BigDecimal sumOf(List<Transaction> transactions, TransactionType type) {
     return transactions.stream()
-        .filter(transaction -> transaction.getCategory() == category)
+        .filter(transaction -> transaction.getType() == type)
         .map(Transaction::getAmount)
         .reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
   }
 
-  private static String label(Category category) {
-    return category == Category.INCOME ? "Income" : "Expense";
+  private static String label(TransactionType type) {
+    return type == TransactionType.INCOME ? "Income" : "Expense";
   }
 
   public record ReportRow(
@@ -158,11 +158,11 @@ public class ReportService {
 
     ReportRow(Transaction transaction) {
       this(
-          transaction.getName(),
-          label(transaction.getCategory()),
+          transaction.getPayee(),
+          label(transaction.getType()),
           transaction.getAmount(),
           transaction.getTags().stream().map(Tag::getName).collect(Collectors.joining(", ")),
-          transaction.getDescription(),
+          transaction.getMemo(),
           transaction.getDate().format(DISPLAY_DATE));
     }
   }

@@ -18,8 +18,8 @@ import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsW
 import java.time.LocalDate;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.UserService;
@@ -90,7 +90,7 @@ class CSVImportExportControllerTest {
     verify(csvImportExportService)
         .export(eq(account), filter.capture(), eq(";"), eq(false), eq(true), eq("secret"));
     assertThat(filter.getValue().start()).isEqualTo(LocalDate.of(2026, 1, 1));
-    assertThat(filter.getValue().category()).isEqualTo(Category.INCOME);
+    assertThat(filter.getValue().type()).isEqualTo(TransactionType.INCOME);
     assertThat(filter.getValue().tags()).containsExactly("food");
   }
 

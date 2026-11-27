@@ -14,10 +14,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
 import net.jqwik.api.Combinators;
@@ -48,20 +48,20 @@ class CsvRoundTripPropertyTest {
     Arbitrary<Transaction> transaction =
         Combinators.combine(
                 text,
-                Arbitraries.of(Category.class),
+                Arbitraries.of(TransactionType.class),
                 Arbitraries.bigDecimals()
                     .between(new BigDecimal("0.01"), new BigDecimal("1000000"))
                     .ofScale(2),
                 Arbitraries.integers().between(0, 365 * 30).map(LocalDate.of(2000, 1, 1)::plusDays),
                 text,
                 tags)
-            .as((name, category, amount, date, description, tagNames) ->
+            .as((name, type, amount, date, description, tagNames) ->
                 Transaction.builder()
-                    .name(name)
-                    .category(category)
+                    .payee(name)
+                    .type(type)
                     .amount(amount)
                     .date(date)
-                    .description(description)
+                    .memo(description)
                     .tags(
                         tagNames.stream()
                             .map(Tag::new)
@@ -89,11 +89,11 @@ class CsvRoundTripPropertyTest {
     for (int i = 0; i < originals.size(); i++) {
       Transaction original = originals.get(i);
       Transaction copy = imported.get(i);
-      assertThat(copy.getName()).isEqualTo(original.getName());
-      assertThat(copy.getCategory()).isEqualTo(original.getCategory());
+      assertThat(copy.getPayee()).isEqualTo(original.getPayee());
+      assertThat(copy.getType()).isEqualTo(original.getType());
       assertThat(copy.getAmount()).isEqualTo(original.getAmount());
       assertThat(copy.getDate()).isEqualTo(original.getDate());
-      assertThat(copy.getDescription()).isEqualTo(original.getDescription());
+      assertThat(copy.getMemo()).isEqualTo(original.getMemo());
       assertThat(tagNames(copy)).isEqualTo(tagNames(original));
     }
   }

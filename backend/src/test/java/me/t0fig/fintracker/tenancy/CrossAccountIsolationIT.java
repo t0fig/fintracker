@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -14,15 +15,18 @@ import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.CategoryRepository;
 import me.t0fig.fintracker.repository.RepetitionRepository;
 import me.t0fig.fintracker.repository.TagRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.AccountService;
+import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.TransactionService;
@@ -40,6 +44,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   @Autowired private TransactionRepository transactionRepository;
   @Autowired private TagRepository tagRepository;
   @Autowired private RepetitionRepository repetitionRepository;
+  @Autowired private CategoryRepository categoryRepository;
+  @Autowired private CategoryService categoryService;
   @Autowired private AccountService accountService;
   @Autowired private TransactionService transactionService;
   @Autowired private TagService tagService;
@@ -50,7 +56,12 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   private Tenant bob;
 
   private record Tenant(
-      User user, Account account, Long transactionId, Long tagId, Long repetitionId) {}
+      User user,
+      Account account,
+      Long transactionId,
+      Long tagId,
+      Long repetitionId,
+      Long groceriesId) {}
 
   @BeforeEach
   void seedTwoTenants() {
@@ -60,11 +71,11 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   private Transaction transaction(String name) {
     return Transaction.builder()
-        .name(name)
-        .category(Category.EXPENSE)
+        .payee(name)
+        .type(TransactionType.EXPENSE)
         .amount(money(10))
         .date(LocalDate.of(2026, 1, 1))
-        .description("")
+        .memo("")
         .build();
   }
 
@@ -82,8 +93,14 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
     repetition.setTransaction(transaction("rep-" + suffix));
     repetition.setAccount(account);
     Long repetitionId = repetitionRepository.save(repetition).getId();
+    Long groceriesId =
+        account.getCategories().stream()
+            .filter(category -> category.getName().equals("Groceries"))
+            .findFirst()
+            .orElseThrow()
+            .getId();
 
-    return new Tenant(user, account, transactionId, tagId, repetitionId);
+    return new Tenant(user, account, transactionId, tagId, repetitionId, groceriesId);
   }
 
   @Test
@@ -112,7 +129,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
     assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
         .get()
-        .extracting(Transaction::getName)
+        .extracting(Transaction::getPayee)
         .asString()
         .startsWith("tx-bob");
   }
@@ -155,7 +172,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   @Test
   void renamingAnotherOwnersAccountIsNotFoundAndChangesNothing() {
     assertThatThrownBy(() ->
-            accountService.renameByIdAndOwner(bob.account().getId(), "HIJACKED", alice.user()))
+            accountService.updateByIdAndOwner(
+                bob.account().getId(), "HIJACKED", null, alice.user()))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user()))
@@ -228,6 +246,60 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
         .get()
         .extracting(Repetition::getStartDate)
         .isEqualTo(LocalDate.of(2026, 1, 1));
+  }
+
+  @Test
+  void categoryListingIsScopedToTheAccount() {
+    assertThat(categoryService.getAllByAccount(alice.account()))
+        .hasSize(Category.defaults().size())
+        .extracting(Category::getId)
+        .doesNotContain(bob.groceriesId());
+  }
+
+  @Test
+  void anotherAccountsCategoryIsUnreachableById() {
+    Category changes = Category.defaults().getFirst();
+
+    assertThatThrownBy(() -> categoryService.getByIdAndAccount(bob.groceriesId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
+    assertThatThrownBy(
+            () -> categoryService.updateByIdAndAccount(bob.groceriesId(), alice.account(), changes))
+        .isInstanceOf(NotFoundException.class);
+    assertThatThrownBy(
+            () -> categoryService.deleteByIdAndAccount(bob.groceriesId(), alice.account()))
+        .isInstanceOf(NotFoundException.class);
+
+    assertThat(categoryRepository.findByIdAndAccount(bob.groceriesId(), bob.account()))
+        .get()
+        .extracting(Category::getName)
+        .isEqualTo("Groceries");
+  }
+
+  @Test
+  void anotherAccountsCategoryCannotBeAssigned() {
+    Transaction borrowed = transaction("borrowed");
+    borrowed.setCategory(Category.reference(bob.groceriesId()));
+    Repetition repetition =
+        new Repetition(
+            LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
+    Transaction template = transaction("borrowed-template");
+    template.setCategory(Category.reference(bob.groceriesId()));
+    repetition.setTransaction(template);
+    Transaction update = transaction("borrowed-update");
+    update.setCategory(Category.reference(bob.groceriesId()));
+
+    assertThatThrownBy(() -> transactionService.add(alice.account(), borrowed))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Category with id %d not found!", bob.groceriesId());
+    assertThatThrownBy(() -> repetitionService.add(alice.account(), repetition))
+        .isInstanceOf(InvalidInputException.class);
+    assertThatThrownBy(() ->
+            transactionService.updateByIdAndAccount(alice.transactionId(), alice.account(), update))
+        .isInstanceOf(InvalidInputException.class);
+
+    assertThat(transactionService.list(alice.account(), TransactionFilter.NONE))
+        .singleElement()
+        .satisfies(stored -> assertThat(stored.getCategory()).isNull());
   }
 
   @Test

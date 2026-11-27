@@ -3,8 +3,8 @@ import { endsLabel, repeatsLabel, signedAmount } from "#lib/utils/labels.ts";
 
 describe("signedAmount", () => {
   it("signs income with a plus and expense with a minus", () => {
-    expect(signedAmount(0, 500)).toBe("+500.00");
-    expect(signedAmount(1, 4.5)).toBe("-4.50");
+    expect(signedAmount("income", 500)).toBe("+500.00");
+    expect(signedAmount("expense", 4.5)).toBe("-4.50");
   });
 });
 

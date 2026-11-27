@@ -6,9 +6,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
@@ -34,11 +34,11 @@ class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
             new RepetitionEndNever());
     repetition.setTransaction(
         Transaction.builder()
-            .name("rent-" + who)
-            .category(Category.EXPENSE)
+            .payee("rent-" + who)
+            .type(TransactionType.EXPENSE)
             .amount(new BigDecimal("800.00"))
             .date(LocalDate.of(2026, 1, 1))
-            .description("")
+            .memo("")
             .build());
     return repetition;
   }
@@ -63,6 +63,6 @@ class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
     assertThat(transactionRepository.findAllByAccount(bob)).isEmpty();
     assertThat(transactionRepository.findAllByAccount(alice))
         .hasSize(4)
-        .allSatisfy(t -> assertThat(t.getName()).isEqualTo("rent-alice-add"));
+        .allSatisfy(t -> assertThat(t.getPayee()).isEqualTo("rent-alice-add"));
   }
 }

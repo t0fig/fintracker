@@ -2,7 +2,7 @@
   import { MAX_TEXT } from "#lib/api.ts";
   import type { TransactionDraft } from "#lib/utils/builders.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
-  import { CATEGORY_LABELS } from "#lib/utils/labels.ts";
+  import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
@@ -24,7 +24,7 @@
 
   // Seeded once from the incoming values; the form owns them after that.
   // svelte-ignore state_referenced_locally
-  let category = $state(initial.category ?? 1);
+  let type = $state(initial.type ?? "expense");
   // svelte-ignore state_referenced_locally
   let tags: string[] = $state([...(initial.tags ?? [])]);
 </script>
@@ -32,18 +32,18 @@
 <div class="flex flex-wrap items-start justify-center gap-6">
   <div class="flex flex-col gap-3">
     <label>
-      <span class="field-label">Name</span>
+      <span class="field-label">Payee</span>
       <input
-        aria-describedby={error("name") ? `${id}-name` : undefined}
-        aria-invalid={Boolean(error("name"))}
+        aria-describedby={error("payee") ? `${id}-payee` : undefined}
+        aria-invalid={Boolean(error("payee"))}
         class="input w-56"
         maxlength={MAX_TEXT}
-        name="name"
+        name="payee"
         required
         type="text"
-        value={initial.name ?? ""}
+        value={initial.payee ?? ""}
       />
-      <FieldMessage id="{id}-name" message={error("name")} />
+      <FieldMessage id="{id}-payee" message={error("payee")} />
     </label>
     <label>
       <span class="field-label">Amount</span>
@@ -77,12 +77,12 @@
     {/if}
   </div>
   <RadioGroup
-    bind:value={category}
-    legend="Category"
-    name="category"
+    bind:value={type}
+    legend="Type"
+    name="type"
     options={[
-      { value: 0, label: CATEGORY_LABELS[0] },
-      { value: 1, label: CATEGORY_LABELS[1] }
+      { value: "income", label: TYPE_LABELS.income },
+      { value: "expense", label: TYPE_LABELS.expense }
     ]}
   />
   <div>
@@ -90,15 +90,15 @@
     <FieldMessage id="{id}-tags" message={error("tags")} />
   </div>
   <label>
-    <span class="field-label">Description</span>
+    <span class="field-label">Memo</span>
     <textarea
-      aria-describedby={error("description") ? `${id}-description` : undefined}
-      aria-invalid={Boolean(error("description"))}
+      aria-describedby={error("memo") ? `${id}-memo` : undefined}
+      aria-invalid={Boolean(error("memo"))}
       class="input h-32 w-72"
       maxlength={MAX_TEXT}
-      name="description"
-      rows="4">{initial.description ?? ""}</textarea
+      name="memo"
+      rows="4">{initial.memo ?? ""}</textarea
     >
-    <FieldMessage id="{id}-description" message={error("description")} />
+    <FieldMessage id="{id}-memo" message={error("memo")} />
   </label>
 </div>

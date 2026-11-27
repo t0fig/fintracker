@@ -28,6 +28,8 @@ import lombok.NoArgsConstructor;
 import lombok.NonNull;
 import lombok.ToString;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
 
 @Entity
 @Table(name = "transactions")
@@ -35,7 +37,7 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-@ToString(exclude = {"account"})
+@ToString(exclude = {"account", "category"})
 public class Transaction {
 
   @Id
@@ -45,6 +47,11 @@ public class Transaction {
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "account_id")
   private Account account;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "category_id")
+  @OnDelete(action = OnDeleteAction.SET_NULL)
+  private Category category;
 
   @ManyToMany
   @JoinTable(
@@ -58,14 +65,14 @@ public class Transaction {
   @NonNull private LocalDate date;
 
   @NonNull
-  @NotBlank(message = "Transaction name is not provided!")
-  @Size(max = 255, message = "Transaction name must be at most 255 characters!")
-  private String name;
+  @NotBlank(message = "Transaction payee is not provided!")
+  @Size(max = 255, message = "Transaction payee must be at most 255 characters!")
+  private String payee;
 
   @Enumerated(EnumType.STRING)
   @NonNull
   @Builder.Default
-  private Category category = Category.EXPENSE;
+  private TransactionType type = TransactionType.EXPENSE;
 
   @NonNull
   @Column(precision = 19, scale = 2)
@@ -81,24 +88,25 @@ public class Transaction {
 
   @NonNull
   @Builder.Default
-  @Size(max = 255, message = "Transaction description must be at most 255 characters!")
-  private String description = "";
+  @Size(max = 255, message = "Transaction memo must be at most 255 characters!")
+  private String memo = "";
 
   public void applyFrom(Transaction changes) {
-    name = changes.name;
-    category = changes.category;
+    payee = changes.payee;
+    type = changes.type;
     amount = changes.amount;
     date = changes.date;
-    description = changes.description;
+    memo = changes.memo;
   }
 
   public Transaction occurrenceOn(LocalDate occurrenceDate) {
     return Transaction.builder()
-        .name(name)
+        .payee(payee)
+        .type(type)
         .category(category)
         .amount(amount)
         .date(occurrenceDate)
-        .description(description)
+        .memo(memo)
         .tags(new LinkedHashSet<>(tags))
         .build();
   }
@@ -106,9 +114,10 @@ public class Transaction {
   public TransactionDTO toDTO() {
     return new TransactionDTO(
         id,
-        name,
-        description,
-        category.getCategoryId(),
+        payee,
+        memo,
+        type,
+        category == null ? null : category.getId(),
         amount,
         tags.stream().map(Tag::getName).toList(),
         date);

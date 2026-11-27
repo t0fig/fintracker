@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.service;
 
+import java.util.Currency;
 import java.util.List;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
@@ -32,17 +33,20 @@ public class AccountService {
             () -> new NotFoundException(String.format("Account with id %d not found!", id)));
   }
 
-  public Long add(String accountName, User user) {
+  public Long add(String accountName, String currency, User user) {
     if (accountRepository.existsByNameAndOwner(accountName, user)) {
       throw new InvalidInputException(
           String.format("Account with name %s already exists!", accountName));
     }
     Account account = new Account(accountName);
+    if (currency != null) {
+      account.setCurrency(validCurrency(currency));
+    }
     user.addAccount(account);
     return accountRepository.save(account).getId();
   }
 
-  public void renameByIdAndOwner(Long id, String newName, User user) {
+  public void updateByIdAndOwner(Long id, String newName, String currency, User user) {
     Account account = getByIdAndOwner(id, user);
     if (!account.getName().equals(newName)
         && accountRepository.existsByNameAndOwner(newName, user)) {
@@ -50,6 +54,19 @@ public class AccountService {
           String.format("Account with name %s already exists!", newName));
     }
     account.setName(newName);
+    if (currency != null) {
+      account.setCurrency(validCurrency(currency));
+    }
+  }
+
+  private static String validCurrency(String code) {
+    boolean known =
+        Currency.getAvailableCurrencies().stream()
+            .anyMatch(currency -> currency.getCurrencyCode().equals(code));
+    if (!known) {
+      throw new InvalidInputException(String.format("Currency %s is not known!", code));
+    }
+    return code;
   }
 
   public void deleteByIdAndOwner(Long id, User user) {

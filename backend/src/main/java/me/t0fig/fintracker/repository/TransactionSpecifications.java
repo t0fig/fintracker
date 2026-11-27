@@ -20,8 +20,8 @@ public final class TransactionSpecifications {
     return (root, query, cb) -> {
       List<Predicate> predicates = new ArrayList<>();
       predicates.add(cb.equal(root.get("account"), account));
-      if (filter.category() != null) {
-        predicates.add(cb.equal(root.get("category"), filter.category()));
+      if (filter.type() != null) {
+        predicates.add(cb.equal(root.get("type"), filter.type()));
       }
       if (filter.start() != null) {
         predicates.add(cb.greaterThanOrEqualTo(root.get("date"), filter.start()));

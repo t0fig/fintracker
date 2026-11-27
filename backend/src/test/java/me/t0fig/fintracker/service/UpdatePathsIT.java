@@ -7,10 +7,10 @@ import java.time.LocalDate;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
@@ -56,11 +56,11 @@ class UpdatePathsIT extends AbstractPostgresIT {
   private static Transaction transaction(String name, String amount, String... tags) {
     Transaction transaction =
         Transaction.builder()
-            .name(name)
-            .category(Category.EXPENSE)
+            .payee(name)
+            .type(TransactionType.EXPENSE)
             .amount(new BigDecimal(amount))
             .date(LocalDate.of(2026, 1, 1))
-            .description("")
+            .memo("")
             .build();
     for (String tag : tags) {
       transaction.getTags().add(new Tag(tag));
@@ -78,7 +78,7 @@ class UpdatePathsIT extends AbstractPostgresIT {
   private long occurrences(String name) {
     return transactions.execute(status ->
         transactionRepository.findAllByAccount(account()).stream()
-            .filter(t -> t.getName().equals(name))
+            .filter(t -> t.getPayee().equals(name))
             .count());
   }
 
@@ -88,7 +88,7 @@ class UpdatePathsIT extends AbstractPostgresIT {
         transactions.execute(
             status -> transactionService.add(account(), transaction("coffee", "4.50", "food")));
     Transaction changes = transaction("tea", "3.20", "drinks", "morning");
-    changes.setCategory(Category.INCOME);
+    changes.setType(TransactionType.INCOME);
     changes.setDate(LocalDate.of(2026, 2, 2));
 
     transactions.executeWithoutResult(
@@ -96,9 +96,9 @@ class UpdatePathsIT extends AbstractPostgresIT {
 
     transactions.executeWithoutResult(status -> {
       Transaction stored = transactionService.getByIdAndAccount(id, account());
-      assertThat(stored.getName()).isEqualTo("tea");
+      assertThat(stored.getPayee()).isEqualTo("tea");
       assertThat(stored.getAmount()).isEqualByComparingTo("3.20");
-      assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
+      assertThat(stored.getType()).isEqualTo(TransactionType.INCOME);
       assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
       assertThat(stored.getTags())
           .extracting(Tag::getName)
@@ -146,11 +146,13 @@ class UpdatePathsIT extends AbstractPostgresIT {
   }
 
   @Test
-  void renamingAnAccountIsStored() {
+  void renamingAnAccountAndChangingItsCurrencyIsStored() {
     transactions.executeWithoutResult(status ->
-        accountService.renameByIdAndOwner(
-            accountId, "MAIN", userRepository.findById(userId).orElseThrow()));
+        accountService.updateByIdAndOwner(
+            accountId, "MAIN", "SEK", userRepository.findById(userId).orElseThrow()));
 
-    assertThat(accountRepository.findById(accountId).orElseThrow().getName()).isEqualTo("MAIN");
+    Account stored = accountRepository.findById(accountId).orElseThrow();
+    assertThat(stored.getName()).isEqualTo("MAIN");
+    assertThat(stored.getCurrency()).isEqualTo("SEK");
   }
 }

@@ -19,17 +19,20 @@ public class RepetitionService {
   private final RepetitionRepository repetitionRepository;
   private final TransactionRepository transactionRepository;
   private final TagService tagService;
+  private final CategoryService categoryService;
   private final Clock clock;
 
   public RepetitionService(
       RepetitionRepository repetitionRepository,
       TransactionRepository transactionRepository,
       TagService tagService,
+      CategoryService categoryService,
       Clock clock) {
     this.clock = clock;
     this.repetitionRepository = repetitionRepository;
     this.transactionRepository = transactionRepository;
     this.tagService = tagService;
+    this.categoryService = categoryService;
   }
 
   @Transactional(readOnly = true)
@@ -47,6 +50,7 @@ public class RepetitionService {
 
   public Long add(Account account, Repetition repetition) {
     Transaction template = repetition.getTransaction();
+    categoryService.resolve(account, template);
     template.setTags(tagService.resolve(account, template.getTags()));
     account.addRepetition(repetition);
     Repetition saved = repetitionRepository.save(repetition);
@@ -60,7 +64,9 @@ public class RepetitionService {
     repetition.setRepetitionFrequency(changes.getRepetitionFrequency());
     repetition.setRepetitionEnd(changes.getRepetitionEnd());
     Transaction template = repetition.getTransaction();
+    categoryService.resolve(account, changes.getTransaction());
     template.applyFrom(changes.getTransaction());
+    template.setCategory(changes.getTransaction().getCategory());
     template.setTags(tagService.resolve(account, changes.getTransaction().getTags()));
     materialize(repetition);
   }

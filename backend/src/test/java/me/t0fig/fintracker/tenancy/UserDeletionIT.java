@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
@@ -44,11 +44,11 @@ class UserDeletionIT extends AbstractPostgresIT {
   private Transaction transaction(String name, String... tagNames) {
     Transaction transaction =
         Transaction.builder()
-            .name(name)
-            .category(Category.EXPENSE)
+            .payee(name)
+            .type(TransactionType.EXPENSE)
             .amount(money(10))
             .date(LocalDate.of(2026, 1, 1))
-            .description("")
+            .memo("")
             .build();
     for (String tagName : tagNames) {
       transaction.getTags().add(new Tag(tagName));

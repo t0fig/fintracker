@@ -12,10 +12,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -43,7 +43,7 @@ class ReportServiceTest {
   }
 
   private static Transaction transaction(
-      String name, Category category, double amount, LocalDate date, String... tagNames) {
+      String name, TransactionType type, double amount, LocalDate date, String... tagNames) {
     LinkedHashSet<Tag> tags = new LinkedHashSet<>();
     long id = 1;
     for (String tagName : tagNames) {
@@ -52,11 +52,11 @@ class ReportServiceTest {
       tags.add(tag);
     }
     return Transaction.builder()
-        .name(name)
-        .category(category)
+        .payee(name)
+        .type(type)
         .amount(Money.money(amount))
         .date(date)
-        .description("")
+        .memo("")
         .tags(tags)
         .build();
   }
@@ -95,8 +95,8 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("salary", Category.INCOME, 1000.0, LocalDate.of(2026, 1, 1)),
-                transaction("rent", Category.EXPENSE, 400.0, LocalDate.of(2026, 1, 2))));
+                transaction("salary", TransactionType.INCOME, 1000.0, LocalDate.of(2026, 1, 1)),
+                transaction("rent", TransactionType.EXPENSE, 400.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("income")).isEqualTo(Money.money(1000));
     assertThat(context.getVariable("spending")).isEqualTo(Money.money(400));
@@ -107,10 +107,11 @@ class ReportServiceTest {
   void totalsFollowTheFilteredListSoACategoryFilterLeavesTheOtherSideAtZero() {
     Context context =
         generate(
-            List.of(transaction("salary", Category.INCOME, 1000.0, LocalDate.of(2026, 1, 1))),
+            List.of(
+                transaction("salary", TransactionType.INCOME, 1000.0, LocalDate.of(2026, 1, 1))),
             null,
             null,
-            Category.INCOME.getCategoryId(),
+            0,
             null,
             null,
             null);
@@ -168,15 +169,7 @@ class ReportServiceTest {
 
   @Test
   void theFilterSummaryReportsCategoryTagsAndAmount() {
-    Context context =
-        generate(
-            List.of(),
-            null,
-            null,
-            Category.INCOME.getCategoryId(),
-            List.of("food", "work"),
-            5.0,
-            50.0);
+    Context context = generate(List.of(), null, null, 0, List.of("food", "work"), 5.0, 50.0);
 
     assertThat(context.getVariable("categories")).isEqualTo("Income");
     assertThat(context.getVariable("tags")).isEqualTo("food, work");
@@ -205,9 +198,9 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1)),
-                transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 1)),
-                transaction("c", Category.EXPENSE, 100.0, LocalDate.of(2026, 1, 2))));
+                transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1)),
+                transaction("b", TransactionType.EXPENSE, 5.0, LocalDate.of(2026, 1, 1)),
+                transaction("c", TransactionType.EXPENSE, 100.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("days_by_amount"))
         .isEqualTo("02.01.2026 (spent 100.00), 01.01.2026 (spent 15.00)");
@@ -218,8 +211,8 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("salary", Category.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
-                transaction("coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))));
+                transaction("salary", TransactionType.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
+                transaction("coffee", TransactionType.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))));
 
     assertThat(context.getVariable("days_by_amount")).isEqualTo("01.01.2026 (spent 4.50)");
   }
@@ -229,9 +222,10 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
-                transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food"),
-                transaction("c", Category.EXPENSE, 20.0, LocalDate.of(2026, 1, 3), "travel")));
+                transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
+                transaction("b", TransactionType.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food"),
+                transaction(
+                    "c", TransactionType.EXPENSE, 20.0, LocalDate.of(2026, 1, 3), "travel")));
 
     assertThat(context.getVariable("tags_by_frequency"))
         .isEqualTo("food (2 times), travel (1 time)");
@@ -243,7 +237,12 @@ class ReportServiceTest {
         generate(
             List.of(
                 transaction(
-                    "coffee", Category.EXPENSE, 4.5, LocalDate.of(2026, 3, 9), "food", "work")));
+                    "coffee",
+                    TransactionType.EXPENSE,
+                    4.5,
+                    LocalDate.of(2026, 3, 9),
+                    "food",
+                    "work")));
 
     assertThat(context.getVariable("transactions").toString())
         .contains("coffee")
@@ -256,8 +255,8 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("salary", Category.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
-                transaction("rent", Category.EXPENSE, 800.0, LocalDate.of(2026, 1, 2))));
+                transaction("salary", TransactionType.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
+                transaction("rent", TransactionType.EXPENSE, 800.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("biggest_spending").toString()).startsWith("rent");
   }
@@ -267,8 +266,8 @@ class ReportServiceTest {
     Context context =
         generate(
             List.of(
-                transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
-                transaction("b", Category.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food")));
+                transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food"),
+                transaction("b", TransactionType.EXPENSE, 5.0, LocalDate.of(2026, 1, 2), "food")));
 
     assertThat(context.getVariable("tags_by_amount")).isEqualTo("food (spent 15.00)");
   }

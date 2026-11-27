@@ -14,13 +14,14 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 
 public record TransactionDTO(
     Long id,
-    @Size(max = 255, message = "Transaction name must be at most 255 characters!") String name,
-    @Size(max = 255, message = "Transaction description must be at most 255 characters!")
-        String description,
-    @JsonProperty("category") Integer categoryId,
+    @Size(max = 255, message = "Transaction payee must be at most 255 characters!") String payee,
+    @Size(max = 255, message = "Transaction memo must be at most 255 characters!") String memo,
+    TransactionType type,
+    @JsonProperty("category_id") Long categoryId,
     @DecimalMax(
             value = "100000000000000000",
             inclusive = false,
@@ -30,15 +31,14 @@ public record TransactionDTO(
     LocalDate date) {
 
   public Transaction toTransaction(LocalDate today) {
-    if (name == null || name.isBlank()) {
-      throw new InvalidInputException("Transaction name is not provided!");
+    if (payee == null || payee.isBlank()) {
+      throw new InvalidInputException("Transaction payee is not provided!");
     }
     BigDecimal money = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
     if (money == null || money.signum() <= 0) {
       throw new InvalidInputException(
           "Transaction amount is not provided or is invalid (it should be greater than 0)!");
     }
-    Category category = categoryId == null ? Category.EXPENSE : Category.fromId(categoryId);
     Set<Tag> tagSet =
         tags == null
             ? new LinkedHashSet<>()
@@ -50,11 +50,12 @@ public record TransactionDTO(
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
     return Transaction.builder()
-        .name(name)
-        .category(category)
+        .payee(payee)
+        .type(type == null ? TransactionType.EXPENSE : type)
+        .category(categoryId == null ? null : Category.reference(categoryId))
         .amount(money)
         .date(date == null ? today : date)
-        .description(description == null ? "" : description)
+        .memo(memo == null ? "" : memo)
         .tags(tagSet)
         .build();
   }

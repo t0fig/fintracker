@@ -45,14 +45,16 @@ public class AccountController {
 
   @PostMapping
   public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody AccountDTO accountDTO) {
-    Long id = accountService.add(accountDTO.name(), userService.getUser(auth));
+    Long id =
+        accountService.add(accountDTO.name(), accountDTO.currency(), userService.getUser(auth));
     return ResponseEntity.created(URI.create("/api/v1/accounts/" + id)).body(id);
   }
 
   @PutMapping("/{id}")
-  public ResponseEntity<Void> rename(
+  public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody AccountDTO accountDTO) {
-    accountService.renameByIdAndOwner(id, accountDTO.name(), userService.getUser(auth));
+    accountService.updateByIdAndOwner(
+        id, accountDTO.name(), accountDTO.currency(), userService.getUser(auth));
     return ResponseEntity.noContent().build();
   }
 

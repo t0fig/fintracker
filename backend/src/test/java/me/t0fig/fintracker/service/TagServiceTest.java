@@ -13,9 +13,9 @@ import java.util.List;
 import java.util.Optional;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TagRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -67,8 +67,8 @@ class TagServiceTest {
     account.addTag(tag);
     Transaction transaction =
         Transaction.builder()
-            .name("coffee")
-            .category(Category.EXPENSE)
+            .payee("coffee")
+            .type(TransactionType.EXPENSE)
             .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
             .build();

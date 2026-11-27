@@ -37,12 +37,12 @@ class EntityValidationIT extends AbstractPostgresIT {
     assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
         .rootCause()
         .isInstanceOf(ConstraintViolationException.class)
-        .hasMessageContaining("Transaction name must be at most 255 characters!");
+        .hasMessageContaining("Transaction payee must be at most 255 characters!");
     assertThat(transactionRepository.findAllByAccount(account)).isEmpty();
   }
 
   @Test
-  void aNonPositiveAmountOrBlankNameInACsvRejectsTheImport() {
+  void aNonPositiveAmountOrBlankPayeeInACsvRejectsTheImport() {
     Account account =
         userRepository
             .save(new User("entity-validation-2", "kc-entity-validation-2"))
@@ -51,7 +51,7 @@ class EntityValidationIT extends AbstractPostgresIT {
     for (String[] row :
         new String[][] {
           {"Refund,EXPENSE,-5.00,,,01.11.2026", "Transaction amount must be greater than 0!"},
-          {" ,EXPENSE,1.00,,,01.11.2026", "Transaction name is not provided!"}
+          {" ,EXPENSE,1.00,,,01.11.2026", "Transaction payee is not provided!"}
         }) {
       String csv = "Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n";
 

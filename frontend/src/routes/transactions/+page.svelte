@@ -3,7 +3,6 @@
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import type { Category } from "#lib/api.ts";
   import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
   import PageLinks from "#lib/components/PageLinks.svelte";
@@ -13,7 +12,7 @@
   import { formatDate } from "#lib/utils/dates.ts";
   import { filterQuery, PAGE_SIZES } from "#lib/utils/filters.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { CATEGORY_LABELS, signedAmount } from "#lib/utils/labels.ts";
+  import { TYPE_LABELS, signedAmount } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -31,7 +30,7 @@
     if (target > 1) params.set("page", String(target));
     return `${resolve("/transactions")}?${params}`;
   };
-  const categoryValue = (value: string): "" | Category =>
+  const typeFilterValue = (value: string): "" | 0 | 1 =>
     value === "0" ? 0 : value === "1" ? 1 : "";
 
   let exportEncrypted = $state(false);
@@ -104,14 +103,14 @@
             </label>
           </div>
           <RadioGroup
-            legend="Category"
+            legend="Type"
             name="category"
             options={[
               { value: "", label: "Any" },
-              { value: 0, label: CATEGORY_LABELS[0] },
-              { value: 1, label: CATEGORY_LABELS[1] }
+              { value: 0, label: TYPE_LABELS.income },
+              { value: 1, label: TYPE_LABELS.expense }
             ]}
-            value={categoryValue(data.filter.category)}
+            value={typeFilterValue(data.filter.category)}
           />
           <TagInput
             label="Tags"
@@ -136,22 +135,22 @@
       <caption class="sr-only">Transactions</caption>
       <thead>
         <tr>
-          <th scope="col">Name</th>
-          <th scope="col">Category</th>
+          <th scope="col">Payee</th>
+          <th scope="col">Type</th>
           <th scope="col">Amount</th>
           <th scope="col">Date</th>
           <th scope="col">Tags</th>
-          <th scope="col">Description</th>
+          <th scope="col">Memo</th>
           <th scope="col"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
       <tbody>
         {#each data.transactions as row (row.id)}
           <tr>
-            <td>{row.name}</td>
-            <td>{CATEGORY_LABELS[row.category]}</td>
-            <td class="amount amount-{row.category === 0 ? 'income' : 'expense'}">
-              {signedAmount(row.category, row.amount)}
+            <td>{row.payee}</td>
+            <td>{TYPE_LABELS[row.type]}</td>
+            <td class="amount amount-{row.type}">
+              {signedAmount(row.type, row.amount)}
             </td>
             <td class="whitespace-nowrap">{formatDate(row.date)}</td>
             <td>
@@ -159,11 +158,11 @@
                 <span class="badge ml-0.5">{tag}</span>
               {/each}
             </td>
-            <td>{row.description}</td>
+            <td>{row.memo}</td>
             <td>
               <div class="flex justify-center gap-2">
                 <a
-                  aria-label="Modify {row.name}"
+                  aria-label="Modify {row.payee}"
                   class="btn btn-primary btn-sm"
                   href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
                 >
@@ -171,13 +170,13 @@
                 </a>
                 <form
                   action="?/remove"
-                  data-confirm="Delete the transaction {row.name}?"
+                  data-confirm="Delete the transaction {row.payee}?"
                   method="POST"
                   use:enhance={removing.enhance}
                 >
                   <input name="id" type="hidden" value={row.id} />
                   <button
-                    aria-label="Delete {row.name}"
+                    aria-label="Delete {row.payee}"
                     class="btn btn-ghost btn-sm"
                     disabled={removing.pending}
                   >

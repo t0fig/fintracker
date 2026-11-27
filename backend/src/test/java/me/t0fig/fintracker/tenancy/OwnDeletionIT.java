@@ -12,12 +12,14 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.AccountService;
+import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.TransactionService;
@@ -37,6 +39,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
   @Autowired private TagService tagService;
   @Autowired private TransactionService transactionService;
   @Autowired private RepetitionService repetitionService;
+  @Autowired private CategoryService categoryService;
   @Autowired private TransactionTemplate transactions;
   @Autowired private JdbcTemplate jdbc;
 
@@ -58,8 +61,8 @@ class OwnDeletionIT extends AbstractPostgresIT {
   private Transaction coffee(String... tags) {
     Transaction transaction =
         Transaction.builder()
-            .name("coffee")
-            .category(Category.EXPENSE)
+            .payee("coffee")
+            .type(TransactionType.EXPENSE)
             .amount(new BigDecimal("4.50"))
             .date(LocalDate.of(2026, 1, 1))
             .build();
@@ -128,10 +131,57 @@ class OwnDeletionIT extends AbstractPostgresIT {
   }
 
   @Test
+  void deletingACategoryKeepsItsTransactionsAndRepetitionsAsUncategorised() {
+    Long groceriesId = transactions.execute(status -> categoryId("Groceries"));
+    Long transactionId =
+        transactions.execute(status -> {
+          Transaction transaction = coffee();
+          transaction.setCategory(Category.reference(groceriesId));
+          return transactionService.add(account(), transaction);
+        });
+    Long repetitionId =
+        transactions.execute(status -> {
+          Repetition repetition =
+              new Repetition(
+                  LocalDate.now().plusDays(1),
+                  new RepetitionFrequencyDays(1),
+                  new RepetitionEndAfterXTimes(2));
+          Transaction template = coffee();
+          template.setCategory(Category.reference(groceriesId));
+          repetition.setTransaction(template);
+          return repetitionService.add(account(), repetition);
+        });
+    Long templateId =
+        jdbc.queryForObject(
+            "select transaction_id from repetitions where id = ?", Long.class, repetitionId);
+    assertThat(count("select count(*) from transactions where category_id = ?", groceriesId))
+        .isEqualTo(2);
+
+    transactions.executeWithoutResult(
+        status -> categoryService.deleteByIdAndAccount(groceriesId, account()));
+
+    assertThat(count("select count(*) from categories where id = ?", groceriesId)).isZero();
+    assertThat(
+            count(
+                "select count(*) from transactions where id in (?, ?) and category_id is null",
+                transactionId,
+                templateId))
+        .isEqualTo(2);
+  }
+
+  private Long categoryId(String name) {
+    return account().getCategories().stream()
+        .filter(category -> category.getName().equals(name))
+        .findFirst()
+        .orElseThrow()
+        .getId();
+  }
+
+  @Test
   void deletingAnAccountRemovesEverythingInIt() {
     Long savingsId =
-        transactions.execute(
-            status -> accountService.add("SAVINGS", userRepository.findById(userId).orElseThrow()));
+        transactions.execute(status ->
+            accountService.add("SAVINGS", null, userRepository.findById(userId).orElseThrow()));
     transactions.executeWithoutResult(status ->
         transactionService.add(
             accountRepository.findById(savingsId).orElseThrow(), coffee("food")));
@@ -143,6 +193,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
     assertThat(count("select count(*) from accounts where id = ?", savingsId)).isZero();
     assertThat(count("select count(*) from transactions where account_id = ?", savingsId)).isZero();
     assertThat(count("select count(*) from tags where account_id = ?", savingsId)).isZero();
+    assertThat(count("select count(*) from categories where account_id = ?", savingsId)).isZero();
     assertThat(Set.of(count("select count(*) from accounts where owner_id = ?", userId)))
         .containsExactly(1);
   }

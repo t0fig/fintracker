@@ -11,10 +11,10 @@ import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Page;
@@ -32,10 +32,15 @@ public class TransactionService {
 
   private final TransactionRepository transactionRepository;
   private final TagService tagService;
+  private final CategoryService categoryService;
 
-  public TransactionService(TransactionRepository transactionRepository, TagService tagService) {
+  public TransactionService(
+      TransactionRepository transactionRepository,
+      TagService tagService,
+      CategoryService categoryService) {
     this.transactionRepository = transactionRepository;
     this.tagService = tagService;
+    this.categoryService = categoryService;
   }
 
   public Transaction getByIdAndAccount(Long id, Account account) {
@@ -61,11 +66,11 @@ public class TransactionService {
   }
 
   public BigDecimal income(Account account, TransactionFilter filter) {
-    return total(account, filter.withCategory(Category.INCOME));
+    return total(account, filter.withType(TransactionType.INCOME));
   }
 
   public BigDecimal spending(Account account, TransactionFilter filter) {
-    return total(account, filter.withCategory(Category.EXPENSE));
+    return total(account, filter.withType(TransactionType.EXPENSE));
   }
 
   public BigDecimal balance(Account account) {
@@ -81,6 +86,7 @@ public class TransactionService {
 
   @Transactional
   public Long add(Account account, Transaction transaction) {
+    categoryService.resolve(account, transaction);
     transaction.setTags(tagService.resolve(account, transaction.getTags()));
     account.addTransaction(transaction);
     return transactionRepository.save(transaction).getId();
@@ -94,6 +100,7 @@ public class TransactionService {
             .stream()
             .collect(Collectors.toMap(Tag::getName, Function.identity()));
     for (Transaction transaction : transactions) {
+      categoryService.resolve(account, transaction);
       transaction.setTags(
           transaction.getTags().stream()
               .map(tag -> tags.get(tag.getName()))
@@ -107,7 +114,9 @@ public class TransactionService {
   @Transactional
   public void updateByIdAndAccount(Long id, Account account, Transaction changes) {
     Transaction transaction = getByIdAndAccount(id, account);
+    categoryService.resolve(account, changes);
     transaction.applyFrom(changes);
+    transaction.setCategory(changes.getCategory());
     transaction.setTags(tagService.resolve(account, changes.getTags()));
   }
 

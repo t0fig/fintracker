@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
@@ -23,8 +24,10 @@ import me.t0fig.fintracker.model.dto.AccountDTO;
 @Table(name = "accounts")
 @Data
 @NoArgsConstructor
-@ToString(exclude = {"owner", "tags", "repetitions", "transactions"})
+@ToString(exclude = {"owner", "tags", "categories", "repetitions", "transactions"})
 public class Account {
+
+  public static final String DEFAULT_CURRENCY = "USD";
 
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
@@ -37,8 +40,15 @@ public class Account {
   @JoinColumn(name = "owner_id")
   private User owner;
 
+  @Size(min = 3, max = 3, message = "Account currency must be a 3-letter ISO code!")
+  private String currency = DEFAULT_CURRENCY;
+
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Tag> tags = new ArrayList<>();
+
+  @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
+  @OrderBy("position, id")
+  private List<Category> categories = new ArrayList<>();
 
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Repetition> repetitions = new ArrayList<>();
@@ -48,6 +58,7 @@ public class Account {
 
   public Account(@NonNull String name) {
     this.name = name;
+    Category.defaults().forEach(this::addCategory);
   }
 
   public void addTag(Tag tag) {
@@ -58,6 +69,16 @@ public class Account {
   public void removeTag(Tag tag) {
     tags.remove(tag);
     tag.setAccount(null);
+  }
+
+  public void addCategory(Category category) {
+    categories.add(category);
+    category.setAccount(this);
+  }
+
+  public void removeCategory(Category category) {
+    categories.remove(category);
+    category.setAccount(null);
   }
 
   public void addRepetition(Repetition repetition) {
@@ -81,7 +102,7 @@ public class Account {
   }
 
   public AccountDTO toDTO() {
-    return new AccountDTO(id, name);
+    return new AccountDTO(id, name, currency);
   }
 
   @Override

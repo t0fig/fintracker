@@ -13,10 +13,10 @@ import java.util.stream.Collectors;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,21 +31,22 @@ class TransactionServiceTest {
 
   @Mock private TransactionRepository transactionRepository;
   @Mock private TagService tagService;
+  @Mock private CategoryService categoryService;
 
   private TransactionService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
-    service = new TransactionService(transactionRepository, tagService);
+    service = new TransactionService(transactionRepository, tagService, categoryService);
     account = new Account("main");
   }
 
   private static Transaction transaction(
-      String name, Category category, double amount, LocalDate date, String... tagNames) {
+      String name, TransactionType type, double amount, LocalDate date, String... tagNames) {
     return Transaction.builder()
-        .name(name)
-        .category(category)
+        .payee(name)
+        .type(type)
         .amount(Money.money(amount))
         .date(date)
         .tags(
@@ -77,7 +78,8 @@ class TransactionServiceTest {
 
   @Test
   void getByIdAndAccountDelegatesToTheScopedQuery() {
-    Transaction expected = transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
+    Transaction expected =
+        transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
     when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(expected));
 
     assertThat(service.getByIdAndAccount(1L, account)).isSameAs(expected);
@@ -89,7 +91,9 @@ class TransactionServiceTest {
 
     assertThatThrownBy(() ->
             service.updateByIdAndAccount(
-                99L, account, transaction("x", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
+                99L,
+                account,
+                transaction("x", TransactionType.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
         .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
   }
@@ -97,7 +101,7 @@ class TransactionServiceTest {
   @Test
   void addingATransactionResolvesItsTagsAndAttachesItToTheAccount() {
     Transaction incoming =
-        transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
+        transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
     Tag food = new Tag("food");
     when(tagService.resolve(account, incoming.getTags()))
         .thenReturn(new LinkedHashSet<>(List.of(food)));
@@ -111,14 +115,14 @@ class TransactionServiceTest {
 
   @Test
   void updatingAppliesTheChangesToTheStoredTransaction() {
-    Transaction stored = transaction("old", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1));
+    Transaction stored = transaction("old", TransactionType.EXPENSE, 1.0, LocalDate.of(2026, 1, 1));
     when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));
-    Transaction changes = transaction("new", Category.INCOME, 2.0, LocalDate.of(2026, 2, 2));
+    Transaction changes = transaction("new", TransactionType.INCOME, 2.0, LocalDate.of(2026, 2, 2));
 
     service.updateByIdAndAccount(1L, account, changes);
 
-    assertThat(stored.getName()).isEqualTo("new");
-    assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
+    assertThat(stored.getPayee()).isEqualTo("new");
+    assertThat(stored.getType()).isEqualTo(TransactionType.INCOME);
     assertThat(stored.getAmount()).isEqualTo(Money.money(2.0));
     assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
     Mockito.verify(transactionRepository, Mockito.never()).save(ArgumentMatchers.any());
@@ -126,7 +130,7 @@ class TransactionServiceTest {
 
   @Test
   void deletingATransactionRemovesItFromTheAccount() {
-    Transaction stored = transaction("a", Category.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
+    Transaction stored = transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
     stored.setId(1L);
     account.addTransaction(stored);
     when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));

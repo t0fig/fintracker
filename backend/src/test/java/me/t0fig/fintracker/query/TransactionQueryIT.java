@@ -15,10 +15,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
@@ -34,7 +34,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class TransactionQueryIT extends AbstractPostgresIT {
 
   private static final AtomicInteger SEQ = new AtomicInteger();
-  private static final int INCOME = Category.INCOME.getCategoryId();
+  private static final int INCOME = 0;
 
   @Autowired private UserRepository userRepository;
   @Autowired private AccountRepository accountRepository;
@@ -55,14 +55,14 @@ class TransactionQueryIT extends AbstractPostgresIT {
   }
 
   private Transaction add(
-      String name, Category category, double amount, LocalDate date, String... tags) {
+      String name, TransactionType type, double amount, LocalDate date, String... tags) {
     Transaction transaction =
         Transaction.builder()
-            .name(name)
-            .category(category)
+            .payee(name)
+            .type(type)
             .amount(money(amount))
             .date(date)
-            .description("")
+            .memo("")
             .build();
     for (String tag : tags) {
       transaction.getTags().add(new Tag(tag));
@@ -86,15 +86,15 @@ class TransactionQueryIT extends AbstractPostgresIT {
                 min == null ? null : money(min),
                 max == null ? null : money(max)))
         .stream()
-        .map(Transaction::getName)
+        .map(Transaction::getPayee)
         .toList();
   }
 
   @Test
   void noCriteriaReturnsEverythingNewestFirst() {
-    add("oldest", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
-    add("newest", Category.INCOME, 10, LocalDate.of(2026, 3, 1));
-    add("middle", Category.EXPENSE, 10, LocalDate.of(2026, 2, 1));
+    add("oldest", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("newest", TransactionType.INCOME, 10, LocalDate.of(2026, 3, 1));
+    add("middle", TransactionType.EXPENSE, 10, LocalDate.of(2026, 2, 1));
 
     assertThat(names(null, null, null, null, null, null))
         .containsExactly("newest", "middle", "oldest");
@@ -102,8 +102,8 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void categorySelectsOneSide() {
-    add("spend", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
-    add("earn", Category.INCOME, 20, LocalDate.of(2026, 1, 2));
+    add("spend", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("earn", TransactionType.INCOME, 20, LocalDate.of(2026, 1, 2));
 
     assertThat(names(null, null, INCOME, null, null, null)).containsExactly("earn");
   }
@@ -117,10 +117,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void dateBoundsAreInclusive() {
-    add("before", Category.EXPENSE, 10, LocalDate.of(2026, 1, 9));
-    add("start", Category.EXPENSE, 10, LocalDate.of(2026, 1, 10));
-    add("end", Category.EXPENSE, 10, LocalDate.of(2026, 1, 20));
-    add("after", Category.EXPENSE, 10, LocalDate.of(2026, 1, 21));
+    add("before", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 9));
+    add("start", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 10));
+    add("end", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 20));
+    add("after", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 21));
 
     assertThat(names(LocalDate.of(2026, 1, 10), LocalDate.of(2026, 1, 20), null, null, null, null))
         .containsExactly("end", "start");
@@ -128,18 +128,18 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void amountBoundsAreInclusive() {
-    add("low", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
-    add("mid", Category.EXPENSE, 20, LocalDate.of(2026, 1, 2));
-    add("high", Category.EXPENSE, 30, LocalDate.of(2026, 1, 3));
+    add("low", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("mid", TransactionType.EXPENSE, 20, LocalDate.of(2026, 1, 2));
+    add("high", TransactionType.EXPENSE, 30, LocalDate.of(2026, 1, 3));
 
     assertThat(names(null, null, null, null, 10.0, 20.0)).containsExactlyInAnyOrder("low", "mid");
   }
 
   @Test
   void tagsRequireEveryRequestedTag() {
-    add("both", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1), "food", "work");
-    add("one", Category.EXPENSE, 10, LocalDate.of(2026, 1, 2), "food");
-    add("none", Category.EXPENSE, 10, LocalDate.of(2026, 1, 3));
+    add("both", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1), "food", "work");
+    add("one", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 2), "food");
+    add("none", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 3));
 
     assertThat(names(null, null, null, List.of("food", "work"), null, null))
         .containsExactly("both");
@@ -149,20 +149,20 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void anotherAccountsTransactionsNeverMatch() {
-    add("mine", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("mine", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
     Account mine = account;
     freshAccount();
-    add("theirs", Category.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("theirs", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
 
-    assertThat(service.list(mine, TransactionFilter.NONE).stream().map(Transaction::getName))
+    assertThat(service.list(mine, TransactionFilter.NONE).stream().map(Transaction::getPayee))
         .containsExactly("mine");
   }
 
   @Test
   void totalsAndBalanceAreExact() {
-    add("a", Category.EXPENSE, 0.1, LocalDate.of(2026, 1, 1));
-    add("b", Category.EXPENSE, 0.2, LocalDate.of(2026, 1, 2));
-    add("c", Category.INCOME, 100, LocalDate.of(2026, 1, 3));
+    add("a", TransactionType.EXPENSE, 0.1, LocalDate.of(2026, 1, 1));
+    add("b", TransactionType.EXPENSE, 0.2, LocalDate.of(2026, 1, 2));
+    add("c", TransactionType.INCOME, 100, LocalDate.of(2026, 1, 3));
 
     assertThat(service.spending(account, TransactionFilter.NONE)).isEqualTo(money("0.30"));
     assertThat(service.balance(account)).isEqualTo(money("99.70"));
@@ -176,7 +176,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
   @Test
   void pagesAreSlicesOfTheSameOrder() {
     for (int day = 1; day <= 7; day++) {
-      add("d" + day, Category.EXPENSE, day, LocalDate.of(2026, 1, day));
+      add("d" + day, TransactionType.EXPENSE, day, LocalDate.of(2026, 1, day));
     }
 
     Page<Transaction> first = service.page(account, TransactionFilter.NONE, 0, 3);
@@ -184,9 +184,9 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
     assertThat(first.getTotalElements()).isEqualTo(7);
     assertThat(first.getContent())
-        .extracting(Transaction::getName)
+        .extracting(Transaction::getPayee)
         .containsExactly("d7", "d6", "d5");
-    assertThat(last.getContent()).extracting(Transaction::getName).containsExactly("d1");
+    assertThat(last.getContent()).extracting(Transaction::getPayee).containsExactly("d1");
   }
 
   @Test
@@ -206,7 +206,7 @@ class TransactionQueryIT extends AbstractPostgresIT {
       ledger.add(
           add(
               "t" + i,
-              random.nextBoolean() ? Category.INCOME : Category.EXPENSE,
+              random.nextBoolean() ? TransactionType.INCOME : TransactionType.EXPENSE,
               1 + random.nextInt(9999) / 100.0,
               LocalDate.of(2026, 1, 1).plusDays(random.nextInt(365)),
               tags.toArray(String[]::new)));
@@ -227,7 +227,8 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
       List<String> expected =
           ledger.stream()
-              .filter(t -> category == null || t.getCategory() == Category.fromId(category))
+              .filter(
+                  t -> category == null || t.getType() == TransactionType.fromLegacyId(category))
               .filter(t -> start == null || !t.getDate().isBefore(start))
               .filter(t -> end == null || !t.getDate().isAfter(end))
               .filter(t -> min == null || t.getAmount().compareTo(min) >= 0)
@@ -242,12 +243,12 @@ class TransactionQueryIT extends AbstractPostgresIT {
                   Comparator.comparing(Transaction::getDate)
                       .thenComparing(Transaction::getId)
                       .reversed())
-              .map(Transaction::getName)
+              .map(Transaction::getPayee)
               .toList();
 
       List<String> actual =
           service.list(account, TransactionFilter.of(start, end, category, tags, min, max)).stream()
-              .map(Transaction::getName)
+              .map(Transaction::getPayee)
               .toList();
 
       assertThat(actual)
@@ -260,10 +261,10 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void spendingWithFiltersEqualsTheSumOfTheFilteredExpenses() {
-    add("a", Category.EXPENSE, 12.34, LocalDate.of(2026, 1, 1), "food");
-    add("b", Category.EXPENSE, 0.66, LocalDate.of(2026, 1, 5), "food");
-    add("c", Category.EXPENSE, 99, LocalDate.of(2026, 1, 9), "work");
-    add("d", Category.INCOME, 50, LocalDate.of(2026, 1, 2), "food");
+    add("a", TransactionType.EXPENSE, 12.34, LocalDate.of(2026, 1, 1), "food");
+    add("b", TransactionType.EXPENSE, 0.66, LocalDate.of(2026, 1, 5), "food");
+    add("c", TransactionType.EXPENSE, 99, LocalDate.of(2026, 1, 9), "work");
+    add("d", TransactionType.INCOME, 50, LocalDate.of(2026, 1, 2), "food");
 
     assertThat(
             service.spending(

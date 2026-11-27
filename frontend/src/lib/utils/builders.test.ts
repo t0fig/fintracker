@@ -16,13 +16,13 @@ const form = (entries: [string, string][]) => {
 };
 
 const transactionPost = form([
-  ["name", "coffee"],
+  ["payee", "coffee"],
   ["amount", "4.5"],
   ["date", "2026-03-09"],
-  ["category", "0"],
+  ["type", "income"],
   ["tags", "food"],
   ["tags", "work"],
-  ["description", ""]
+  ["memo", ""]
 ]);
 
 const repetitionPost = form([
@@ -31,21 +31,21 @@ const repetitionPost = form([
   ["startDate", "2026-03-01"],
   ["endingType", "count"],
   ["endingCount", "3"],
-  ["name", "rent"],
+  ["payee", "rent"],
   ["amount", "800"],
-  ["category", "1"],
-  ["description", "flat"]
+  ["type", "expense"],
+  ["memo", "flat"]
 ]);
 
 describe("buildTransaction", () => {
   it("assembles the wire shape from a parsed post", () => {
     expect(buildTransaction(transactionSchema.parse(transactionPost))).toEqual({
-      name: "coffee",
+      payee: "coffee",
       amount: 4.5,
       date: "2026-03-09",
-      category: 0,
+      type: "income",
       tags: ["food", "work"],
-      description: ""
+      memo: ""
     });
   });
 });
@@ -56,7 +56,7 @@ describe("buildRepetition", () => {
       start_date: "2026-03-01",
       frequency: { type: "monthly", value: 2 },
       ending_condition: { ending_type: "count", ending_date: undefined, count: 3 },
-      transaction: { name: "rent", amount: 800, category: 1, tags: [], description: "flat" }
+      transaction: { payee: "rent", amount: 800, type: "expense", tags: [], memo: "flat" }
     });
   });
 
@@ -70,12 +70,12 @@ describe("buildRepetition", () => {
 describe("transactionFromValues", () => {
   it("refills the fields as the user typed them", () => {
     expect(transactionFromValues(formValues(transactionPost))).toEqual({
-      name: "coffee",
+      payee: "coffee",
       amount: 4.5,
       date: "2026-03-09",
-      category: 0,
+      type: "income",
       tags: ["food", "work"],
-      description: undefined
+      memo: undefined
     });
   });
 
@@ -95,7 +95,7 @@ describe("repetitionFromValues", () => {
       start_date: "2026-03-01",
       frequency: { type: "monthly", value: 2 },
       ending_condition: { ending_type: "count", count: 3 },
-      transaction: { name: "rent", amount: 800, category: 1, description: "flat" }
+      transaction: { payee: "rent", amount: 800, type: "expense", memo: "flat" }
     });
   });
 

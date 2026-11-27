@@ -27,6 +27,7 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
 import org.assertj.core.api.Assertions;
@@ -68,11 +69,11 @@ class TransactionControllerTest {
     Tag tag = new Tag("food");
     Transaction transaction =
         Transaction.builder()
-            .name("coffee")
-            .category(Category.EXPENSE)
+            .payee("coffee")
+            .type(TransactionType.EXPENSE)
             .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
-            .description("morning")
+            .memo("morning")
             .tags(Set.of(tag))
             .build();
     transaction.setId(1L);
@@ -88,12 +89,44 @@ class TransactionControllerTest {
         .perform(get("/api/v1/transactions").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(1))
-        .andExpect(jsonPath("$[0].name").value("coffee"))
-        .andExpect(jsonPath("$[0].description").value("morning"))
+        .andExpect(jsonPath("$[0].payee").value("coffee"))
+        .andExpect(jsonPath("$[0].memo").value("morning"))
         .andExpect(jsonPath("$[0].amount").value(4.5))
-        .andExpect(jsonPath("$[0].category").value(1))
+        .andExpect(jsonPath("$[0].type").value("expense"))
+        .andExpect(jsonPath("$[0].category_id").value(Matchers.nullValue()))
         .andExpect(jsonPath("$[0].tags[0]").value("food"))
         .andExpect(jsonPath("$[0].date").value("2026-03-09"));
+  }
+
+  @Test
+  void aCategorisedTransactionCarriesItsCategoryId() throws Exception {
+    Transaction transaction = stored();
+    transaction.setCategory(Category.reference(12L));
+    when(transactionService.getByIdAndAccount(1L, account)).thenReturn(transaction);
+
+    mockMvc
+        .perform(get("/api/v1/transactions/1").with(bearer()))
+        .andExpect(jsonPath("$.category_id").value(12));
+  }
+
+  @Test
+  void theBodyNamesTheTypeAndCategoryForTheService() throws Exception {
+    ArgumentCaptor<Transaction> created = ArgumentCaptor.forClass(Transaction.class);
+    when(transactionService.add(eq(account), created.capture())).thenReturn(7L);
+
+    mockMvc
+        .perform(
+            post("/api/v1/transactions")
+                .contentType("application/json")
+                .content(
+                    "{\"payee\":\"salary\",\"amount\":10,\"type\":\"income\",\"category_id\":3,"
+                        + "\"memo\":\"May\"}")
+                .with(bearer()))
+        .andExpect(status().isCreated());
+
+    Assertions.assertThat(created.getValue().getType()).isEqualTo(TransactionType.INCOME);
+    Assertions.assertThat(created.getValue().getCategory().getId()).isEqualTo(3L);
+    Assertions.assertThat(created.getValue().getMemo()).isEqualTo("May");
   }
 
   @Test
@@ -137,7 +170,7 @@ class TransactionControllerTest {
         .perform(get("/api/v1/transactions").param("page", "1").param("size", "2").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "5"))
-        .andExpect(jsonPath("$[0].name").value("coffee"));
+        .andExpect(jsonPath("$[0].payee").value("coffee"));
   }
 
   @Test
@@ -177,7 +210,7 @@ class TransactionControllerTest {
     mockMvc
         .perform(get("/api/v1/transactions/1").with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(jsonPath("$.name").value("coffee"));
+        .andExpect(jsonPath("$.payee").value("coffee"));
   }
 
   @Test
@@ -202,7 +235,7 @@ class TransactionControllerTest {
             post("/api/v1/transactions")
                 .contentType("application/json")
                 .content(
-                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"2026-03-09\"}")
+                    "{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\",\"date\":\"2026-03-09\"}")
                 .with(bearer()))
         .andExpect(status().isCreated())
         .andExpect(header().string("Location", "/api/v1/transactions/7"))
@@ -218,7 +251,7 @@ class TransactionControllerTest {
             post("/api/v1/transactions")
                 .contentType("application/json")
                 .content(
-                    "{\"name\":\"coffee\",\"amount\":4.5,\"category\":1,\"date\":\"2026-03-09\"}")
+                    "{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\",\"date\":\"2026-03-09\"}")
                 .with(bearer()))
         .andExpect(status().isCreated());
 
@@ -233,7 +266,7 @@ class TransactionControllerTest {
         .perform(
             post("/api/v1/transactions")
                 .contentType("application/json")
-                .content("{\"name\":\"coffee\",\"amount\":0,\"category\":1}")
+                .content("{\"payee\":\"coffee\",\"amount\":0,\"type\":\"expense\"}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.detail").value(Matchers.containsString("amount")));
@@ -245,10 +278,10 @@ class TransactionControllerTest {
         .perform(
             post("/api/v1/transactions")
                 .contentType("application/json")
-                .content("{\"name\":\"  \",\"amount\":4.5,\"category\":1}")
+                .content("{\"payee\":\"  \",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value(Matchers.containsString("name")));
+        .andExpect(jsonPath("$.detail").value(Matchers.containsString("payee")));
   }
 
   @Test
@@ -257,7 +290,7 @@ class TransactionControllerTest {
         .perform(
             put("/api/v1/transactions/1")
                 .contentType("application/json")
-                .content("{\"name\":\"coffee\",\"amount\":4.5,\"category\":1}")
+                .content("{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
         .andExpect(status().isNoContent())
         .andExpect(content().string(""));
@@ -276,7 +309,7 @@ class TransactionControllerTest {
         .perform(
             put("/api/v1/transactions/99")
                 .contentType("application/json")
-                .content("{\"name\":\"coffee\",\"amount\":4.5,\"category\":1}")
+                .content("{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
         .andExpect(status().isNotFound());
   }

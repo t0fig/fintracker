@@ -2,18 +2,19 @@ export const MAX_TEXT = 255;
 
 export const MAX_UPLOAD_BYTES = 1024 * 1024;
 
-export type Category = 0 | 1;
+export type TransactionType = "income" | "expense";
 export type FrequencyType = "daily" | "weekly" | "monthly" | "yearly";
 export type EndingType = "never" | "count" | "date";
 
 export type Transaction = {
   id?: number;
-  name: string;
+  payee: string;
   amount: number;
   date?: string;
-  description?: string;
+  memo?: string;
   tags?: string[];
-  category: Category;
+  type: TransactionType;
+  category_id?: number | null;
 };
 
 export type Repetition = {
@@ -35,9 +36,20 @@ export type Repetition = {
 export type Account = {
   id: number;
   name: string;
+  currency: string;
 };
 
 export type Tag = {
   id: number;
   name: string;
+};
+
+export type Category = {
+  id: number;
+  name: string;
+  group: string;
+  kind: TransactionType;
+  color: string;
+  icon: string;
+  position: number;
 };

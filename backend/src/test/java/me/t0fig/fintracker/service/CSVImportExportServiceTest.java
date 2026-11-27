@@ -13,10 +13,10 @@ import java.util.List;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.WrongFilePasswordException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.utility.CryptoUtilAesGcm;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
@@ -50,11 +50,11 @@ class CSVImportExportServiceTest {
       tags.add(new Tag(tagName));
     }
     return Transaction.builder()
-        .name("coffee")
-        .category(Category.EXPENSE)
+        .payee("coffee")
+        .type(TransactionType.EXPENSE)
         .amount(Money.money(amount))
         .date(DATE)
-        .description("morning")
+        .memo("morning")
         .tags(tags)
         .build();
   }
@@ -152,10 +152,10 @@ class CSVImportExportServiceTest {
     service.importCSV(account, (csv), null, null, null);
 
     assertThat(imported())
-        .extracting(Transaction::getName, Transaction::getCategory, Transaction::getAmount)
+        .extracting(Transaction::getPayee, Transaction::getType, Transaction::getAmount)
         .containsExactly(
-            Tuple.tuple("coffee", Category.EXPENSE, Money.money(4.5)),
-            Tuple.tuple("salary", Category.INCOME, Money.money(2000)));
+            Tuple.tuple("coffee", TransactionType.EXPENSE, Money.money(4.5)),
+            Tuple.tuple("salary", TransactionType.INCOME, Money.money(2000)));
   }
 
   @Test
@@ -230,15 +230,15 @@ class CSVImportExportServiceTest {
     service.importCSV(account, (csv), null, null, null);
 
     Transaction imported = imported().getFirst();
-    assertThat(imported.getName()).isEqualTo("coffee");
+    assertThat(imported.getPayee()).isEqualTo("coffee");
     assertThat(imported.getDate()).isEqualTo(DATE);
   }
 
   @Test
   void cellsASpreadsheetWouldRunAsAFormulaAreGuardedOnExport() {
     Transaction formula = transaction(4.5);
-    formula.setName("=HYPERLINK(\"http://evil.test\")");
-    formula.setDescription("+1");
+    formula.setPayee("=HYPERLINK(\"http://evil.test\")");
+    formula.setMemo("+1");
     givenExported(formula);
 
     assertThat(export(null, false, null, null))
@@ -253,8 +253,8 @@ class CSVImportExportServiceTest {
 
     service.importCSV(account, csv, null, null, null);
 
-    assertThat(imported().getFirst().getName()).isEqualTo("=SUM(A1)");
-    assertThat(imported().getFirst().getDescription()).isEqualTo("''quoted");
+    assertThat(imported().getFirst().getPayee()).isEqualTo("=SUM(A1)");
+    assertThat(imported().getFirst().getMemo()).isEqualTo("''quoted");
   }
 
   @Test
@@ -297,7 +297,7 @@ class CSVImportExportServiceTest {
     service.importCSV(account, (encrypted), null, true, PASSWORD);
 
     Transaction imported = imported().getFirst();
-    assertThat(imported.getName()).isEqualTo("coffee");
+    assertThat(imported.getPayee()).isEqualTo("coffee");
   }
 
   @Test

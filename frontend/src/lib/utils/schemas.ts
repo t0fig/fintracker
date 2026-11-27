@@ -29,25 +29,25 @@ export const renameAccountSchema = zfd.formData({
 });
 
 const transactionFields = {
-  name: name("Name"),
+  payee: name("Payee"),
   amount: zfd.numeric(
     z
       .number({ error: "Amount is required!" })
       .positive({ error: "Amount must be greater than 0!" })
       .lt(MAX_AMOUNT, { error: "Amount is too large!" })
   ),
-  category: zfd.numeric(
-    z.union([z.literal(0), z.literal(1)], { error: "Please choose a category!" }).default(1)
+  type: zfd.text(
+    z.enum(["income", "expense"], { error: "Please choose a type!" }).default("expense")
   ),
   tags: zfd.repeatableOfType(
     zfd.text(
       z.string().max(MAX_TEXT, { error: `Tag names must be at most ${MAX_TEXT} characters!` })
     )
   ),
-  description: zfd.text(
+  memo: zfd.text(
     z
       .string()
-      .max(MAX_TEXT, { error: `Description must be at most ${MAX_TEXT} characters!` })
+      .max(MAX_TEXT, { error: `Memo must be at most ${MAX_TEXT} characters!` })
       .default("")
   )
 };

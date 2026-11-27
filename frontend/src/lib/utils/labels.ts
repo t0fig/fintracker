@@ -1,7 +1,10 @@
-import type { Category, FrequencyType, Repetition } from "#lib/api.ts";
+import type { FrequencyType, Repetition, TransactionType } from "#lib/api.ts";
 import { formatDate } from "#lib/utils/dates.ts";
 
-export const CATEGORY_LABELS: Record<Category, string> = { 0: "Income", 1: "Expense" };
+export const TYPE_LABELS: Record<TransactionType, string> = {
+  income: "Income",
+  expense: "Expense"
+};
 
 export const UNIT_LABELS: Record<FrequencyType, string> = {
   daily: "days",
@@ -10,8 +13,8 @@ export const UNIT_LABELS: Record<FrequencyType, string> = {
   yearly: "years"
 };
 
-export const signedAmount = (category: Category, amount: number): string =>
-  `${category === 0 ? "+" : "-"}${amount.toFixed(2)}`;
+export const signedAmount = (type: TransactionType, amount: number): string =>
+  `${type === "income" ? "+" : "-"}${amount.toFixed(2)}`;
 
 export const repeatsLabel = ({ type, value }: Repetition["frequency"]): string => {
   if (!type) return "";

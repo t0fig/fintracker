@@ -15,10 +15,10 @@ import java.util.concurrent.atomic.AtomicReference;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.config.ThymeleafConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.model.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.thymeleaf.TemplateEngine;
@@ -45,21 +45,21 @@ class ReportRenderingTest {
     LinkedHashSet<Tag> tags = new LinkedHashSet<>(List.of(new Tag("food"), new Tag("work")));
     Transaction coffee =
         Transaction.builder()
-            .name("coffee")
-            .category(Category.EXPENSE)
+            .payee("coffee")
+            .type(TransactionType.EXPENSE)
             .amount(Money.money(4.5))
             .date(LocalDate.of(2026, 3, 9))
-            .description("")
+            .memo("")
             .tags(tags)
             .build();
     coffee.setId(1L);
     Transaction salary =
         Transaction.builder()
-            .name("salary")
-            .category(Category.INCOME)
+            .payee("salary")
+            .type(TransactionType.INCOME)
             .amount(Money.money(1000))
             .date(LocalDate.of(2026, 3, 1))
-            .description("<b>x</b> & \"y\"")
+            .memo("<b>x</b> & \"y\"")
             .build();
     salary.setId(2L);
 

@@ -16,10 +16,10 @@ import java.util.Optional;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
@@ -41,6 +41,7 @@ class RepetitionServiceTest {
   @Mock private RepetitionRepository repetitionRepository;
   @Mock private TransactionRepository transactionRepository;
   @Mock private TagService tagService;
+  @Mock private CategoryService categoryService;
 
   private RepetitionService service;
   private Account account;
@@ -52,6 +53,7 @@ class RepetitionServiceTest {
             repetitionRepository,
             transactionRepository,
             tagService,
+            categoryService,
             Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
     account = new Account("main");
     lenient()
@@ -63,8 +65,8 @@ class RepetitionServiceTest {
     Repetition repetition = new Repetition(startDate, new RepetitionFrequencyDays(1), end);
     repetition.setTransaction(
         Transaction.builder()
-            .name("rent")
-            .category(Category.EXPENSE)
+            .payee("rent")
+            .type(TransactionType.EXPENSE)
             .amount(Money.money(100))
             .date(startDate)
             .build());
@@ -118,7 +120,7 @@ class RepetitionServiceTest {
         .isNotEmpty()
         .allSatisfy(t -> {
           assertThat(t.getId()).isNull();
-          assertThat(t.getName()).isEqualTo("rent");
+          assertThat(t.getPayee()).isEqualTo("rent");
           assertThat(t.getAmount()).isEqualTo(Money.money(100));
         });
   }

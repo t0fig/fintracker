@@ -8,8 +8,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.Optional;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,7 +38,7 @@ class AccountServiceTest {
   void aDuplicateNameIsRejected() {
     when(accountRepository.existsByNameAndOwner("SAVINGS", user)).thenReturn(true);
 
-    assertThatThrownBy(() -> service.add("SAVINGS", user))
+    assertThatThrownBy(() -> service.add("SAVINGS", null, user))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("already exists");
     verify(accountRepository, never()).save(any());
@@ -51,15 +53,53 @@ class AccountServiceTest {
           return account;
         });
 
-    assertThat(service.add("SAVINGS", user)).isEqualTo(9L);
+    assertThat(service.add("SAVINGS", null, user)).isEqualTo(9L);
     assertThat(user.getAccounts()).extracting(Account::getName).contains("SAVINGS");
+  }
+
+  @Test
+  void aNewAccountDefaultsToDollarsAndAcceptsAnotherIsoCurrency() {
+    when(accountRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+    service.add("DOLLAR", null, user);
+    service.add("EURO", "EUR", user);
+
+    assertThat(user.getAccounts())
+        .filteredOn(account -> !account.getName().equals("DEFAULT"))
+        .extracting(Account::getCurrency)
+        .containsExactly("USD", "EUR");
+  }
+
+  @Test
+  void anUnknownCurrencyIsRejected() {
+    Account savings = new Account("SAVINGS");
+    when(accountRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(savings));
+
+    assertThatThrownBy(() -> service.updateByIdAndOwner(2L, "SAVINGS", "XYZ", user))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Currency XYZ is not known!");
+    assertThat(savings.getCurrency()).isEqualTo("USD");
+  }
+
+  @Test
+  void aNewAccountStartsWithTheDefaultCategories() {
+    Account account = new Account("SAVINGS");
+
+    assertThat(account.getCategories())
+        .extracting(Category::getName)
+        .containsExactlyElementsOf(Category.defaults().stream().map(Category::getName).toList());
+    assertThat(account.getCategories())
+        .allSatisfy(c -> assertThat(c.getAccount()).isSameAs(account));
+    assertThat(account.getCategories())
+        .extracting(Category::getGroupName)
+        .containsOnly("Income", "Housing", "Food", "Transport", "Leisure", "Other");
   }
 
   @Test
   void renamingAnUnknownAccountIsNotFound() {
     when(accountRepository.findByIdAndOwner(99L, user)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(() -> service.renameByIdAndOwner(99L, "X", user))
+    assertThatThrownBy(() -> service.updateByIdAndOwner(99L, "X", null, user))
         .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
   }
@@ -81,7 +121,7 @@ class AccountServiceTest {
     when(accountRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(savings));
     when(accountRepository.existsByNameAndOwner("DEFAULT", user)).thenReturn(true);
 
-    assertThatThrownBy(() -> service.renameByIdAndOwner(2L, "DEFAULT", user))
+    assertThatThrownBy(() -> service.updateByIdAndOwner(2L, "DEFAULT", null, user))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("already exists");
     assertThat(savings.getName()).isEqualTo("SAVINGS");
@@ -92,7 +132,7 @@ class AccountServiceTest {
     Account savings = new Account("SAVINGS");
     when(accountRepository.findByIdAndOwner(2L, user)).thenReturn(Optional.of(savings));
 
-    service.renameByIdAndOwner(2L, "SAVINGS", user);
+    service.updateByIdAndOwner(2L, "SAVINGS", null, user);
 
     assertThat(savings.getName()).isEqualTo("SAVINGS");
     verify(accountRepository, never()).existsByNameAndOwner(any(), any());

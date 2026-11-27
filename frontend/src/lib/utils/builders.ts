@@ -1,14 +1,14 @@
-import type { Category, EndingType, FrequencyType, Repetition, Transaction } from "#lib/api.ts";
+import type { EndingType, FrequencyType, Repetition, Transaction } from "#lib/api.ts";
 import type { RepetitionInput, TransactionInput } from "#lib/utils/schemas.ts";
 
 type TemplateInput = Omit<TransactionInput, "date">;
 
 const template = (input: TemplateInput): Transaction => ({
-  name: input.name,
+  payee: input.payee,
   amount: input.amount,
-  category: input.category,
+  type: input.type,
   tags: input.tags,
-  description: input.description
+  memo: input.memo
 });
 
 export const buildTransaction = (input: TransactionInput): Transaction => ({
@@ -48,11 +48,11 @@ const oneOf = <T extends string>(value: Value, options: readonly T[]) =>
   options.find((option) => option === text(value));
 
 export const transactionFromValues = (values: FormValues): TransactionDraft => ({
-  name: text(values.name),
+  payee: text(values.payee),
   amount: number(values.amount),
-  category: (text(values.category) === "0" ? 0 : 1) satisfies Category,
+  type: text(values.type) === "income" ? "income" : "expense",
   tags: list(values.tags),
-  description: text(values.description),
+  memo: text(values.memo),
   date: text(values.date)
 });
 
