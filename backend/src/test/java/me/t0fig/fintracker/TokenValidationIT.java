@@ -1,10 +1,8 @@
 package me.t0fig.fintracker;
 
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.c4_soft.springaddons.security.oidc.starter.properties.NotAConfiguredOpenidProviderException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
@@ -28,7 +26,7 @@ import org.springframework.test.web.servlet.ResultActions;
 class TokenValidationIT extends AbstractPostgresIT {
 
   static final String ISSUER = "https://localhost/auth/realms/fintracker";
-  static final String FOREIGN_ISSUER = "https://evil.test/auth/realms/fintracker";
+  private static final String FOREIGN_ISSUER = "https://evil.test/auth/realms/fintracker";
   private static final String AUDIENCE = "fintracker-api";
 
   @Autowired private MockMvc mockMvc;
@@ -50,12 +48,10 @@ class TokenValidationIT extends AbstractPostgresIT {
         .andExpect(status().isUnauthorized());
   }
 
-  // spring-addons throws for an unknown issuer before any decoder runs, and
-  // MockMvc does not map that to a status. ForeignIssuerOverHttpIT checks the 401.
   @Test
-  void aTokenFromAnotherIssuerIsRejected() {
-    assertThatThrownBy(() -> call(sign(SIGNING_KEY, claims -> claims.issuer(FOREIGN_ISSUER))))
-        .isInstanceOf(NotAConfiguredOpenidProviderException.class);
+  void aTokenFromAnotherIssuerIsRejected() throws Exception {
+    call(sign(SIGNING_KEY, claims -> claims.issuer(FOREIGN_ISSUER)))
+        .andExpect(status().isUnauthorized());
   }
 
   @Test
@@ -78,7 +74,8 @@ class TokenValidationIT extends AbstractPostgresIT {
     return mockMvc.perform(get("/api/v1/user").header("Authorization", "Bearer " + token));
   }
 
-  static String sign(RSAKey key, UnaryOperator<JWTClaimsSet.Builder> adjust) throws Exception {
+  private static String sign(RSAKey key, UnaryOperator<JWTClaimsSet.Builder> adjust)
+      throws Exception {
     Instant now = Instant.now();
     JWTClaimsSet.Builder claims =
         new JWTClaimsSet.Builder()

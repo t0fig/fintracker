@@ -47,7 +47,7 @@ frontend is a confidential OIDC client using
 
 | Layer | Choice |
 |---|---|
-| API | Java 21, Spring Boot 3.5, Spring Data JPA, OAuth2 resource server |
+| API | Java 21, Spring Boot 4.1, Spring Data JPA, OAuth2 resource server |
 | Frontend | SvelteKit 3, Svelte 5, TypeScript, Tailwind 4 |
 | Auth | Keycloak 26, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |

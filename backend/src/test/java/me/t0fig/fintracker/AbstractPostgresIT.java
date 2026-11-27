@@ -6,11 +6,11 @@ import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.sun.net.httpserver.HttpServer;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 // One Postgres container, one JWKS stub and one MockMvc setup for every IT, so
 // they all share a single Spring context.
@@ -18,7 +18,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @AutoConfigureMockMvc
 public abstract class AbstractPostgresIT {
 
-  static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:18");
+  static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18");
   protected static final RSAKey SIGNING_KEY = generateKey();
   private static final HttpServer JWKS = serveJwks(new JWKSet(SIGNING_KEY.toPublicJWK()));
 
