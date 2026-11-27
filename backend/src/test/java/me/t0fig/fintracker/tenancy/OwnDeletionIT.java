@@ -104,16 +104,15 @@ class OwnDeletionIT extends AbstractPostgresIT {
   @Test
   void deletingARepetitionRemovesItAndItsTemplateButKeepsItsOccurrences() {
     Long repetitionId =
-        transactions.execute(
-            status -> {
-              Repetition repetition =
-                  new Repetition(
-                      LocalDate.now().minusDays(1),
-                      new RepetitionFrequencyDays(1),
-                      new RepetitionEndAfterXTimes(2));
-              repetition.setTransaction(coffee("rent"));
-              return repetitionService.add(account(), repetition);
-            });
+        transactions.execute(status -> {
+          Repetition repetition =
+              new Repetition(
+                  LocalDate.now().minusDays(1),
+                  new RepetitionFrequencyDays(1),
+                  new RepetitionEndAfterXTimes(2));
+          repetition.setTransaction(coffee("rent"));
+          return repetitionService.add(account(), repetition);
+        });
 
     Long templateId =
         jdbc.queryForObject(
@@ -133,15 +132,13 @@ class OwnDeletionIT extends AbstractPostgresIT {
     Long savingsId =
         transactions.execute(
             status -> accountService.add("SAVINGS", userRepository.findById(userId).orElseThrow()));
-    transactions.executeWithoutResult(
-        status ->
-            transactionService.add(
-                accountRepository.findById(savingsId).orElseThrow(), coffee("food")));
+    transactions.executeWithoutResult(status ->
+        transactionService.add(
+            accountRepository.findById(savingsId).orElseThrow(), coffee("food")));
 
-    transactions.executeWithoutResult(
-        status ->
-            accountService.deleteByIdAndOwner(
-                savingsId, userRepository.findById(userId).orElseThrow()));
+    transactions.executeWithoutResult(status ->
+        accountService.deleteByIdAndOwner(
+            savingsId, userRepository.findById(userId).orElseThrow()));
 
     assertThat(count("select count(*) from accounts where id = ?", savingsId)).isZero();
     assertThat(count("select count(*) from transactions where account_id = ?", savingsId)).isZero();

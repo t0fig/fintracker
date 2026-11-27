@@ -50,12 +50,11 @@ class TagServiceTest {
   @Test
   void aNewTagIsAttachedToTheAccount() {
     when(tagRepository.save(any(Tag.class)))
-        .thenAnswer(
-            invocation -> {
-              Tag tag = invocation.getArgument(0);
-              tag.setId(4L);
-              return tag;
-            });
+        .thenAnswer(invocation -> {
+          Tag tag = invocation.getArgument(0);
+          tag.setId(4L);
+          return tag;
+        });
 
     assertThat(service.add("food", account)).isEqualTo(4L);
     assertThat(account.getTags()).extracting(Tag::getName).containsExactly("food");

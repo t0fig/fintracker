@@ -116,12 +116,11 @@ class RepetitionServiceTest {
 
     assertThat(account.getTransactions())
         .isNotEmpty()
-        .allSatisfy(
-            t -> {
-              assertThat(t.getId()).isNull();
-              assertThat(t.getName()).isEqualTo("rent");
-              assertThat(t.getAmount()).isEqualTo(Money.money(100));
-            });
+        .allSatisfy(t -> {
+          assertThat(t.getId()).isNull();
+          assertThat(t.getName()).isEqualTo("rent");
+          assertThat(t.getAmount()).isEqualTo(Money.money(100));
+        });
   }
 
   @Test
@@ -133,10 +132,9 @@ class RepetitionServiceTest {
 
     assertThat(account.getTransactions())
         .isNotEmpty()
-        .allSatisfy(
-            t ->
-                assertThat(t.getTags().stream().map(Tag::getName).toList())
-                    .isEqualTo(List.of("housing")));
+        .allSatisfy(t ->
+            assertThat(t.getTags().stream().map(Tag::getName).toList())
+                .isEqualTo(List.of("housing")));
   }
 
   @Test
@@ -212,10 +210,8 @@ class RepetitionServiceTest {
   void updatingAnUnknownRepetitionIsReportedAsNotFound() {
     when(repetitionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(
-            () ->
-                service.updateByIdAndAccount(
-                    99L, account, scheduled(TODAY, new RepetitionEndNever())))
+    assertThatThrownBy(() ->
+            service.updateByIdAndAccount(99L, account, scheduled(TODAY, new RepetitionEndNever())))
         .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
   }

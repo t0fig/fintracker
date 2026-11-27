@@ -87,12 +87,9 @@ class TransactionServiceTest {
   void updatingAnUnknownTransactionIsReportedAsNotFound() {
     when(transactionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
 
-    assertThatThrownBy(
-            () ->
-                service.updateByIdAndAccount(
-                    99L,
-                    account,
-                    transaction("x", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
+    assertThatThrownBy(() ->
+            service.updateByIdAndAccount(
+                99L, account, transaction("x", Category.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
         .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
   }

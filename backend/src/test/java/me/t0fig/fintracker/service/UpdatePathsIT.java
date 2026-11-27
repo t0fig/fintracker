@@ -76,11 +76,10 @@ class UpdatePathsIT extends AbstractPostgresIT {
   }
 
   private long occurrences(String name) {
-    return transactions.execute(
-        status ->
-            transactionRepository.findAllByAccount(account()).stream()
-                .filter(t -> t.getName().equals(name))
-                .count());
+    return transactions.execute(status ->
+        transactionRepository.findAllByAccount(account()).stream()
+            .filter(t -> t.getName().equals(name))
+            .count());
   }
 
   @Test
@@ -95,26 +94,24 @@ class UpdatePathsIT extends AbstractPostgresIT {
     transactions.executeWithoutResult(
         status -> transactionService.updateByIdAndAccount(id, account(), changes));
 
-    transactions.executeWithoutResult(
-        status -> {
-          Transaction stored = transactionService.getByIdAndAccount(id, account());
-          assertThat(stored.getName()).isEqualTo("tea");
-          assertThat(stored.getAmount()).isEqualByComparingTo("3.20");
-          assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
-          assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
-          assertThat(stored.getTags())
-              .extracting(Tag::getName)
-              .containsExactlyInAnyOrder("drinks", "morning");
-        });
+    transactions.executeWithoutResult(status -> {
+      Transaction stored = transactionService.getByIdAndAccount(id, account());
+      assertThat(stored.getName()).isEqualTo("tea");
+      assertThat(stored.getAmount()).isEqualByComparingTo("3.20");
+      assertThat(stored.getCategory()).isEqualTo(Category.INCOME);
+      assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
+      assertThat(stored.getTags())
+          .extracting(Tag::getName)
+          .containsExactlyInAnyOrder("drinks", "morning");
+    });
   }
 
   @Test
   void updatingARepetitionChangesItsTemplateWithoutDuplicatingPastOccurrences() {
     LocalDate start = LocalDate.now().minusDays(2);
     Long id =
-        transactions.execute(
-            status ->
-                repetitionService.add(account(), daily(start, transaction("rent", "800", "home"))));
+        transactions.execute(status ->
+            repetitionService.add(account(), daily(start, transaction("rent", "800", "home"))));
     assertThat(occurrences("rent")).isEqualTo(3);
 
     Repetition changes = daily(start, transaction("rent", "850", "home", "fixed"));
@@ -123,25 +120,23 @@ class UpdatePathsIT extends AbstractPostgresIT {
         status -> repetitionService.updateByIdAndAccount(id, account(), changes));
 
     assertThat(occurrences("rent")).isEqualTo(3);
-    transactions.executeWithoutResult(
-        status -> {
-          Repetition stored = repetitionService.getByIdAndAccount(id, account());
-          assertThat(stored.getTransaction().getAmount()).isEqualByComparingTo("850");
-          assertThat(stored.getTransaction().getTags())
-              .extracting(Tag::getName)
-              .containsExactlyInAnyOrder("home", "fixed");
-          assertThat(stored.getRepetitionFrequency()).isInstanceOf(RepetitionFrequencyMonths.class);
-        });
+    transactions.executeWithoutResult(status -> {
+      Repetition stored = repetitionService.getByIdAndAccount(id, account());
+      assertThat(stored.getTransaction().getAmount()).isEqualByComparingTo("850");
+      assertThat(stored.getTransaction().getTags())
+          .extracting(Tag::getName)
+          .containsExactlyInAnyOrder("home", "fixed");
+      assertThat(stored.getRepetitionFrequency()).isInstanceOf(RepetitionFrequencyMonths.class);
+    });
   }
 
   @Test
   void theScheduledRunMaterializesDueOccurrencesOnce() {
-    transactions.executeWithoutResult(
-        status -> {
-          Repetition repetition = daily(LocalDate.now().minusDays(1), transaction("gym", "20"));
-          account().addRepetition(repetition);
-          repetitionRepository.save(repetition);
-        });
+    transactions.executeWithoutResult(status -> {
+      Repetition repetition = daily(LocalDate.now().minusDays(1), transaction("gym", "20"));
+      account().addRepetition(repetition);
+      repetitionRepository.save(repetition);
+    });
     assertThat(occurrences("gym")).isZero();
 
     repetitionScheduler.materializeAll();
@@ -152,10 +147,9 @@ class UpdatePathsIT extends AbstractPostgresIT {
 
   @Test
   void renamingAnAccountIsStored() {
-    transactions.executeWithoutResult(
-        status ->
-            accountService.renameByIdAndOwner(
-                accountId, "MAIN", userRepository.findById(userId).orElseThrow()));
+    transactions.executeWithoutResult(status ->
+        accountService.renameByIdAndOwner(
+            accountId, "MAIN", userRepository.findById(userId).orElseThrow()));
 
     assertThat(accountRepository.findById(accountId).orElseThrow().getName()).isEqualTo("MAIN");
   }

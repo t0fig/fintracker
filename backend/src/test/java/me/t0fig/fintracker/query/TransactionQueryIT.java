@@ -191,10 +191,8 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
   @Test
   void anOversizedPageIsRejected() {
-    assertThatThrownBy(
-            () ->
-                service.page(
-                    account, TransactionFilter.NONE, 0, TransactionService.MAX_PAGE_SIZE + 1))
+    assertThatThrownBy(() ->
+            service.page(account, TransactionFilter.NONE, 0, TransactionService.MAX_PAGE_SIZE + 1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
@@ -234,13 +232,12 @@ class TransactionQueryIT extends AbstractPostgresIT {
               .filter(t -> end == null || !t.getDate().isAfter(end))
               .filter(t -> min == null || t.getAmount().compareTo(min) >= 0)
               .filter(t -> max == null || t.getAmount().compareTo(max) <= 0)
-              .filter(
-                  t ->
-                      tags == null
-                          || t.getTags().stream()
-                              .map(Tag::getName)
-                              .collect(Collectors.toSet())
-                              .containsAll(tags))
+              .filter(t ->
+                  tags == null
+                      || t.getTags().stream()
+                          .map(Tag::getName)
+                          .collect(Collectors.toSet())
+                          .containsAll(tags))
               .sorted(
                   Comparator.comparing(Transaction::getDate)
                       .thenComparing(Transaction::getId)

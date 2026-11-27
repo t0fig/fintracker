@@ -46,16 +46,15 @@ class RepetitionDatesPropertyTest {
             dates(),
             Arbitraries.integers().between(0, 2),
             Arbitraries.integers().between(1, 20))
-        .as(
-            (frequency, start, kind, n) ->
-                new Repetition(
-                    start,
-                    frequency,
-                    switch (kind) {
-                      case 0 -> new RepetitionEndNever();
-                      case 1 -> new RepetitionEndDate(start.plusDays(n * 10L));
-                      default -> new RepetitionEndAfterXTimes(n);
-                    }));
+        .as((frequency, start, kind, n) ->
+            new Repetition(
+                start,
+                frequency,
+                switch (kind) {
+                  case 0 -> new RepetitionEndNever();
+                  case 1 -> new RepetitionEndDate(start.plusDays(n * 10L));
+                  default -> new RepetitionEndAfterXTimes(n);
+                }));
   }
 
   @Property

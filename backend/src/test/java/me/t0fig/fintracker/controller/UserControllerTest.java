@@ -55,12 +55,11 @@ class UserControllerTest {
             get("/api/v1/user")
                 .with(
                     SecurityMockMvcRequestPostProcessors.jwt()
-                        .jwt(
-                            builder ->
-                                builder
-                                    .claim("sub", JwtFixture.KEYCLOAK_ID)
-                                    .claim("preferred_username", JwtFixture.USERNAME)
-                                    .expiresAt(Instant.parse("2026-03-09T10:15:30Z")))))
+                        .jwt(builder ->
+                            builder
+                                .claim("sub", JwtFixture.KEYCLOAK_ID)
+                                .claim("preferred_username", JwtFixture.USERNAME)
+                                .expiresAt(Instant.parse("2026-03-09T10:15:30Z")))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.username").value(JwtFixture.USERNAME))
         .andExpect(jsonPath("$.current_account").value("MAIN"))

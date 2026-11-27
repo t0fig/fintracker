@@ -17,8 +17,7 @@ final class JwtFixture {
 
   static RequestPostProcessor bearer(String subject, String preferredUsername) {
     return jwt()
-        .jwt(
-            builder ->
-                builder.claim("sub", subject).claim("preferred_username", preferredUsername));
+        .jwt(builder ->
+            builder.claim("sub", subject).claim("preferred_username", preferredUsername));
   }
 }

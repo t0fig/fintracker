@@ -68,10 +68,8 @@ public class ReportService {
         topFive(
             spentBy(
                 expenses.stream()
-                    .flatMap(
-                        t ->
-                            t.getTags().stream()
-                                .map(tag -> Map.entry(tag.getName(), t.getAmount())))),
+                    .flatMap(t ->
+                        t.getTags().stream().map(tag -> Map.entry(tag.getName(), t.getAmount())))),
             Function.identity(),
             amount -> "spent " + amount));
     context.setVariable(

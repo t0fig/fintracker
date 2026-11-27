@@ -64,10 +64,8 @@ public class UserService {
     user.setCurrentAccount(
         accountRepository
             .findByIdAndOwner(accountId, user)
-            .orElseThrow(
-                () ->
-                    new NotFoundException(
-                        String.format("Account with id %d not found!", accountId))));
+            .orElseThrow(() ->
+                new NotFoundException(String.format("Account with id %d not found!", accountId))));
   }
 
   public void deleteUser(User user) {

@@ -55,19 +55,18 @@ class CsvRoundTripPropertyTest {
                 Arbitraries.integers().between(0, 365 * 30).map(LocalDate.of(2000, 1, 1)::plusDays),
                 text,
                 tags)
-            .as(
-                (name, category, amount, date, description, tagNames) ->
-                    Transaction.builder()
-                        .name(name)
-                        .category(category)
-                        .amount(amount)
-                        .date(date)
-                        .description(description)
-                        .tags(
-                            tagNames.stream()
-                                .map(Tag::new)
-                                .collect(Collectors.toCollection(LinkedHashSet::new)))
-                        .build());
+            .as((name, category, amount, date, description, tagNames) ->
+                Transaction.builder()
+                    .name(name)
+                    .category(category)
+                    .amount(amount)
+                    .date(date)
+                    .description(description)
+                    .tags(
+                        tagNames.stream()
+                            .map(Tag::new)
+                            .collect(Collectors.toCollection(LinkedHashSet::new)))
+                    .build());
     return transaction.list().ofMaxSize(5);
   }
 

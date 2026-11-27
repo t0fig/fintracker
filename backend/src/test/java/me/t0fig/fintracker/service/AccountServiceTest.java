@@ -45,12 +45,11 @@ class AccountServiceTest {
   @Test
   void aNewAccountIsAttachedToItsOwner() {
     when(accountRepository.save(any(Account.class)))
-        .thenAnswer(
-            invocation -> {
-              Account account = invocation.getArgument(0);
-              account.setId(9L);
-              return account;
-            });
+        .thenAnswer(invocation -> {
+          Account account = invocation.getArgument(0);
+          account.setId(9L);
+          return account;
+        });
 
     assertThat(service.add("SAVINGS", user)).isEqualTo(9L);
     assertThat(user.getAccounts()).extracting(Account::getName).contains("SAVINGS");

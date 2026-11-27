@@ -105,10 +105,9 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Test
   void updatingAnotherAccountsTransactionIsNotFoundAndChangesNothing() {
-    assertThatThrownBy(
-            () ->
-                transactionService.updateByIdAndAccount(
-                    bob.transactionId(), alice.account(), transaction("hijacked")))
+    assertThatThrownBy(() ->
+            transactionService.updateByIdAndAccount(
+                bob.transactionId(), alice.account(), transaction("hijacked")))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
@@ -120,10 +119,9 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Test
   void deletingAnotherAccountsTransactionIsNotFoundAndLeavesItInPlace() {
-    assertThatThrownBy(
-            () ->
-                transactionService.deleteTransactionByIdAndAccount(
-                    bob.transactionId(), alice.account()))
+    assertThatThrownBy(() ->
+            transactionService.deleteTransactionByIdAndAccount(
+                bob.transactionId(), alice.account()))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
@@ -156,9 +154,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Test
   void renamingAnotherOwnersAccountIsNotFoundAndChangesNothing() {
-    assertThatThrownBy(
-            () ->
-                accountService.renameByIdAndOwner(bob.account().getId(), "HIJACKED", alice.user()))
+    assertThatThrownBy(() ->
+            accountService.renameByIdAndOwner(bob.account().getId(), "HIJACKED", alice.user()))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user()))
@@ -223,10 +220,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
             LocalDate.of(2026, 2, 1), new RepetitionFrequencyMonths(2), new RepetitionEndNever());
     changes.setTransaction(transaction("hijacked"));
 
-    assertThatThrownBy(
-            () ->
-                repetitionService.updateByIdAndAccount(
-                    bob.repetitionId(), alice.account(), changes))
+    assertThatThrownBy(() ->
+            repetitionService.updateByIdAndAccount(bob.repetitionId(), alice.account(), changes))
         .isInstanceOf(NotFoundException.class);
 
     assertThat(repetitionRepository.findByIdAndAccount(bob.repetitionId(), bob.account()))

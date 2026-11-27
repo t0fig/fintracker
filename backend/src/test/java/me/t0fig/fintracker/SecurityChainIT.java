@@ -53,30 +53,26 @@ class SecurityChainIT extends AbstractPostgresIT {
   Stream<DynamicTest> everyApiEndpointRejectsAnonymousCalls() {
     List<Endpoint> endpoints =
         handlerMapping.getHandlerMethods().keySet().stream()
-            .flatMap(
-                info ->
-                    info.getPatternValues().stream()
-                        .filter(pattern -> pattern.startsWith("/api/"))
-                        .flatMap(
-                            pattern ->
-                                info.getMethodsCondition().getMethods().stream()
-                                    .map(
-                                        method ->
-                                            new Endpoint(
-                                                HttpMethod.valueOf(method.name()),
-                                                pattern.replaceAll("\\{[^}]+}", "1")))))
+            .flatMap(info ->
+                info.getPatternValues().stream()
+                    .filter(pattern -> pattern.startsWith("/api/"))
+                    .flatMap(pattern ->
+                        info.getMethodsCondition().getMethods().stream()
+                            .map(method ->
+                                new Endpoint(
+                                    HttpMethod.valueOf(method.name()),
+                                    pattern.replaceAll("\\{[^}]+}", "1")))))
             .sorted()
             .toList();
     assertThat(endpoints).hasSizeGreaterThan(25);
     return endpoints.stream()
-        .map(
-            endpoint ->
-                DynamicTest.dynamicTest(
-                    endpoint.toString(),
-                    () ->
-                        mockMvc
-                            .perform(request(endpoint.method(), endpoint.path()))
-                            .andExpect(status().isUnauthorized())));
+        .map(endpoint ->
+            DynamicTest.dynamicTest(
+                endpoint.toString(),
+                () ->
+                    mockMvc
+                        .perform(request(endpoint.method(), endpoint.path()))
+                        .andExpect(status().isUnauthorized())));
   }
 
   @Test
