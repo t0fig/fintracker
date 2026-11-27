@@ -7,49 +7,25 @@ map $request_method $login_key {
 limit_req_zone $login_key zone=login:10m rate=10r/m;
 
 server {
-  access_log /var/log/nginx/backend-access.log;
-  error_log /var/log/nginx/backend-error.log;
+  listen 80;
+  server_name ${HOST};
+  server_tokens off;
 
-	listen 80;
-	server_name ${HOST};
-	server_tokens off;
-
-  proxy_busy_buffers_size   512k;
-  proxy_buffers   4 512k;
-  proxy_buffer_size   256k;
-
-	location ^~ /.well-known/acme-challenge/ {
-		default_type "text/plain";
-		alias /var/www/certbot/.well-known/acme-challenge/;
-	}
-
-	location = /.well-known/acme-challenge/ {
-		return 404;
-	}
-
-	location / {
-		return 301 https://${HOST}$request_uri;
-	}
-
+  location / {
+    return 301 https://${HOST}$request_uri;
+  }
 }
 
 server {
-  access_log /var/log/nginx/backend-access.log;
-  error_log /var/log/nginx/backend-error.log;
+  listen 443 ssl;
+  http2 on;
+  server_name ${HOST};
+  server_tokens off;
 
-	listen 443 ssl;
-	http2 on;
-	server_name ${HOST};
-	server_tokens off;
-
-  proxy_busy_buffers_size   512k;
-  proxy_buffers   4 512k;
-  proxy_buffer_size   256k;
-
-	ssl_certificate /etc/tls/${HOST}.pem;
-	ssl_certificate_key /etc/tls/${HOST}-key.pem;
-	include /etc/tls/options-ssl-nginx.conf;
-	ssl_dhparam /etc/tls/ssl-dhparams.pem;
+  ssl_certificate /etc/tls/${HOST}.pem;
+  ssl_certificate_key /etc/tls/${HOST}-key.pem;
+  include /etc/tls/options-ssl-nginx.conf;
+  ssl_dhparam /etc/tls/ssl-dhparams.pem;
 
   proxy_set_header Host $http_host;
   proxy_set_header X-Real-IP $remote_addr;
@@ -82,7 +58,7 @@ server {
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    proxy_pass http://frontend:3000/;
+    proxy_pass http://frontend:3000;
   }
 
   # The admin console and the master realm are reached on 127.0.0.1:8081 in
@@ -99,12 +75,11 @@ server {
   # one address can try.
   location /auth/realms/fintracker/login-actions/ {
     limit_req zone=login burst=10 nodelay;
-    proxy_pass http://iam:8080/auth/realms/fintracker/login-actions/;
+    proxy_pass http://iam:8080;
   }
 
-	location /auth/ {
-  		limit_req zone=general burst=100 nodelay;
-  		proxy_pass http://iam:8080/auth/;
+  location /auth/ {
+    limit_req zone=general burst=100 nodelay;
+    proxy_pass http://iam:8080;
   }
 }
-
