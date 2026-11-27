@@ -82,8 +82,8 @@ class RepetitionServiceTest {
 
     assertThat(account.getTransactions())
         .extracting(Transaction::getDate)
-        .contains(TODAY.minusDays(3), TODAY.minusDays(2), TODAY.minusDays(1))
-        .doesNotContain(TODAY.minusDays(4), TODAY.plusDays(1));
+        .containsExactlyInAnyOrder(
+            TODAY.minusDays(3), TODAY.minusDays(2), TODAY.minusDays(1), TODAY);
   }
 
   @Test
@@ -95,8 +95,7 @@ class RepetitionServiceTest {
 
     assertThat(account.getTransactions())
         .extracting(Transaction::getDate)
-        .contains(TODAY.minusDays(1))
-        .doesNotContain(TODAY.minusDays(10), TODAY.minusDays(2));
+        .containsExactlyInAnyOrder(TODAY.minusDays(1), TODAY);
   }
 
   @Test
@@ -105,7 +104,7 @@ class RepetitionServiceTest {
 
     service.materializeById(1L);
 
-    assertThat(repetition.getLastOccurrenceDate()).isIn(TODAY.minusDays(1), TODAY);
+    assertThat(repetition.getLastOccurrenceDate()).isEqualTo(TODAY);
   }
 
   @Test
