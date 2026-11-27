@@ -167,9 +167,7 @@ services:
       retries: 30
       start_period: 10s
 
-#this service name is a temporary hack for local deployment (it is changed to be equal to host name)
-#it can be changed to anything when deployed to production
-  fintracker.com:
+  reverse-proxy:
     image: nginx:1.30-alpine
     container_name: fintracker_reverse_proxy
     restart: always
@@ -182,8 +180,10 @@ services:
       - ./volumes/nginx:/etc/nginx/templates
       - ./volumes/tls:/etc/tls
     networks:
-      - reverse-proxy-frontend-network
-      - reverse-proxy-iam-network
+      reverse-proxy-frontend-network:
+        aliases:
+          - ${HOST}
+      reverse-proxy-iam-network:
     # nginx resolves its upstreams at startup and exits if one is missing.
     depends_on:
       frontend:
