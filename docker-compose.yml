@@ -3,8 +3,6 @@ services:
     image: postgres:18
     container_name: fintracker_api_database
     restart: always
-    expose:
-      - "5432"
     environment:
       POSTGRES_DB: fintracker_db
       POSTGRES_USER: ${API_DATABASE_USER}
@@ -19,13 +17,11 @@ services:
       start_period: 10s
     networks:
       - api-database-network
-  
+
   iam-database:
     image: postgres:18
     container_name: fintracker_iam_database
     restart: always
-    expose:
-      - "5432"
     environment:
       POSTGRES_DB: keycloak_db
       POSTGRES_USER: ${IAM_DATABASE_USER}
@@ -40,7 +36,7 @@ services:
       start_period: 10s
     networks:
       - iam-database-network
-  
+
   iam:
     image: quay.io/keycloak/keycloak:26.8.2
     command:
@@ -48,8 +44,6 @@ services:
       - "--import-realm"
     container_name: fintracker_iam
     restart: always
-    expose:
-      - "8080"
     environment:
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://iam-database:5432/keycloak_db
@@ -62,10 +56,7 @@ services:
       KEYCLOAK_GOOGLE_CLIENT_SECRET: ${KEYCLOAK_GOOGLE_CLIENT_SECRET}
       KEYCLOAK_GITHUB_CLIENT_ID: ${KEYCLOAK_GITHUB_CLIENT_ID}
       KEYCLOAK_GITHUB_CLIENT_SECRET: ${KEYCLOAK_GITHUB_CLIENT_SECRET}
-      # Hostname v2: the full public URL, path included. Backchannel requests
-      # (the API fetching JWKS over the private network) resolve dynamically.
       KC_HOSTNAME: https://${HOST}/auth
-      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: true
       # nginx does not serve the admin console; compose.dev.yml publishes it here.
       KC_HOSTNAME_ADMIN: http://localhost:8081/auth
       KC_HTTP_RELATIVE_PATH: /auth
@@ -103,8 +94,6 @@ services:
       context: ./backend
     container_name: fintracker_api
     restart: always
-    expose:
-      - "8080"
     environment:
       DATABASE_URL: jdbc:postgresql://api-database:5432/fintracker_db
       DATABASE_USERNAME: ${API_DATABASE_USER}
@@ -133,8 +122,6 @@ services:
       context: ./frontend
     container_name: fintracker_frontend
     restart: always
-    expose:
-      - "3000"
     environment:
       NODE_ENV: production
       # Public origin: fixes the request URL behind nginx and builds the OIDC
@@ -202,4 +189,3 @@ networks:
   api-iam-network:
   iam-database-network:
   api-database-network:
-  
