@@ -1,6 +1,6 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.5.3'
+    id 'org.springframework.boot' version '3.5.16'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'com.diffplug.spotless' version '7.0.4'
 }
@@ -31,12 +31,6 @@ repositories {
     mavenCentral()
 }
 
-// Spring Boot's dependency management pins Testcontainers to 1.21.2 and wins
-// over a platform BOM. 1.21.2 asks Docker for API 1.32, which Docker 29
-// rejects; 1.21.4 works.
-ext['testcontainers.version'] = '1.21.4'
-
-
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -47,12 +41,10 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'com.c4-soft.springaddons:spring-addons-starter-oidc:8.1.18'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
-    implementation 'org.thymeleaf:thymeleaf:3.1.2.RELEASE'
-    implementation 'com.itextpdf:kernel:9.8.0'
+    implementation 'org.thymeleaf:thymeleaf'
     implementation 'com.itextpdf:html2pdf:6.3.4'
     implementation 'de.siegmar:fastcsv:3.6.0'
     compileOnly 'org.projectlombok:lombok'
-    annotationProcessor 'org.springframework.boot:spring-boot-configuration-processor'
     annotationProcessor 'org.projectlombok:lombok'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
