@@ -1,7 +1,6 @@
 import * as client from "openid-client";
 import type { Store } from "#lib/server/auth/store.ts";
 
-/** What routes see. Tokens other than the access token never leave this module. */
 export interface AppSession {
   accessToken: string;
 }
@@ -24,7 +23,6 @@ export interface AuthDependencies {
   getConfig: () => Promise<client.Configuration>;
   sessions: Store<StoredSession>;
   pending: Store<PendingSignIn>;
-  /** Public origin, e.g. https://fintracker.com. Never taken from a request. */
   origin: string;
   now?: () => number;
 }
@@ -71,7 +69,6 @@ export const createAuth = ({
     };
   };
 
-  /** Returns the Keycloak URL to redirect to and the state to bind to the browser. */
   const beginSignIn = async (returnTo = "/") => {
     const config = await getConfig();
     const codeVerifier = client.randomPKCECodeVerifier();
@@ -89,11 +86,6 @@ export const createAuth = ({
     return { url, state };
   };
 
-  /**
-   * Validates the callback and creates a session. Throws on any failure, and
-   * creates nothing. `cookieState` is the state stored in the browser that
-   * started the sign-in, which binds the callback to that browser.
-   */
   const completeSignIn = async (callbackUrl: URL, cookieState: string | undefined) => {
     if (!cookieState) throw new Error("No sign-in in progress");
     const signIn = pending.take(cookieState);
@@ -136,7 +128,6 @@ export const createAuth = ({
     return session.refreshing;
   };
 
-  /** The session for a cookie value, refreshed if needed, or null when signed out. */
   const resolveSession = async (id: string | undefined): Promise<AppSession | null> => {
     if (!id) return null;
     const session = sessions.get(id);
@@ -146,7 +137,6 @@ export const createAuth = ({
     return current ? { accessToken: current.accessToken } : null;
   };
 
-  /** Removes the session and returns the Keycloak logout URL, or null if there was none. */
   const endSession = async (id: string | undefined) => {
     const session = id ? sessions.take(id) : undefined;
     if (!session) return null;

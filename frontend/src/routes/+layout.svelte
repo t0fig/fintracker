@@ -34,7 +34,6 @@
           Account: {page.data.currentAccount.name}
         </span>
       {/if}
-      <!-- Plain posts: the routes redirect to Keycloak, which a full page load follows. -->
       {#if signedIn}
         <form action="/signout" method="POST">
           <button class="btn btn-ghost btn-sm whitespace-nowrap" type="submit">Sign out</button>

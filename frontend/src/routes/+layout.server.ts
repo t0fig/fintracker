@@ -3,7 +3,6 @@ import type { Account } from "#lib/api.ts";
 import { getCurrentAccount } from "#lib/utils/accountRequests.ts";
 import { getAccessToken, safeReturnPath } from "#lib/utils/session.ts";
 
-// Never return the session: layout data is serialized into every page.
 export const load: LayoutServerLoad = async (event) => {
   const signedIn = event.locals.session !== null;
   let currentAccount: Account | undefined;

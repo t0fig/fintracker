@@ -40,7 +40,6 @@ server {
   error_page 413 /errors/413.html;
   error_page 429 /errors/429.html;
 
-  # Keycloak sends its own security headers; this is the only HSTS.
   add_header Strict-Transport-Security "max-age=31536000" always;
   proxy_hide_header Strict-Transport-Security;
 
@@ -61,8 +60,6 @@ server {
     proxy_pass http://frontend:3000;
   }
 
-  # The admin console and the master realm are reached on 127.0.0.1:8081 in
-  # development only (compose.dev.yml), never through the edge.
   location ^~ /auth/admin/ {
     return 404;
   }
@@ -71,8 +68,6 @@ server {
     return 404;
   }
 
-  # Keycloak's brute-force detection locks an account; this limits how fast
-  # one address can try.
   location /auth/realms/fintracker/login-actions/ {
     limit_req zone=login burst=10 nodelay;
     proxy_pass http://iam:8080;

@@ -11,8 +11,6 @@ export default defineConfig({
       preprocess: vitePreprocess(),
       compilerOptions: { runes: true },
       adapter: adapter(),
-      // Kit adds nonces or hashes for its own scripts; app.html's theme script
-      // carries %sveltekit.nonce%.
       csp: {
         mode: "auto",
         directives: {

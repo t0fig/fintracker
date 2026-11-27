@@ -1,8 +1,6 @@
-/** In-memory map whose entries expire. Expired entries read as absent. */
 export interface Store<T> {
   put(key: string, value: T, ttlMs: number): void;
   get(key: string): T | undefined;
-  /** Get and delete, for values that must be used at most once. */
   take(key: string): T | undefined;
   delete(key: string): void;
   readonly size: number;

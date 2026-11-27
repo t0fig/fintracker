@@ -57,15 +57,12 @@ services:
       KEYCLOAK_GITHUB_CLIENT_ID: ${KEYCLOAK_GITHUB_CLIENT_ID}
       KEYCLOAK_GITHUB_CLIENT_SECRET: ${KEYCLOAK_GITHUB_CLIENT_SECRET}
       KC_HOSTNAME: https://${HOST}/auth
-      # nginx does not serve the admin console; compose.dev.yml publishes it here.
       KC_HOSTNAME_ADMIN: http://localhost:8081/auth
       KC_HTTP_RELATIVE_PATH: /auth
       KC_HTTP_ENABLED: true
       KC_PROXY_HEADERS: xforwarded
-      # One node: no cluster discovery, so a restart never waits on stale peers.
       KC_CACHE: local
       KC_HEALTH_ENABLED: true
-      # Bare hostname, substituted into the realm import's redirect URIs.
       FINTRACKER_HOST: ${HOST}
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
@@ -124,8 +121,6 @@ services:
     restart: always
     environment:
       NODE_ENV: production
-      # Public origin: fixes the request URL behind nginx and builds the OIDC
-      # redirect URI, which must never come from the Host header.
       ORIGIN: https://${HOST}
       KEYCLOAK_CLIENT_ID: fintracker
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
