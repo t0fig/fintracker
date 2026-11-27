@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import Button from "#lib/ui/Button.svelte";
 
   const notFound = $derived(page.status === 404);
   const heading = $derived(notFound ? "Page not found" : "Something went wrong");
@@ -16,8 +17,8 @@
     <p>{page.error.message}</p>
   {/if}
   {#if !notFound}
-    <p class="text-slate-600 dark:text-slate-300">Please try again in a moment.</p>
+    <p class="text-muted">Please try again in a moment.</p>
   {/if}
-  <p class="text-sm text-slate-500 dark:text-slate-400">Error {page.status}</p>
-  <a class="btn btn-primary" href={resolve("/")}>Go to the homepage</a>
+  <p class="text-sm text-muted">Error {page.status}</p>
+  <Button href={resolve("/")} variant="primary">Go to the homepage</Button>
 </div>

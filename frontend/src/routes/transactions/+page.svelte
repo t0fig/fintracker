@@ -3,19 +3,28 @@
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import { Receipt, X } from "@lucide/svelte";
   import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
   import PageLinks from "#lib/components/PageLinks.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
+  import Amount from "#lib/ui/Amount.svelte";
+  import Button from "#lib/ui/Button.svelte";
+  import Chip from "#lib/ui/Chip.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import IconButton from "#lib/ui/IconButton.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import { formatDate } from "#lib/utils/dates.ts";
   import { filterQuery, PAGE_SIZES } from "#lib/utils/filters.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { TYPE_LABELS, signedAmount } from "#lib/utils/labels.ts";
+  import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
+
+  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
 
   const notice = savedNotice({ added: "Transaction added.", modified: "Transaction saved." });
   const messages = $derived(
@@ -57,14 +66,15 @@
 {/snippet}
 
 <div class="flex flex-col gap-4 p-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-xl font-bold">Transactions</h1>
-    <a class="btn btn-primary" href={resolve("/transactions/add")}>Add</a>
-  </div>
+  <PageHeader title="Transactions">
+    {#snippet actions()}
+      <Button href={resolve("/transactions/add")} variant="primary">Add</Button>
+    {/snippet}
+  </PageHeader>
   <Alerts form={messages} />
 
-  <section aria-labelledby="filter-heading" class="panel">
-    <h2 class="mb-4 text-lg font-bold" id="filter-heading">Filter</h2>
+  <section aria-labelledby="filter-heading" class="card">
+    <h2 class="mb-4" id="filter-heading">Filter</h2>
     <form action={resolve("/transactions")} method="get">
       <input name="size" type="hidden" value={data.size} />
       {#key page.url.search}
@@ -123,15 +133,15 @@
         </div>
       {/key}
       <div class="mt-4 flex gap-3">
-        <button class="btn btn-primary">Filter</button>
+        <Button variant="primary">Filter</Button>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-        <a class="btn btn-ghost" href={resolve("/transactions") + `?size=${data.size}`}>Reset</a>
+        <Button href={resolve("/transactions") + `?size=${data.size}`}>Reset</Button>
       </div>
     </form>
   </section>
 
   <!-- relative: keeps the sr-only header text inside the scroll container. -->
-  <div class="panel relative overflow-x-auto">
+  <div class="card relative overflow-x-auto">
     <table class="data-table">
       <caption class="sr-only">Transactions</caption>
       <thead>
@@ -150,25 +160,25 @@
           <tr>
             <td>{row.payee}</td>
             <td>{TYPE_LABELS[row.type]}</td>
-            <td class="amount amount-{row.type}">
-              {signedAmount(row.type, row.amount)}
+            <td>
+              <Amount amount={row.amount} {currency} type={row.type} />
             </td>
             <td class="whitespace-nowrap">{formatDate(row.date)}</td>
             <td>
-              {#each row.tags ?? [] as tag (tag)}
-                <span class="badge ml-0.5">{tag}</span>
+              {#each row.tags as tag (tag)}
+                <Chip class="ml-0.5">{tag}</Chip>
               {/each}
             </td>
             <td>{row.memo}</td>
             <td>
               <div class="flex justify-center gap-2">
-                <a
+                <Button
                   aria-label="Modify {row.payee}"
-                  class="btn btn-primary btn-sm"
                   href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                  size="sm"
                 >
                   Modify
-                </a>
+                </Button>
                 <form
                   action="?/remove"
                   data-confirm="Delete the transaction {row.payee}?"
@@ -176,19 +186,26 @@
                   use:enhance={removing.enhance}
                 >
                   <input name="id" type="hidden" value={row.id} />
-                  <button
-                    aria-label="Delete {row.payee}"
-                    class="btn btn-ghost btn-sm"
+                  <IconButton
                     disabled={removing.pending}
-                  >
-                    ×
-                  </button>
+                    icon={X}
+                    label="Delete {row.payee}"
+                    size="sm"
+                  />
                 </form>
               </div>
             </td>
           </tr>
         {:else}
-          <tr><td colspan="7">No transactions.</td></tr>
+          <tr>
+            <td colspan="7">
+              <EmptyState
+                description="Add one, import a CSV file, or change the filter."
+                icon={Receipt}
+                title="No transactions"
+              />
+            </td>
+          </tr>
         {/each}
       </tbody>
     </table>
@@ -211,29 +228,25 @@
           {/each}
         </select>
       </label>
-      <noscript><button class="btn btn-ghost btn-sm">Apply</button></noscript>
+      <noscript><Button size="sm">Apply</Button></noscript>
     </form>
   </div>
 
-  <section aria-labelledby="export-heading" class="panel flex flex-col gap-4">
+  <section aria-labelledby="export-heading" class="card flex flex-col gap-4">
     <div>
-      <h2 class="text-lg font-bold" id="export-heading">Export and import</h2>
-      <p class="text-sm text-slate-600 dark:text-slate-300">
-        Exports contain the transactions the filter selects.
-      </p>
+      <h2 id="export-heading">Export and import</h2>
+      <p class="text-sm text-muted">Exports contain the transactions the filter selects.</p>
     </div>
-    <div class="flex flex-wrap items-center gap-4 rounded-2xl bg-slate-100 p-3 dark:bg-slate-700">
+    <div class="flex flex-wrap items-center gap-4 rounded-card bg-subtle p-3">
       <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-      <a class="btn btn-primary" href={resolve("/transactions/pdf") + `?${query}`}>
-        Generate PDF report
-      </a>
+      <Button href={resolve("/transactions/pdf") + `?${query}`}>Generate PDF report</Button>
       <form
         action={resolve("/transactions/csv")}
         class="flex flex-wrap items-center gap-4"
         method="post"
       >
         {@render filterInputs()}
-        <button class="btn btn-primary">Export CSV data</button>
+        <Button>Export CSV data</Button>
         <Toggle bind:checked={exportEncrypted} label="Encrypt export" name="encrypted" />
         {#if exportEncrypted}
           <label>
@@ -253,7 +266,7 @@
 
     <form
       action="?/csvImport"
-      class="flex flex-wrap items-center gap-4 rounded-2xl bg-slate-100 p-3 dark:bg-slate-700"
+      class="flex flex-wrap items-center gap-4 rounded-card bg-subtle p-3"
       enctype="multipart/form-data"
       method="post"
       use:enhance={importing.enhance}
@@ -287,9 +300,9 @@
           />
         </label>
       {/if}
-      <button aria-busy={importing.pending} class="btn btn-primary" disabled={importing.pending}>
+      <Button aria-busy={importing.pending} disabled={importing.pending}>
         {importing.pending ? "Importing..." : "Import CSV data"}
-      </button>
+      </Button>
     </form>
   </section>
 </div>

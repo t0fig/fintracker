@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
+  import Toast from "#lib/ui/Toast.svelte";
 
   type Messages =
     { errors?: { message: string }[]; errorMsg?: string; successMsg?: string } | null | undefined;
@@ -9,12 +10,12 @@
 
 <div aria-live="polite" class="flex flex-col gap-1 outline-none" id={MESSAGES_ID} tabindex="-1">
   {#each form?.errors ?? [] as error, i (i)}
-    <p class="alert">{error.message}</p>
+    <Toast message={error.message} tone="error" />
   {/each}
   {#if form?.errorMsg}
-    <p class="alert">{form.errorMsg}</p>
+    <Toast message={form.errorMsg} tone="error" />
   {/if}
   {#if form?.successMsg}
-    <p class="notice">{form.successMsg}</p>
+    <Toast message={form.successMsg} tone="success" />
   {/if}
 </div>

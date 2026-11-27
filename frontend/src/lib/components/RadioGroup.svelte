@@ -14,7 +14,7 @@
   <div class="flex flex-col gap-1">
     {#each options as option (option.value)}
       <label
-        class="cursor-pointer rounded-xl px-3 py-1.5 text-center font-semibold transition-colors has-checked:bg-primary-500 has-checked:text-slate-900 has-focus-visible:outline-2 has-focus-visible:outline-primary-500 hover:bg-primary-100 dark:hover:bg-slate-700"
+        class="cursor-pointer rounded-card px-3 py-1.5 text-center font-semibold text-muted transition-colors hover:bg-subtle has-checked:bg-accent-soft has-checked:text-accent-fg has-focus-visible:outline-2 has-focus-visible:outline-accent motion-reduce:transition-none"
       >
         <input bind:group={value} class="sr-only" {name} type="radio" value={option.value} />
         {option.label}

@@ -25,7 +25,7 @@
       <li>
         <a
           aria-current={current(link.href)}
-          class="block rounded-xl px-3 py-2 font-semibold hover:bg-primary-100 aria-[current]:bg-primary-500 aria-[current]:text-slate-900 dark:hover:bg-slate-700"
+          class="block rounded-card px-3 py-2 font-medium text-muted hover:bg-subtle hover:text-fg aria-[current]:bg-accent-soft aria-[current]:text-accent-fg"
           href={link.href}
           onclick={onNavigate}
         >

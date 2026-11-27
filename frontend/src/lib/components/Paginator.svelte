@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "@lucide/svelte";
+  import IconButton from "#lib/ui/IconButton.svelte";
   import { clampPage, pageCount } from "#lib/utils/pagination.ts";
 
   let {
@@ -13,7 +15,7 @@
 </script>
 
 <nav aria-label="Pagination" class="flex flex-wrap items-center justify-center gap-2 p-3">
-  <label class="flex items-center gap-2 text-sm">
+  <label class="flex items-center gap-2 text-sm text-muted">
     Per page
     <select bind:value={size} class="input py-1">
       {#each sizes as option (option)}
@@ -21,41 +23,41 @@
       {/each}
     </select>
   </label>
-  <button
-    aria-label="First page"
-    class="btn btn-ghost btn-sm"
+  <IconButton
     disabled={current === 0}
+    icon={ChevronsLeft}
+    label="First page"
     onclick={() => (page = 0)}
+    size="sm"
     type="button"
-  >
-    <span aria-hidden="true">«</span>
-  </button>
-  <button
-    aria-label="Previous page"
-    class="btn btn-ghost btn-sm"
+    variant="secondary"
+  />
+  <IconButton
     disabled={current === 0}
+    icon={ChevronLeft}
+    label="Previous page"
     onclick={() => (page = current - 1)}
+    size="sm"
     type="button"
-  >
-    <span aria-hidden="true">‹</span>
-  </button>
-  <span class="text-sm">Page {current + 1} of {pages}</span>
-  <button
-    aria-label="Next page"
-    class="btn btn-ghost btn-sm"
+    variant="secondary"
+  />
+  <span class="text-sm text-muted">Page {current + 1} of {pages}</span>
+  <IconButton
     disabled={current >= pages - 1}
+    icon={ChevronRight}
+    label="Next page"
     onclick={() => (page = current + 1)}
+    size="sm"
     type="button"
-  >
-    <span aria-hidden="true">›</span>
-  </button>
-  <button
-    aria-label="Last page"
-    class="btn btn-ghost btn-sm"
+    variant="secondary"
+  />
+  <IconButton
     disabled={current >= pages - 1}
+    icon={ChevronsRight}
+    label="Last page"
     onclick={() => (page = pages - 1)}
+    size="sm"
     type="button"
-  >
-    <span aria-hidden="true">»</span>
-  </button>
+    variant="secondary"
+  />
 </nav>

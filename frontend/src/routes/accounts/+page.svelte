@@ -5,11 +5,18 @@
   import Alerts from "#lib/components/Alerts.svelte";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import { MAX_TEXT } from "#lib/api.ts";
+  import { X } from "@lucide/svelte";
+  import Amount from "#lib/ui/Amount.svelte";
+  import Button from "#lib/ui/Button.svelte";
+  import Card from "#lib/ui/Card.svelte";
+  import IconButton from "#lib/ui/IconButton.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import { createForm, fieldError } from "#lib/utils/forms.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const currentId = $derived(page.data.currentAccount?.id ?? 0);
+  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const switching = createForm();
   const removing = createForm();
   const editing = createForm();
@@ -21,10 +28,10 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-md flex-col gap-6 p-6">
-  <h1 class="text-xl font-bold">Accounts</h1>
+  <PageHeader title="Accounts" />
   <Alerts {form} />
 
-  <section aria-label="Your accounts" class="panel">
+  <Card aria-label="Your accounts">
     <ul class="flex flex-col gap-1">
       {#each data.accounts as account (account.id)}
         <li class="flex items-center gap-2">
@@ -32,7 +39,7 @@
             <input name="id" type="hidden" value={account.id} />
             <button
               aria-current={account.id === currentId ? "true" : undefined}
-              class="w-full rounded-xl px-3 py-2 text-left font-semibold hover:bg-primary-100 aria-[current=true]:bg-primary-500 aria-[current=true]:text-slate-900 dark:hover:bg-slate-700"
+              class="w-full rounded-card px-3 py-2 text-left font-medium hover:bg-subtle aria-[current=true]:bg-accent-soft aria-[current=true]:text-accent-fg"
               disabled={switching.pending}
               type="submit"
             >
@@ -47,13 +54,12 @@
               use:enhance={removing.enhance}
             >
               <input name="id" type="hidden" value={account.id} />
-              <button
-                aria-label="Delete account {account.name}"
-                class="btn btn-ghost btn-sm"
+              <IconButton
                 disabled={removing.pending}
-              >
-                ×
-              </button>
+                icon={X}
+                label="Delete account {account.name}"
+                size="sm"
+              />
             </form>
           {/if}
         </li>
@@ -61,19 +67,19 @@
     </ul>
     <dl class="mt-4 flex justify-around gap-2 text-center text-sm">
       <div>
-        <dt class="font-semibold">Income</dt>
-        <dd>{data.income.toFixed(2)}</dd>
+        <dt class="text-xs font-medium text-muted">Income</dt>
+        <dd><Amount amount={data.income} {currency} /></dd>
       </div>
       <div>
-        <dt class="font-semibold">Expense</dt>
-        <dd>{data.expense.toFixed(2)}</dd>
+        <dt class="text-xs font-medium text-muted">Expense</dt>
+        <dd><Amount amount={data.expense} {currency} /></dd>
       </div>
       <div>
-        <dt class="font-semibold">Balance</dt>
-        <dd>{data.balance.toFixed(2)}</dd>
+        <dt class="text-xs font-medium text-muted">Balance</dt>
+        <dd><Amount amount={data.balance} {currency} /></dd>
       </div>
     </dl>
-  </section>
+  </Card>
 
   <form class="flex flex-col items-center gap-3" method="post" use:enhance={editing.enhance}>
     <input name="id" type="hidden" value={currentId} />
@@ -89,23 +95,14 @@
         type="text"
         value={form?.data?.name ?? ""}
       />
-      <span class="text-xs text-slate-500 dark:text-slate-400" id="account-name-hint">
-        Saved in capitals.
-      </span>
+      <span class="text-xs text-muted" id="account-name-hint"> Saved in capitals. </span>
       <FieldMessage id="account-name-error" message={nameError} />
     </label>
     <div class="flex gap-3">
-      <button class="btn btn-primary" disabled={editing.pending} formaction="?/add" type="submit">
+      <Button disabled={editing.pending} formaction="?/add" type="submit" variant="primary">
         Add
-      </button>
-      <button
-        class="btn btn-primary"
-        disabled={editing.pending}
-        formaction="?/rename"
-        type="submit"
-      >
-        Rename current
-      </button>
+      </Button>
+      <Button disabled={editing.pending} formaction="?/rename" type="submit">Rename current</Button>
     </div>
   </form>
 </div>

@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { formatDay, formatMoney } from "#lib/utils/format.ts";
+
+describe("formatMoney", () => {
+  it("formats in the account's currency with grouping and two decimals", () => {
+    expect(formatMoney(1150, "USD")).toBe("$1,150.00");
+    expect(formatMoney(3.8, "EUR")).toBe("€3.80");
+    expect(formatMoney(1234.5, "SEK")).toBe("kr\u00a01,234.50");
+  });
+
+  it("signs an amount by its transaction type", () => {
+    expect(formatMoney(3200, "USD", "income")).toBe("+$3,200.00");
+    expect(formatMoney(29.9, "USD", "expense")).toBe("-$29.90");
+  });
+
+  it("rounds half up to the currency's minor unit", () => {
+    expect(formatMoney(0.005, "USD")).toBe("$0.01");
+    expect(formatMoney(12, "JPY")).toBe("¥12");
+  });
+});
+
+describe("formatDay", () => {
+  const today = "2026-11-27";
+
+  it("names today and yesterday", () => {
+    expect(formatDay("2026-11-27", today)).toBe("Today");
+    expect(formatDay("2026-11-26", today)).toBe("Yesterday");
+  });
+
+  it("shows weekday, day and month within the year", () => {
+    expect(formatDay("2026-11-24", today)).toBe("Tue 24 Nov");
+    expect(formatDay("2026-01-01", today)).toBe("Thu 1 Jan");
+  });
+
+  it("adds the year for another year", () => {
+    expect(formatDay("2025-12-31", today)).toBe("Wed 31 Dec 2025");
+  });
+
+  it("does not shift a day across a daylight saving change", () => {
+    expect(formatDay("2026-03-29", "2026-03-30")).toBe("Yesterday");
+    expect(formatDay("2026-10-25", "2026-10-26")).toBe("Yesterday");
+  });
+});

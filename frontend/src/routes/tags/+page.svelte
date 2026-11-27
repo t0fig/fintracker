@@ -4,6 +4,12 @@
   import Alerts from "#lib/components/Alerts.svelte";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import { MAX_TEXT } from "#lib/api.ts";
+  import { Tags, X } from "@lucide/svelte";
+  import Button from "#lib/ui/Button.svelte";
+  import Card from "#lib/ui/Card.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
+  import IconButton from "#lib/ui/IconButton.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import { createForm, fieldError } from "#lib/utils/forms.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -18,16 +24,20 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-md flex-col gap-6 p-6">
-  <h1 class="text-xl font-bold">Tags</h1>
+  <PageHeader title="Tags" />
   <Alerts {form} />
 
-  <section aria-label="Your tags" class="panel">
+  <Card aria-label="Your tags">
     {#if data.tags.length === 0}
-      <p class="text-slate-500">No tags yet. Add one below, or type it on a transaction.</p>
+      <EmptyState
+        description="Add one below, or type it on a transaction."
+        icon={Tags}
+        title="No tags yet"
+      />
     {/if}
     <ul class="flex flex-col gap-1">
       {#each data.tags as tag (tag.id)}
-        <li class="flex items-center justify-between rounded-xl px-3 py-2 font-semibold">
+        <li class="flex items-center justify-between rounded-card px-3 py-2 font-medium">
           {tag.name}
           <form
             action="?/remove"
@@ -36,18 +46,17 @@
             use:enhance={removing.enhance}
           >
             <input name="id" type="hidden" value={tag.id} />
-            <button
-              aria-label="Delete tag {tag.name}"
-              class="btn btn-ghost btn-sm"
+            <IconButton
               disabled={removing.pending}
-            >
-              ×
-            </button>
+              icon={X}
+              label="Delete tag {tag.name}"
+              size="sm"
+            />
           </form>
         </li>
       {/each}
     </ul>
-  </section>
+  </Card>
 
   <form
     action="?/add"
@@ -69,8 +78,8 @@
       />
       <FieldMessage id="tag-name-error" message={nameError} />
     </label>
-    <button aria-busy={adding.pending} class="btn btn-primary" disabled={adding.pending}>
+    <Button aria-busy={adding.pending} disabled={adding.pending} variant="primary">
       {adding.pending ? "Adding..." : "Add"}
-    </button>
+    </Button>
   </form>
 </div>

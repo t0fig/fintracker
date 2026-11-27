@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsLabel, repeatsLabel, signedAmount } from "#lib/utils/labels.ts";
-
-describe("signedAmount", () => {
-  it("signs income with a plus and expense with a minus", () => {
-    expect(signedAmount("income", 500)).toBe("+500.00");
-    expect(signedAmount("expense", 4.5)).toBe("-4.50");
-  });
-});
+import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
 
 describe("repeatsLabel", () => {
   it("names a single unit without a count", () => {

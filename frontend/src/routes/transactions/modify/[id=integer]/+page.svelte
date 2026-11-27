@@ -3,6 +3,7 @@
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
   import Alerts from "#lib/components/Alerts.svelte";
+  import Button from "#lib/ui/Button.svelte";
   import TransactionFields from "#lib/components/TransactionFields.svelte";
   import { transactionFromValues } from "#lib/utils/builders.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
@@ -19,17 +20,17 @@
 <div class="flex flex-col gap-4 p-6">
   <h1 class="text-center text-xl font-bold">Modify transaction</h1>
   <Alerts {form} />
-  <form class="panel flex flex-col items-center gap-6" method="post" use:enhance={saving.enhance}>
+  <form class="card flex flex-col items-center gap-6" method="post" use:enhance={saving.enhance}>
     <TransactionFields
       errors={form?.errors}
       initial={form?.data ? transactionFromValues(form.data) : data.transaction}
       tagSuggestions={data.tags.map((tag) => tag.name)}
     />
     <div class="flex gap-3">
-      <a class="btn btn-ghost" href={resolve("/transactions")}>Cancel</a>
-      <button aria-busy={saving.pending} class="btn btn-primary" disabled={saving.pending}>
+      <Button href={resolve("/transactions")}>Cancel</Button>
+      <Button aria-busy={saving.pending} disabled={saving.pending} variant="primary">
         {saving.pending ? "Saving..." : "Save"}
-      </button>
+      </Button>
     </div>
   </form>
 </div>

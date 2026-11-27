@@ -13,9 +13,6 @@ export const UNIT_LABELS: Record<FrequencyType, string> = {
   yearly: "years"
 };
 
-export const signedAmount = (type: TransactionType, amount: number): string =>
-  `${type === "income" ? "+" : "-"}${amount.toFixed(2)}`;
-
 export const repeatsLabel = ({ type, value }: Repetition["frequency"]): string => {
   if (!type) return "";
   const unit = UNIT_LABELS[type];

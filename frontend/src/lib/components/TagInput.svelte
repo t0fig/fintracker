@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { X } from "@lucide/svelte";
   import { addTag } from "#lib/utils/tags.ts";
 
   let {
@@ -38,22 +39,22 @@
   <label class="field-label" for={id}>{label}</label>
   <div class="input flex min-h-10 w-72 flex-wrap items-center gap-1 border px-2 py-1">
     {#each value as tag (tag)}
-      <span class="badge inline-flex items-center gap-1">
+      <span class="chip">
         {tag}
         <button
           aria-label="Remove tag {tag}"
-          class="leading-none"
+          class="rounded-full text-muted hover:text-fg"
           onclick={() => (value = value.filter((t) => t !== tag))}
           type="button"
         >
-          ×
+          <X aria-hidden="true" size={12} />
         </button>
         <input {name} type="hidden" value={tag} />
       </span>
     {/each}
     <input
       bind:value={draft}
-      class="min-w-24 flex-1 border-0 bg-transparent p-1 placeholder:text-slate-500 focus:ring-0 dark:placeholder:text-slate-400"
+      class="min-w-24 flex-1 border-0 bg-transparent p-1 placeholder:text-muted focus:ring-0"
       {id}
       list="{id}-suggestions"
       onblur={commit}

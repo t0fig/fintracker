@@ -2,11 +2,17 @@
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
+  import { page as appPage } from "$app/state";
+  import { X } from "@lucide/svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import Paginator from "#lib/components/Paginator.svelte";
+  import Amount from "#lib/ui/Amount.svelte";
+  import Button from "#lib/ui/Button.svelte";
+  import IconButton from "#lib/ui/IconButton.svelte";
+  import PageHeader from "#lib/ui/PageHeader.svelte";
   import { formatDate } from "#lib/utils/dates.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { TYPE_LABELS, endsLabel, repeatsLabel, signedAmount } from "#lib/utils/labels.ts";
+  import { TYPE_LABELS, endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
   import { pageSlice } from "#lib/utils/pagination.ts";
 
@@ -17,6 +23,7 @@
     modified: "Scheduled transaction saved."
   });
   const removing = createForm();
+  const currency = $derived(appPage.data.currentAccount?.currency ?? "USD");
 
   let page = $state(0);
   let size = $state(5);
@@ -28,14 +35,15 @@
 </svelte:head>
 
 <div class="flex flex-col gap-4 p-4">
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <h1 class="text-xl font-bold">Scheduled transactions</h1>
-    <a class="btn btn-primary" href={resolve("/repetitions/add")}>Add</a>
-  </div>
+  <PageHeader title="Scheduled transactions">
+    {#snippet actions()}
+      <Button href={resolve("/repetitions/add")} variant="primary">Add</Button>
+    {/snippet}
+  </PageHeader>
   <Alerts form={form ?? notice} />
 
   <!-- relative: keeps the sr-only header text inside the scroll container. -->
-  <div class="panel relative overflow-x-auto">
+  <div class="card relative overflow-x-auto">
     <table class="data-table">
       <caption class="sr-only">Scheduled transactions</caption>
       <thead>
@@ -55,8 +63,8 @@
           <tr>
             <td>{row.transaction.payee}</td>
             <td>{TYPE_LABELS[row.transaction.type]}</td>
-            <td class="amount amount-{row.transaction.type}">
-              {signedAmount(row.transaction.type, row.transaction.amount)}
+            <td>
+              <Amount amount={row.transaction.amount} {currency} type={row.transaction.type} />
             </td>
             <td>{formatDate(row.start_date)}</td>
             <td>{repeatsLabel(row.frequency)}</td>
@@ -64,13 +72,13 @@
             <td>{row.ended ? "Yes" : "No"}</td>
             <td>
               <div class="flex justify-center gap-2">
-                <a
+                <Button
                   aria-label="View or modify {row.transaction.payee}"
-                  class="btn btn-primary btn-sm"
                   href={resolve("/repetitions/modify/[id=integer]", { id: String(row.id) })}
+                  size="sm"
                 >
                   View/Modify
-                </a>
+                </Button>
                 <form
                   action="?/remove"
                   data-confirm="Delete the scheduled transaction {row.transaction
@@ -79,13 +87,12 @@
                   use:enhance={removing.enhance}
                 >
                   <input name="id" type="hidden" value={row.id} />
-                  <button
-                    aria-label="Delete {row.transaction.payee}"
-                    class="btn btn-ghost btn-sm"
+                  <IconButton
                     disabled={removing.pending}
-                  >
-                    ×
-                  </button>
+                    icon={X}
+                    label="Delete {row.transaction.payee}"
+                    size="sm"
+                  />
                 </form>
               </div>
             </td>
