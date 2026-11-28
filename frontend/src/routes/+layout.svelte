@@ -16,6 +16,12 @@
 </script>
 
 <div class="flex min-h-screen">
+  <a
+    class="sr-only z-30 rounded-card bg-accent px-3 py-2 font-semibold text-on-accent focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    href="#main"
+  >
+    Skip to content
+  </a>
   {#if signedIn}
     <aside
       class="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block"
@@ -52,7 +58,7 @@
         </form>
       {/if}
     </header>
-    <main class={["min-w-0 flex-1", signedIn && "pb-20 lg:pb-0"]}>
+    <main class={["min-w-0 flex-1", signedIn && "pb-20 lg:pb-0"]} id="main" tabindex="-1">
       {@render children()}
     </main>
   </div>

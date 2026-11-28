@@ -2,12 +2,13 @@
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
-  import { ChevronDown, ChevronUp, X } from "@lucide/svelte";
+  import { ChevronDown, ChevronUp, Shapes, X } from "@lucide/svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import CategoryFields from "#lib/components/CategoryFields.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
+  import EmptyState from "#lib/ui/EmptyState.svelte";
   import IconButton from "#lib/ui/IconButton.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
@@ -36,6 +37,13 @@
   <Alerts form={form ?? notice} />
 
   <Card aria-label="Your categories" class="flex flex-col gap-4">
+    {#if groups.length === 0}
+      <EmptyState
+        description="Add one below. Transactions without a category count as Uncategorised."
+        icon={Shapes}
+        title="No categories"
+      />
+    {/if}
     {#each groups as group (group.name)}
       <section aria-labelledby="group-{group.name}">
         <h2 class="mb-1 text-xs font-medium text-muted uppercase" id="group-{group.name}">

@@ -273,26 +273,26 @@
   </div>
 
   <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
-    <Card class="p-3">
+    <div class="card p-3">
       <dt class="text-xs font-medium text-muted">Income</dt>
       <dd class="mt-1 text-xl font-bold">
         <Amount amount={data.income} {currency} class="amount-income" />
       </dd>
-    </Card>
-    <Card class="p-3">
+    </div>
+    <div class="card p-3">
       <dt class="text-xs font-medium text-muted">Spending</dt>
       <dd class="mt-1 text-xl font-bold"><Amount amount={data.spending} {currency} /></dd>
-    </Card>
-    <Card class="p-3">
+    </div>
+    <div class="card p-3">
       <dt class="text-xs font-medium text-muted">Net</dt>
       <dd class={["mt-1 text-xl font-bold tabular-nums", net > 0 && "text-income"]}>
         {formatSigned(net, currency)}
       </dd>
-    </Card>
-    <Card class="p-3">
+    </div>
+    <div class="card p-3">
       <dt class="text-xs font-medium text-muted">Balance, all time</dt>
       <dd class="mt-1 text-xl font-bold"><Amount amount={data.balance} {currency} /></dd>
-    </Card>
+    </div>
   </dl>
 
   <div class="flex flex-wrap items-center gap-2">

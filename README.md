@@ -1,8 +1,8 @@
 # Fintracker
 
-Self-hosted personal finance tracker. Record income and expenses, organise them
-with tags, define recurring transactions, export to CSV or a generated PDF
-report.
+Self-hosted personal finance tracker. Record income and spending by payee and
+category, see each month by day, schedule recurring transactions, and export
+to CSV or a generated PDF report. Works on phone and desktop, light or dark.
 
 Authentication uses the OIDC authorization code flow through Keycloak. The
 access token never reaches the browser: it stays in the SvelteKit server's
@@ -10,12 +10,23 @@ memory, behind an opaque session cookie.
 
 ## Features
 
-- Multiple accounts per user, switchable
-- Tags, with filtering by tag, date range, category and amount
-- Recurring transactions: daily, weekly, monthly or yearly, ending never, on a
-  date, or after N occurrences
-- CSV import and export, optionally AES-GCM encrypted with a password
-- PDF reports with totals and breakdowns by day and by tag
+- Multiple accounts per user, each with a display currency, switched from the
+  header
+- Categories per account: grouped, coloured, with an emoji, a default set
+  for new accounts, and reordering; deleting one leaves its transactions
+  uncategorised
+- Tags for labels that cut across categories
+- A month view grouped by day with totals, search by payee or memo, and
+  filters by category, type, tag and amount
+- Adding and editing in a dialog over the list (a sheet on phones), with
+  real pages behind it for links and browsers without JavaScript
+- Recurring transactions: daily, weekly, monthly or yearly, ending never, on
+  a date, or after N occurrences, listed by their next date
+- CSV import and export, optionally AES-GCM encrypted with a password; old
+  exports still import
+- PDF reports with totals and breakdowns by category, day and tag
+- An OpenAPI contract, `backend/openapi.json`, with frontend types generated
+  from it
 - Self-registration, or federated login via any Keycloak identity provider
 
 ## Architecture
@@ -137,6 +148,14 @@ docker run --rm -v "$PWD/backend":/src -v "$HOME/.gradle":/root/.gradle \
   -w /src eclipse-temurin:21-jdk-alpine ./gradlew --no-daemon spotlessApply
 ```
 
+After changing a DTO or an endpoint, refresh the API contract and the
+frontend types; both checks fail on a stale file:
+
+```bash
+cd backend && ./gradlew integrationTest -PupdateOpenApi   # rewrites openapi.json
+cd frontend && npm run api-types                          # regenerates api-types.ts
+```
+
 ## Testing
 
 ```bash
@@ -174,7 +193,8 @@ backend/        Spring Boot API, package me.t0fig.fintracker
   model/        entities, DTOs, recurrence rules
 frontend/
   src/routes/   pages, each with a +page.server.ts loader
-  src/lib/      API client, one module per resource
+  src/lib/ui/   design-system components
+  src/lib/      API client, one module per resource; api-types.ts generated
 volumes/        nginx config, Keycloak realm, TLS material
 ```
 
