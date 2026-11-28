@@ -100,6 +100,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/bank": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importImportStatement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/bank/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/repetitions": {
         parameters: {
             query?: never;
@@ -333,6 +365,45 @@ export interface components {
             /** Format: int64 */
             id?: number;
             name: string;
+        };
+        BankImportRequestDTO: {
+            content: string;
+            mapping: components["schemas"]["BankMappingDTO"];
+        };
+        BankImportResultDTO: {
+            /** Format: int32 */
+            categorised?: number;
+            /** Format: int32 */
+            duplicates?: number;
+            /** Format: int32 */
+            imported?: number;
+            /** Format: int32 */
+            zero?: number;
+        };
+        BankMappingDTO: {
+            amount_column?: string | null;
+            credit_column?: string | null;
+            date_column?: string | null;
+            /** @enum {string} */
+            date_format?: "dd.MM.uuuu" | "uuuu-MM-dd" | "dd/MM/uuuu" | "MM/dd/uuuu" | "dd-MM-uuuu";
+            debit_column?: string | null;
+            decimal_comma?: boolean;
+            memo_column?: string | null;
+            payee_column?: string | null;
+            positive_is_spending?: boolean;
+            /** @enum {string} */
+            separator?: "," | ";" | "\t";
+        };
+        BankPreviewDTO: {
+            columns?: string[];
+            guess?: components["schemas"]["BankMappingDTO"];
+            rows?: string[][];
+            /** Format: int32 */
+            total?: number;
+        };
+        BankPreviewRequestDTO: {
+            content: string;
+            separator?: string;
         };
         CategoryDTO: {
             /** @enum {string} */
@@ -708,6 +779,54 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                };
+            };
+        };
+    };
+    importImportStatement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankImportRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankImportResultDTO"];
+                };
+            };
+        };
+    };
+    importPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankPreviewRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankPreviewDTO"];
                 };
             };
         };

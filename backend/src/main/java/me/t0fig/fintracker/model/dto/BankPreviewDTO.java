@@ -1,0 +1,6 @@
+package me.t0fig.fintracker.model.dto;
+
+import java.util.List;
+
+public record BankPreviewDTO(
+    List<String> columns, List<List<String>> rows, int total, BankMappingDTO guess) {}

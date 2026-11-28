@@ -5,6 +5,7 @@ import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import me.t0fig.fintracker.model.Account;
@@ -21,6 +22,15 @@ public final class TransactionSpecifications {
 
   static String escapeLike(String text) {
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+  }
+
+  public static Specification<Transaction> categorisedPayees(
+      Account account, Collection<String> lowerCasePayees) {
+    return (root, query, cb) ->
+        cb.and(
+            cb.equal(root.get("account"), account),
+            cb.isNotNull(root.get("category")),
+            cb.lower(root.get("payee")).in(lowerCasePayees));
   }
 
   public static Specification<Transaction> filtered(Account account, TransactionFilter filter) {

@@ -323,6 +323,62 @@
         "tags" : [ "csv-import-export-controller" ]
       }
     },
+    "/api/v1/imports/bank" : {
+      "post" : {
+        "operationId" : "importImportStatement",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankImportRequestDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankImportResultDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
+    "/api/v1/imports/bank/preview" : {
+      "post" : {
+        "operationId" : "importPreview",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankPreviewRequestDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankPreviewDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
     "/api/v1/repetitions" : {
       "get" : {
         "operationId" : "repetitionGetAll",
@@ -1205,6 +1261,119 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "BankImportRequestDTO" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "maxLength" : 1048576,
+            "minLength" : 0
+          },
+          "mapping" : {
+            "$ref" : "#/components/schemas/BankMappingDTO"
+          }
+        },
+        "required" : [ "content", "mapping" ]
+      },
+      "BankImportResultDTO" : {
+        "type" : "object",
+        "properties" : {
+          "categorised" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "duplicates" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imported" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "zero" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "BankMappingDTO" : {
+        "type" : "object",
+        "properties" : {
+          "amount_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "credit_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "date_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "date_format" : {
+            "type" : "string",
+            "enum" : [ "dd.MM.uuuu", "uuuu-MM-dd", "dd/MM/uuuu", "MM/dd/uuuu", "dd-MM-uuuu" ]
+          },
+          "debit_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "decimal_comma" : {
+            "type" : "boolean"
+          },
+          "memo_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "payee_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "positive_is_spending" : {
+            "type" : "boolean"
+          },
+          "separator" : {
+            "type" : "string",
+            "enum" : [ ",", ";", "\t" ]
+          }
+        }
+      },
+      "BankPreviewDTO" : {
+        "type" : "object",
+        "properties" : {
+          "columns" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "guess" : {
+            "$ref" : "#/components/schemas/BankMappingDTO"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "type" : "array",
+              "items" : {
+                "type" : "string"
+              }
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "BankPreviewRequestDTO" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string",
+            "maxLength" : 1048576,
+            "minLength" : 0
+          },
+          "separator" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "content" ]
       },
       "CategoryDTO" : {
         "type" : "object",
