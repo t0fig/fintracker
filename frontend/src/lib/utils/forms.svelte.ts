@@ -1,4 +1,4 @@
-import type { SubmitFunction } from "$app/forms";
+import type { ActionResult, SubmitFunction } from "$app/forms";
 import { tick } from "svelte";
 
 export const MESSAGES_ID = "form-messages";
@@ -9,7 +9,13 @@ export const fieldError = (errors: Errors, field: string): string | undefined =>
   errors?.find((error) => error.field === field)?.message;
 
 export const createForm = (
-  options: { confirm?: string; reset?: boolean; onSuccess?: () => void } = {}
+  options: {
+    confirm?: string;
+    reset?: boolean;
+    onSuccess?: () => void;
+    messagesId?: string;
+    onResult?: (result: ActionResult) => boolean;
+  } = {}
 ) => {
   let pending = $state(false);
 
@@ -21,11 +27,12 @@ export const createForm = (
     }
     pending = true;
     return async ({ result, update }) => {
-      await update({ reset: result.type === "success" && options.reset !== false });
+      const handled = options.onResult?.(result) ?? false;
+      if (!handled) await update({ reset: result.type === "success" && options.reset !== false });
       pending = false;
       if (result.type === "success") options.onSuccess?.();
       await tick();
-      document.getElementById(MESSAGES_ID)?.focus();
+      document.getElementById(options.messagesId ?? MESSAGES_ID)?.focus();
     };
   };
 

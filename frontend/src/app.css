@@ -196,6 +196,42 @@
   .tab-item {
     @apply flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium text-muted aria-[current]:text-accent-fg;
   }
+  .dialog {
+    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100vw-2rem))] max-w-none flex-col rounded-card border border-line bg-surface p-0 text-fg shadow-xl backdrop:bg-black/40 open:flex;
+    transition:
+      opacity 150ms,
+      translate 150ms,
+      display 150ms allow-discrete,
+      overlay 150ms allow-discrete;
+  }
+  .dialog:not([open]) {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+  @starting-style {
+    .dialog[open] {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @media (width < 40rem) {
+    .dialog {
+      @apply mb-0 max-h-[92dvh] w-full rounded-b-none;
+    }
+    .dialog:not([open]) {
+      translate: 0 100%;
+    }
+    @starting-style {
+      .dialog[open] {
+        translate: 0 100%;
+      }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dialog {
+      transition: none;
+    }
+  }
 }
 
 [data-color="slate"] {

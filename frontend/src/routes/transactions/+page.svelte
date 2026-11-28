@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { PageData } from "./$types";
+  import { goto, invalidateAll, preloadData, pushState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
@@ -16,10 +17,14 @@
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
+  import TransactionForm, {
+    type TransactionFormData
+  } from "#lib/components/TransactionForm.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
+  import Dialog from "#lib/ui/Dialog.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Menu from "#lib/ui/Menu.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
@@ -33,12 +38,59 @@
 
   let { data }: { data: PageData } = $props();
 
-  const notice = savedNotice({
+  const SAVED: Record<string, string> = {
     added: "Transaction added.",
     modified: "Transaction saved.",
     deleted: "Transaction deleted."
+  };
+  const notice = savedNotice(SAVED);
+  let dialogNotice: string | undefined = $state();
+  const messages = $derived(
+    data.filterError
+      ? { errorMsg: data.filterError }
+      : dialogNotice
+        ? { successMsg: dialogNotice }
+        : notice
+  );
+
+  let refreshAfterClose = false;
+
+  const openDialog = async (event: MouseEvent & { currentTarget: HTMLAnchorElement }) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    dialogNotice = undefined;
+    const { href } = event.currentTarget;
+    const result = await preloadData(href);
+    if (result.type === "loaded" && result.status === 200) {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the link's resolved href
+      pushState(href, { dialog: { href, data: result.data as TransactionFormData } });
+    } else {
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the link's resolved href
+      await goto(href);
+    }
+  };
+
+  const closeDialog = () => history.back();
+
+  let pendingNotice: string | undefined;
+
+  const savedFromDialog = (location: string) => {
+    const key = new URL(location, page.url.origin).searchParams.get("saved") ?? "";
+    pendingNotice = SAVED[key];
+    refreshAfterClose = true;
+    closeDialog();
+  };
+
+  $effect(() => {
+    if (!page.state.dialog && refreshAfterClose) {
+      refreshAfterClose = false;
+      invalidateAll().then(() => (dialogNotice = pendingNotice));
+    }
   });
-  const messages = $derived(data.filterError ? { errorMsg: data.filterError } : notice);
+
+  const dialogAction = (href: string) => new URL(href).pathname;
 
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
@@ -125,7 +177,9 @@
           <button class="menu-item">Export CSV data</button>
         </form>
       </Menu>
-      <Button href={resolve("/transactions/add")} variant="primary">Add</Button>
+      <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
+        Add
+      </Button>
     {/snippet}
   </PageHeader>
   <Alerts form={messages} />
@@ -376,6 +430,7 @@
                 aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
                 class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                onclick={openDialog}
               >
                 <CategoryIcon {category} />
                 <span class="min-w-0 flex-1">
@@ -397,7 +452,9 @@
         title="No transactions here"
       >
         {#snippet action()}
-          <Button href={resolve("/transactions/add")} variant="primary">Add a transaction</Button>
+          <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
+            Add a transaction
+          </Button>
         {/snippet}
       </EmptyState>
     {/each}
@@ -416,3 +473,17 @@
     {/if}
   </p>
 </div>
+
+{#if page.state.dialog}
+  <Dialog
+    onclose={closeDialog}
+    title={page.state.dialog.data.transaction ? "Edit transaction" : "New transaction"}
+  >
+    <TransactionForm
+      action={dialogAction(page.state.dialog.href)}
+      data={page.state.dialog.data}
+      onCancel={closeDialog}
+      onDone={savedFromDialog}
+    />
+  </Dialog>
+{/if}
