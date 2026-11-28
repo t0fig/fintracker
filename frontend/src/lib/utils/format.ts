@@ -23,6 +23,9 @@ const moneyFormat = (currency: string, signed: boolean) => {
 export const formatMoney = (amount: number, currency: string, type?: TransactionType): string =>
   moneyFormat(currency, type !== undefined).format(type === "expense" ? -amount : amount);
 
+export const formatSigned = (value: number, currency: string): string =>
+  moneyFormat(currency, true).format(value);
+
 const utcDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {

@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import type { ClassValue } from "svelte/elements";
 
   let {
     label,
@@ -12,7 +13,7 @@
     trigger: Snippet;
     children: Snippet;
     align?: "start" | "end";
-    class?: string;
+    class?: ClassValue;
   } = $props();
 
   const id = $props.id();

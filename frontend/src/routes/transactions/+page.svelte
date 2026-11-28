@@ -1,322 +1,418 @@
 <script lang="ts">
-  import type { ActionData, PageData } from "./$types";
-  import { enhance } from "$app/forms";
+  import type { PageData } from "./$types";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
-  import { Receipt, X } from "@lucide/svelte";
-  import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
+  import {
+    CalendarRange,
+    ChevronLeft,
+    ChevronRight,
+    Download,
+    Receipt,
+    Search
+  } from "@lucide/svelte";
+  import type { Category } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
-  import PageLinks from "#lib/components/PageLinks.svelte";
+  import FilterChip from "#lib/components/FilterChip.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
+  import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
-  import Chip from "#lib/ui/Chip.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import IconButton from "#lib/ui/IconButton.svelte";
+  import Menu from "#lib/ui/Menu.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import { formatDate } from "#lib/utils/dates.ts";
-  import { filterQuery, PAGE_SIZES } from "#lib/utils/filters.ts";
-  import { createForm } from "#lib/utils/forms.svelte.ts";
+  import { groupCategories } from "#lib/utils/categories.ts";
+  import { filterEntries, filterQuery, PAGE_STEP, type Filter } from "#lib/utils/filters.ts";
+  import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
+  import { groupByDay } from "#lib/utils/ledger.ts";
+  import { ALL_TIME, monthLabel, shiftMonth } from "#lib/utils/period.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
 
-  let { data, form }: { data: PageData; form: ActionData } = $props();
+  let { data }: { data: PageData } = $props();
+
+  const notice = savedNotice({
+    added: "Transaction added.",
+    modified: "Transaction saved.",
+    deleted: "Transaction deleted."
+  });
+  const messages = $derived(data.filterError ? { errorMsg: data.filterError } : notice);
 
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
+  const days = $derived(groupByDay(data.transactions));
+  const net = $derived(data.income - data.spending);
+  const thisMonth = $derived(data.today.slice(0, 7));
 
-  const notice = savedNotice({ added: "Transaction added.", modified: "Transaction saved." });
-  const messages = $derived(
-    form ?? (data.filterError ? { errorMsg: data.filterError } : undefined) ?? notice
+  const href = (filter: Filter, extra: Record<string, string> = {}) => {
+    const query = filterQuery(filter);
+    for (const [key, value] of Object.entries(extra)) query.set(key, value);
+    return resolve("/transactions") + (query.size ? `?${query}` : "");
+  };
+  const atMonth = (month: string) =>
+    href({ ...data.filter, month: month === thisMonth ? "" : month, start: "", end: "" });
+
+  const periodName = $derived(
+    data.period.kind === "month"
+      ? monthLabel(data.period.month)
+      : data.period.kind === "all"
+        ? "All time"
+        : "Custom range"
   );
 
-  const knownTags = $derived(data.tags.map((tag) => tag.name));
-  const query = $derived(filterQuery(data.filter));
-  const pageHref = (target: number) => {
-    const params = filterQuery(data.filter);
-    params.set("size", String(data.size));
-    if (target > 1) params.set("page", String(target));
-    return `${resolve("/transactions")}?${params}`;
-  };
+  const categoryValue = $derived.by(() => {
+    const names = data.filter.category_id.map((id) =>
+      id === "none" ? "Uncategorised" : (categoryById.get(Number(id))?.name ?? "Unknown")
+    );
+    return names.length > 1 ? `${names.length} selected` : names[0];
+  });
+  const amountValue = $derived.by(() => {
+    const { min, max } = data.filter;
+    const show = (value: string) => formatMoney(Number(value), currency);
+    if (min && max) return `${show(min)} to ${show(max)}`;
+    if (min) return `from ${show(min)}`;
+    if (max) return `up to ${show(max)}`;
+    return undefined;
+  });
+
+  const secondLine = (category: Category | undefined, memo: string, tags: string[]) =>
+    [category?.name ?? "Uncategorised", memo, ...tags.map((tag) => `#${tag}`)]
+      .filter(Boolean)
+      .join(" · ");
 
   let exportEncrypted = $state(false);
-  let importEncrypted = $state(false);
-
-  const removing = createForm();
-  const importing = createForm();
 </script>
 
 <svelte:head>
   <title>Transactions · Fintracker</title>
 </svelte:head>
 
-{#snippet filterInputs()}
-  {#each ["start", "end", "min", "max", "type", "q"] as const as key (key)}
-    {#if data.filter[key]}
-      <input name={key} type="hidden" value={data.filter[key]} />
-    {/if}
-  {/each}
-  {#each data.filter.category_id as id (id)}
-    <input name="category_id" type="hidden" value={id} />
-  {/each}
-  {#each data.filter.tags as tag (tag)}
-    <input name="tags" type="hidden" value={tag} />
-  {/each}
-{/snippet}
+<!-- eslint-disable svelte/no-navigation-without-resolve -- href() and atMonth() resolve, then add a query -->
 
-<div class="flex flex-col gap-4 p-4">
+<div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader title="Transactions">
     {#snippet actions()}
+      <Menu label="Export" class="btn-secondary border border-line">
+        {#snippet trigger()}
+          <Download aria-hidden="true" size={16} /> Export
+        {/snippet}
+        <p class="menu-label">Exports contain the transactions shown.</p>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
+        <a class="menu-item" href={resolve("/transactions/pdf") + `?${filterQuery(data.filter)}`}>
+          Generate PDF report
+        </a>
+        <hr />
+        <form action={resolve("/transactions/csv")} class="flex flex-col gap-2 p-1" method="post">
+          {#each filterEntries(data.filter) as [name, value], index (index)}
+            <input {name} type="hidden" {value} />
+          {/each}
+          <Toggle bind:checked={exportEncrypted} label="Encrypt export" name="encrypted" />
+          {#if exportEncrypted}
+            <label>
+              <span class="sr-only">Export password</span>
+              <input
+                autocomplete="new-password"
+                class="input w-full"
+                name="password"
+                placeholder="Password"
+                required
+                type="password"
+              />
+            </label>
+          {/if}
+          <button class="menu-item">Export CSV data</button>
+        </form>
+      </Menu>
       <Button href={resolve("/transactions/add")} variant="primary">Add</Button>
     {/snippet}
   </PageHeader>
   <Alerts form={messages} />
 
-  <section aria-labelledby="filter-heading" class="card">
-    <h2 class="mb-4" id="filter-heading">Filter</h2>
-    <form action={resolve("/transactions")} method="get">
-      <input name="size" type="hidden" value={data.size} />
-      {#key page.url.search}
-        <div class="flex flex-wrap items-start gap-8">
-          <div class="flex flex-col gap-2">
-            <label>
-              <span class="field-label">Start date</span>
-              <input class="input w-40" name="start" type="date" value={data.filter.start} />
-            </label>
-            <label>
-              <span class="field-label">End date</span>
-              <input class="input w-40" name="end" type="date" value={data.filter.end} />
-            </label>
-          </div>
-          <div class="flex flex-col gap-2">
-            <label>
-              <span class="field-label">Minimum amount</span>
-              <input
-                class="input w-40"
-                min="0"
-                name="min"
-                step="0.01"
-                type="number"
-                value={data.filter.min}
-              />
-            </label>
-            <label>
-              <span class="field-label">Maximum amount</span>
-              <input
-                class="input w-40"
-                min="0"
-                name="max"
-                step="0.01"
-                type="number"
-                value={data.filter.max}
-              />
-            </label>
-          </div>
-          <RadioGroup
-            legend="Type"
-            name="type"
-            options={[
-              { value: "", label: "Any" },
-              { value: "income", label: TYPE_LABELS.income },
-              { value: "expense", label: TYPE_LABELS.expense }
-            ]}
-            value={data.filter.type}
-          />
-          <TagInput
-            label="Tags"
-            name="tags"
-            onlySuggestions
-            suggestions={knownTags}
-            value={[...data.filter.tags]}
-          />
-        </div>
-      {/key}
-      <div class="mt-4 flex gap-3">
-        <Button variant="primary">Filter</Button>
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-        <Button href={resolve("/transactions") + `?size=${data.size}`}>Reset</Button>
-      </div>
-    </form>
-  </section>
-
-  <!-- relative: keeps the sr-only header text inside the scroll container. -->
-  <div class="card relative overflow-x-auto">
-    <table class="data-table">
-      <caption class="sr-only">Transactions</caption>
-      <thead>
-        <tr>
-          <th scope="col">Payee</th>
-          <th scope="col">Category</th>
-          <th scope="col">Type</th>
-          <th scope="col">Amount</th>
-          <th scope="col">Date</th>
-          <th scope="col">Tags</th>
-          <th scope="col">Memo</th>
-          <th scope="col"><span class="sr-only">Actions</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        {#each data.transactions as row (row.id)}
-          <tr>
-            <td>{row.payee}</td>
-            <td>
-              {#if row.category_id !== null && categoryById.get(row.category_id)}
-                {@const category = categoryById.get(row.category_id)}
-                <span class="inline-flex items-center gap-2">
-                  <CategoryIcon {category} size="sm" />
-                  {category?.name}
-                </span>
-              {:else}
-                <span class="text-muted">Uncategorised</span>
-              {/if}
-            </td>
-            <td>{TYPE_LABELS[row.type]}</td>
-            <td>
-              <Amount amount={row.amount} {currency} type={row.type} />
-            </td>
-            <td class="whitespace-nowrap">{formatDate(row.date)}</td>
-            <td>
-              {#each row.tags as tag (tag)}
-                <Chip class="ml-0.5">{tag}</Chip>
-              {/each}
-            </td>
-            <td>{row.memo}</td>
-            <td>
-              <div class="flex justify-center gap-2">
-                <Button
-                  aria-label="Modify {row.payee}"
-                  href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
-                  size="sm"
-                >
-                  Modify
-                </Button>
-                <form
-                  action="?/remove"
-                  data-confirm="Delete the transaction {row.payee}?"
-                  method="POST"
-                  use:enhance={removing.enhance}
-                >
-                  <input name="id" type="hidden" value={row.id} />
-                  <IconButton
-                    disabled={removing.pending}
-                    icon={X}
-                    label="Delete {row.payee}"
-                    size="sm"
-                  />
-                </form>
-              </div>
-            </td>
-          </tr>
-        {:else}
-          <tr>
-            <td colspan="8">
-              <EmptyState
-                description="Add one, import a CSV file, or change the filter."
-                icon={Receipt}
-                title="No transactions"
-              />
-            </td>
-          </tr>
-        {/each}
-      </tbody>
-    </table>
-  </div>
-
-  <div class="flex flex-wrap items-center justify-center gap-4">
-    <PageLinks hrefFor={pageHref} page={data.page} size={data.size} total={data.total} />
-    <form action={resolve("/transactions")} class="flex items-center gap-2 text-sm" method="get">
-      {@render filterInputs()}
-      <label class="flex items-center gap-2">
-        Per page
-        <select
-          class="input py-1"
-          name="size"
-          onchange={(event) => event.currentTarget.form?.requestSubmit()}
-          value={data.size}
+  <div class="flex flex-wrap items-center gap-2">
+    {#if data.period.kind === "month"}
+      <span class="flex items-center gap-1">
+        <a
+          aria-label="Previous month"
+          class="btn btn-ghost btn-icon btn-sm"
+          href={atMonth(shiftMonth(data.period.month, -1))}
+          title="Previous month"
         >
-          {#each PAGE_SIZES as option (option)}
-            <option value={option}>{option}</option>
-          {/each}
-        </select>
-      </label>
-      <noscript><Button size="sm">Apply</Button></noscript>
-    </form>
-  </div>
-
-  <section aria-labelledby="export-heading" class="card flex flex-col gap-4">
-    <div>
-      <h2 id="export-heading">Export and import</h2>
-      <p class="text-sm text-muted">Exports contain the transactions the filter selects.</p>
-    </div>
-    <div class="flex flex-wrap items-center gap-4 rounded-card bg-subtle p-3">
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-      <Button href={resolve("/transactions/pdf") + `?${query}`}>Generate PDF report</Button>
-      <form
-        action={resolve("/transactions/csv")}
-        class="flex flex-wrap items-center gap-4"
-        method="post"
+          <ChevronLeft aria-hidden="true" size={18} />
+        </a>
+        <h2 class="min-w-36 text-center" aria-live="polite">{periodName}</h2>
+        <a
+          aria-label="Next month"
+          class="btn btn-ghost btn-icon btn-sm"
+          href={atMonth(shiftMonth(data.period.month, 1))}
+          title="Next month"
+        >
+          <ChevronRight aria-hidden="true" size={18} />
+        </a>
+      </span>
+    {:else}
+      <h2 class="px-2">{periodName}</h2>
+    {/if}
+    <span class="flex-1"></span>
+    <nav aria-label="Period" class="flex flex-wrap gap-1">
+      <a
+        aria-current={data.period.kind === "month" && data.period.month === thisMonth
+          ? "page"
+          : undefined}
+        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
+        href={atMonth(thisMonth)}
       >
-        {@render filterInputs()}
-        <Button>Export CSV data</Button>
-        <Toggle bind:checked={exportEncrypted} label="Encrypt export" name="encrypted" />
-        {#if exportEncrypted}
+        This month
+      </a>
+      <a
+        aria-current={data.period.kind === "month" &&
+        data.period.month === shiftMonth(thisMonth, -1)
+          ? "page"
+          : undefined}
+        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
+        href={atMonth(shiftMonth(thisMonth, -1))}
+      >
+        Last month
+      </a>
+      <a
+        aria-current={data.period.kind === "all" ? "page" : undefined}
+        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
+        href={href({ ...data.filter, month: ALL_TIME, start: "", end: "" })}
+      >
+        All time
+      </a>
+      <Menu
+        align="end"
+        class={["chip h-8 px-3 text-sm", data.period.kind === "custom" && "chip-selected"]}
+        label="Custom range"
+      >
+        {#snippet trigger()}
+          <CalendarRange aria-hidden="true" size={14} /> Custom
+        {/snippet}
+        <form action={resolve("/transactions")} class="flex flex-col gap-3 p-2" method="get">
+          {#each filterEntries( data.filter, ["month", "start", "end"] ) as [name, value], index (index)}
+            <input {name} type="hidden" {value} />
+          {/each}
           <label>
-            <span class="sr-only">Export password</span>
+            <span class="field-label">Start date</span>
             <input
-              autocomplete="new-password"
-              class="input w-40"
-              name="password"
-              placeholder="Password"
-              required
-              type="password"
+              class="input w-full"
+              name="start"
+              type="date"
+              value={data.period.kind === "all" ? "" : data.period.start}
             />
           </label>
-        {/if}
-      </form>
-    </div>
+          <label>
+            <span class="field-label">End date</span>
+            <input
+              class="input w-full"
+              name="end"
+              type="date"
+              value={data.period.kind === "all" ? "" : data.period.end}
+            />
+          </label>
+          <button class="btn btn-primary btn-sm self-start">Show range</button>
+        </form>
+      </Menu>
+    </nav>
+  </div>
 
+  <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <Card class="p-3">
+      <dt class="text-xs font-medium text-muted">Income</dt>
+      <dd class="mt-1 text-xl font-bold">
+        <Amount amount={data.income} {currency} class="amount-income" />
+      </dd>
+    </Card>
+    <Card class="p-3">
+      <dt class="text-xs font-medium text-muted">Spending</dt>
+      <dd class="mt-1 text-xl font-bold"><Amount amount={data.spending} {currency} /></dd>
+    </Card>
+    <Card class="p-3">
+      <dt class="text-xs font-medium text-muted">Net</dt>
+      <dd class={["mt-1 text-xl font-bold tabular-nums", net > 0 && "text-income"]}>
+        {formatSigned(net, currency)}
+      </dd>
+    </Card>
+    <Card class="p-3">
+      <dt class="text-xs font-medium text-muted">Balance, all time</dt>
+      <dd class="mt-1 text-xl font-bold"><Amount amount={data.balance} {currency} /></dd>
+    </Card>
+  </dl>
+
+  <div class="flex flex-wrap items-center gap-2">
     <form
-      action="?/csvImport"
-      class="flex flex-wrap items-center gap-4 rounded-card bg-subtle p-3"
-      enctype="multipart/form-data"
-      method="post"
-      use:enhance={importing.enhance}
+      action={resolve("/transactions")}
+      class="relative min-w-56 flex-1"
+      method="get"
+      role="search"
     >
-      <label>
-        <span class="sr-only">CSV file</span>
-        <input
-          accept=".csv,text/csv"
-          class="input w-64"
-          name="file"
-          onchange={(event) => {
-            const input = event.currentTarget;
-            const tooLarge = (input.files?.[0]?.size ?? 0) > MAX_UPLOAD_BYTES;
-            input.setCustomValidity(tooLarge ? "The file is larger than 1 MB." : "");
-          }}
-          required
-          type="file"
+      {#each filterEntries(data.filter, ["q"]) as [name, value], index (index)}
+        <input {name} type="hidden" {value} />
+      {/each}
+      <Search aria-hidden="true" class="absolute top-2.5 left-3 text-muted" size={16} />
+      <label class="sr-only" for="transaction-search">Search payee or memo</label>
+      <input
+        class="input w-full py-1.5 pl-9"
+        id="transaction-search"
+        name="q"
+        placeholder="Search payee or memo"
+        type="search"
+        value={data.filter.q}
+      />
+    </form>
+    {#key page.url.search}
+      <FilterChip
+        filter={data.filter}
+        keys={["category_id"]}
+        label="Category"
+        value={categoryValue}
+      >
+        <fieldset class="flex max-h-72 flex-col gap-1 overflow-y-auto">
+          <legend class="field-label">Categories</legend>
+          <label class="flex items-center gap-2">
+            <input
+              checked={data.filter.category_id.includes("none")}
+              class="rounded"
+              name="category_id"
+              type="checkbox"
+              value="none"
+            />
+            Uncategorised
+          </label>
+          {#each groupCategories(data.categories) as group (group.name)}
+            <p class="mt-1 text-xs text-muted">{group.name}</p>
+            {#each group.categories as category (category.id)}
+              <label class="flex items-center gap-2">
+                <input
+                  checked={data.filter.category_id.includes(String(category.id))}
+                  class="rounded"
+                  name="category_id"
+                  type="checkbox"
+                  value={category.id}
+                />
+                {category.icon}
+                {category.name}
+              </label>
+            {/each}
+          {/each}
+        </fieldset>
+      </FilterChip>
+      <FilterChip
+        filter={data.filter}
+        keys={["type"]}
+        label="Type"
+        value={data.filter.type ? TYPE_LABELS[data.filter.type] : undefined}
+      >
+        <RadioGroup
+          legend="Type"
+          name="type"
+          options={[
+            { value: "", label: "Any" },
+            { value: "income", label: TYPE_LABELS.income },
+            { value: "expense", label: TYPE_LABELS.expense }
+          ]}
+          value={data.filter.type}
         />
-      </label>
-      <Toggle bind:checked={importEncrypted} label="File is encrypted" name="encrypted" />
-      {#if importEncrypted}
+      </FilterChip>
+      <FilterChip
+        filter={data.filter}
+        keys={["tags"]}
+        label="Tags"
+        value={data.filter.tags.length ? data.filter.tags.join(", ") : undefined}
+      >
+        <TagInput
+          label="Tags, all required"
+          name="tags"
+          onlySuggestions
+          suggestions={data.tags.map((tag) => tag.name)}
+          value={[...data.filter.tags]}
+        />
+      </FilterChip>
+      <FilterChip filter={data.filter} keys={["min", "max"]} label="Amount" value={amountValue}>
         <label>
-          <span class="sr-only">Import password</span>
+          <span class="field-label">Minimum amount</span>
           <input
-            autocomplete="off"
             class="input w-40"
-            name="password"
-            placeholder="Password"
-            required
-            type="password"
+            min="0"
+            name="min"
+            step="0.01"
+            type="number"
+            value={data.filter.min}
           />
         </label>
-      {/if}
-      <Button aria-busy={importing.pending} disabled={importing.pending}>
-        {importing.pending ? "Importing..." : "Import CSV data"}
-      </Button>
-    </form>
-  </section>
+        <label>
+          <span class="field-label">Maximum amount</span>
+          <input
+            class="input w-40"
+            min="0"
+            name="max"
+            step="0.01"
+            type="number"
+            value={data.filter.max}
+          />
+        </label>
+      </FilterChip>
+    {/key}
+  </div>
+
+  <Card class="p-0">
+    {#each days as day (day.date)}
+      <section aria-labelledby="day-{day.date}">
+        <h3
+          class="flex justify-between border-b border-line bg-subtle px-4 py-1.5 text-xs font-medium text-muted first:rounded-t-card"
+          id="day-{day.date}"
+        >
+          <span>{formatDay(day.date, data.today)}</span>
+          <span class="tabular-nums">{formatSigned(day.total, currency)}</span>
+        </h3>
+        <ul>
+          {#each day.transactions as row (row.id)}
+            {@const category =
+              row.category_id === null ? undefined : categoryById.get(row.category_id)}
+            <li class="border-b border-line last:border-b-0">
+              <a
+                aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
+                class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+              >
+                <CategoryIcon {category} />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{row.payee}</span>
+                  <span class="block truncate text-xs text-muted">
+                    {secondLine(category, row.memo, row.tags)}
+                  </span>
+                </span>
+                <Amount amount={row.amount} class="font-semibold" {currency} type={row.type} />
+              </a>
+            </li>
+          {/each}
+        </ul>
+      </section>
+    {:else}
+      <EmptyState
+        description="Add one, import a file, or pick another period or filter."
+        icon={Receipt}
+        title="No transactions here"
+      >
+        {#snippet action()}
+          <Button href={resolve("/transactions/add")} variant="primary">Add a transaction</Button>
+        {/snippet}
+      </EmptyState>
+    {/each}
+  </Card>
+
+  <p class="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
+    Showing {data.transactions.length} of {data.total}
+    {#if data.total > data.transactions.length && data.limit < 500}
+      <a
+        class="btn btn-secondary btn-sm"
+        data-sveltekit-noscroll
+        href={href(data.filter, { limit: String(data.limit + PAGE_STEP) })}
+      >
+        Load more
+      </a>
+    {/if}
+  </p>
 </div>

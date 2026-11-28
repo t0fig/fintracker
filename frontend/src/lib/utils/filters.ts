@@ -1,6 +1,8 @@
 import type { TransactionType } from "#lib/api.ts";
+import { ALL_TIME, isMonth, periodBounds, readPeriod } from "#lib/utils/period.ts";
 
 export type Filter = {
+  month: string;
   start: string;
   end: string;
   min: string;
@@ -11,14 +13,18 @@ export type Filter = {
   tags: string[];
 };
 
-const FIELDS = ["start", "end", "min", "max", "type", "q"] as const;
+export type FilterKey = keyof Filter;
+
+const FIELDS = ["month", "start", "end", "min", "max", "type", "q"] as const;
 const LISTS = ["category_id", "tags"] as const;
 
-export const PAGE_SIZES = [10, 25, 50, 100];
-const DEFAULT_SIZE = 25;
+export const PAGE_STEP = 50;
+export const MAX_LIMIT = 500;
 
 const typeOf = (value: string): Filter["type"] =>
   value === "income" || value === "expense" ? value : "";
+
+const monthOf = (value: string) => (value === ALL_TIME || isMonth(value) ? value : "");
 
 export const readFilter = (source: URLSearchParams | FormData): Filter => {
   const text = (key: string) => String(source.get(key) ?? "").trim();
@@ -27,9 +33,11 @@ export const readFilter = (source: URLSearchParams | FormData): Filter => {
       .getAll(key)
       .map((value) => String(value).trim())
       .filter(Boolean);
+  const month = monthOf(text("month"));
   return {
-    start: text("start"),
-    end: text("end"),
+    month,
+    start: month ? "" : text("start"),
+    end: month ? "" : text("end"),
     min: text("min"),
     max: text("max"),
     type: typeOf(text("type")),
@@ -39,31 +47,43 @@ export const readFilter = (source: URLSearchParams | FormData): Filter => {
   };
 };
 
-export const filterQuery = (filter: Filter): URLSearchParams => {
-  const query = new URLSearchParams();
-  for (const key of FIELDS) if (filter[key]) query.set(key, filter[key]);
-  for (const key of LISTS) for (const value of filter[key]) query.append(key, value);
+export const filterEntries = (filter: Filter, omit: FilterKey[] = []): [string, string][] => {
+  const entries: [string, string][] = [];
+  for (const key of FIELDS)
+    if (filter[key] && !omit.includes(key)) entries.push([key, filter[key]]);
+  for (const key of LISTS)
+    if (!omit.includes(key)) for (const value of filter[key]) entries.push([key, value]);
+  return entries;
+};
+
+export const filterQuery = (filter: Filter, omit: FilterKey[] = []): URLSearchParams =>
+  new URLSearchParams(filterEntries(filter, omit));
+
+export const apiQuery = (filter: Filter, today: string): URLSearchParams => {
+  const query = filterQuery(filter, ["month", "start", "end"]);
+  const { start, end } = periodBounds(readPeriod(filter, today));
+  if (start) query.set("start", start);
+  if (end) query.set("end", end);
   return query;
 };
 
-export const readPaging = (params: URLSearchParams) => {
-  const page = Number(params.get("page"));
-  const size = Number(params.get("size"));
-  return {
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
-    size: PAGE_SIZES.includes(size) ? size : DEFAULT_SIZE
-  };
+export const readLimit = (params: URLSearchParams) => {
+  const limit = Number(params.get("limit"));
+  return Number.isInteger(limit) && limit > PAGE_STEP
+    ? Math.min(Math.ceil(limit / PAGE_STEP) * PAGE_STEP, MAX_LIMIT)
+    : PAGE_STEP;
 };
 
 const number = (value: string) => (value === "" ? undefined : Number(value));
 const optional = <T>(values: T[]) => (values.length ? values : undefined);
 
-export const exportRequest = (form: FormData) => {
+export const exportRequest = (form: FormData, today: string) => {
   const filter = readFilter(form);
+  const { start, end } = periodBounds(readPeriod(filter, today));
   const encrypted = form.get("encrypted") === "true";
   return {
-    start: filter.start || undefined,
-    end: filter.end || undefined,
+    start: start || undefined,
+    end: end || undefined,
     min: number(filter.min),
     max: number(filter.max),
     type: filter.type || undefined,

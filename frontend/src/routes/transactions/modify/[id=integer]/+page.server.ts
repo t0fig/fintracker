@@ -4,7 +4,11 @@ import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
-import { getTransaction, modifyTransaction } from "#lib/utils/transactionRequests.ts";
+import {
+  getTransaction,
+  modifyTransaction,
+  removeTransaction
+} from "#lib/utils/transactionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
 
@@ -21,7 +25,7 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions = {
-  default: async (event) => {
+  save: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
     const result = transactionSchema.safeParse(form);
@@ -33,5 +37,16 @@ export const actions = {
     );
     if (isActionFailure(outcome)) return outcome;
     redirect(303, "/transactions?saved=modified");
+  },
+  remove: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const outcome = await submit(
+      form,
+      () => removeTransaction(event.params.id, accessToken),
+      "Transaction deleted."
+    );
+    if (isActionFailure(outcome)) return outcome;
+    redirect(303, "/transactions?saved=deleted");
   }
 } satisfies Actions;

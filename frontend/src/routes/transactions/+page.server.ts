@@ -1,91 +1,59 @@
-import { fail, redirect } from "@sveltejs/kit";
-import type { Actions, PageServerLoad } from "./$types";
+import { redirect } from "@sveltejs/kit";
+import type { PageServerLoad } from "./$types";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { failLoad, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { failLoad, loadOrFail } from "#lib/utils/actions.ts";
 import { ApiError } from "#lib/utils/apiError.ts";
-import { filterQuery, readFilter, readPaging } from "#lib/utils/filters.ts";
-import { pageCount } from "#lib/utils/pagination.ts";
-import { getTags } from "#lib/utils/tagRequests.ts";
+import { apiQuery, filterQuery, PAGE_STEP, readFilter, readLimit } from "#lib/utils/filters.ts";
+import { readPeriod, todayIso } from "#lib/utils/period.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
-import { getTransactions, importCsv, removeTransaction } from "#lib/utils/transactionRequests.ts";
+import { getTags } from "#lib/utils/tagRequests.ts";
+import {
+  getBalance,
+  getIncome,
+  getSpending,
+  getTransactions
+} from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
   const params = event.url.searchParams;
   const filter = readFilter(params);
-  const { page, size } = readPaging(params);
-  const canonical = (target: number) => {
-    const search = filterQuery(filter);
-    search.set("size", String(size));
-    if (target > 1) search.set("page", String(target));
-    if (params.has("saved")) search.set("saved", String(params.get("saved")));
-    return search;
-  };
-  if (event.url.search && canonical(page).toString() !== params.toString()) {
-    redirect(303, `${event.url.pathname}?${canonical(page)}`);
+  const limit = readLimit(params);
+  const canonical = filterQuery(filter);
+  if (limit > PAGE_STEP) canonical.set("limit", String(limit));
+  if (params.has("saved")) canonical.set("saved", String(params.get("saved")));
+  if (event.url.search && canonical.toString() !== params.toString()) {
+    redirect(303, `${event.url.pathname}${canonical.size ? `?${canonical}` : ""}`);
   }
-  const query = filterQuery(filter);
-  query.set("page", String(page - 1));
-  query.set("size", String(size));
-  const [tags, categories] = await loadOrFail(() =>
-    Promise.all([getTags(accessToken), getCategories(accessToken)])
+
+  const today = todayIso();
+  const period = readPeriod(filter, today);
+  const query = apiQuery(filter, today);
+  const totalsQuery = apiQuery({ ...filter, type: "" }, today);
+  const [tags, categories, balance] = await loadOrFail(() =>
+    Promise.all([getTags(accessToken), getCategories(accessToken), getBalance(accessToken)])
   );
-  let result;
+  const base = { tags, categories, balance, filter, period, today, limit };
   try {
-    result = await getTransactions(query, accessToken);
+    const listQuery = new URLSearchParams(query);
+    listQuery.set("size", String(limit));
+    const [result, income, spending] = await Promise.all([
+      getTransactions(listQuery, accessToken),
+      getIncome(accessToken, totalsQuery),
+      getSpending(accessToken, totalsQuery)
+    ]);
+    return { ...base, ...result, income, spending, filterError: undefined };
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 400) {
       return {
-        tags,
-        categories,
-        filter,
-        page,
-        size,
+        ...base,
         transactions: [],
         total: 0,
+        income: 0,
+        spending: 0,
         filterError: cause.message
       };
     }
     return failLoad(cause);
   }
-  const pages = pageCount(result.total, size);
-  if (page > pages) {
-    redirect(303, `${event.url.pathname}?${canonical(pages)}`);
-  }
-  return { tags, categories, filter, page, size, ...result, filterError: undefined };
 };
-
-export const actions = {
-  remove: async (event) => {
-    const accessToken = getAccessToken(event);
-    const form = await event.request.formData();
-    return submit(
-      form,
-      () => removeTransaction(String(form.get("id")), accessToken),
-      "Transaction deleted."
-    );
-  },
-  csvImport: async (event) => {
-    const accessToken = getAccessToken(event);
-    const form = await event.request.formData();
-    const file = form.get("file");
-    if (!(file instanceof File) || file.size === 0) {
-      return fail(400, { data: {}, errorMsg: "Please choose a CSV file to import!" });
-    }
-    const body = new FormData();
-    body.append("file", file);
-    const query = new URLSearchParams();
-    if (form.get("encrypted") === "true") {
-      const password = form.get("password");
-      if (typeof password !== "string" || !password) {
-        return fail(400, {
-          data: {},
-          errorMsg: "Please enter the password of the encrypted file!"
-        });
-      }
-      query.set("encrypted", "true");
-      body.append("password", password);
-    }
-    return submit(form, () => importCsv(query, body, accessToken), "File imported.");
-  }
-} satisfies Actions;

@@ -11,6 +11,7 @@
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const saving = createForm();
+  const removing = createForm();
 </script>
 
 <svelte:head>
@@ -20,7 +21,12 @@
 <div class="flex flex-col gap-4 p-6">
   <h1 class="text-center text-xl font-bold">Modify transaction</h1>
   <Alerts {form} />
-  <form class="card flex flex-col items-center gap-6" method="post" use:enhance={saving.enhance}>
+  <form
+    action="?/save"
+    class="card flex flex-col items-center gap-6"
+    method="post"
+    use:enhance={saving.enhance}
+  >
     <TransactionFields
       categories={data.categories}
       errors={form?.errors}
@@ -33,5 +39,14 @@
         {saving.pending ? "Saving..." : "Save"}
       </Button>
     </div>
+  </form>
+  <form
+    action="?/remove"
+    class="flex justify-center"
+    data-confirm="Delete the transaction {data.transaction.payee}?"
+    method="post"
+    use:enhance={removing.enhance}
+  >
+    <Button disabled={removing.pending} variant="danger">Delete transaction</Button>
   </form>
 </div>

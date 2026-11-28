@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatMoney } from "#lib/utils/format.ts";
+import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
 
 describe("formatMoney", () => {
   it("formats in the account's currency with grouping and two decimals", () => {
@@ -11,6 +11,12 @@ describe("formatMoney", () => {
   it("signs an amount by its transaction type", () => {
     expect(formatMoney(3200, "USD", "income")).toBe("+$3,200.00");
     expect(formatMoney(29.9, "USD", "expense")).toBe("-$29.90");
+  });
+
+  it("signs a net value and leaves zero unsigned", () => {
+    expect(formatSigned(9.7, "EUR")).toBe("+€9.70");
+    expect(formatSigned(-3.8, "EUR")).toBe("-€3.80");
+    expect(formatSigned(0, "EUR")).toBe("€0.00");
   });
 
   it("rounds half up to the currency's minor unit", () => {

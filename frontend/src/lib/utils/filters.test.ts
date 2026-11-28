@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { exportRequest, filterQuery, readFilter, readPaging } from "#lib/utils/filters.ts";
+import { apiQuery, exportRequest, filterQuery, readFilter, readLimit } from "#lib/utils/filters.ts";
+
+const today = "2026-11-27";
 
 const form = (entries: [string, string][]) => {
   const data = new FormData();
@@ -11,11 +13,12 @@ describe("readFilter and filterQuery", () => {
   it("round-trip the filter through the address", () => {
     const params = new URLSearchParams(
       "start=2026-03-01&end=2026-03-31&min=5&max=&type=income&q=+rewe+" +
-        "&category_id=3&category_id=none&tags=food&tags=work&page=3"
+        "&category_id=3&category_id=none&tags=food&tags=work&limit=100"
     );
     const filter = readFilter(params);
 
     expect(filter).toEqual({
+      month: "",
       start: "2026-03-01",
       end: "2026-03-31",
       min: "5",
@@ -31,8 +34,17 @@ describe("readFilter and filterQuery", () => {
     );
   });
 
-  it("drops a type the API does not know", () => {
-    expect(readFilter(new URLSearchParams("type=0")).type).toBe("");
+  it("lets a month replace custom bounds and drops values the API does not know", () => {
+    const filter = readFilter(new URLSearchParams("month=2026-10&start=2026-01-01&type=0"));
+
+    expect([filter.month, filter.start, filter.type]).toEqual(["2026-10", "", ""]);
+    expect(readFilter(new URLSearchParams("month=October")).month).toBe("");
+  });
+
+  it("leaves out the keys a chip clears", () => {
+    const filter = readFilter(new URLSearchParams("month=2026-10&type=income&tags=food"));
+
+    expect(filterQuery(filter, ["type"]).toString()).toBe("month=2026-10&tags=food");
   });
 
   it("never carries a password or the encryption flag", () => {
@@ -42,23 +54,34 @@ describe("readFilter and filterQuery", () => {
   });
 });
 
-describe("readPaging", () => {
-  it("reads a one-based page and a known size", () => {
-    expect(readPaging(new URLSearchParams("page=3&size=50"))).toEqual({ page: 3, size: 50 });
+describe("apiQuery", () => {
+  it("turns the period into dates", () => {
+    expect(apiQuery(readFilter(new URLSearchParams("q=rewe")), today).toString()).toBe(
+      "q=rewe&start=2026-11-01&end=2026-11-30"
+    );
+    expect(apiQuery(readFilter(new URLSearchParams("month=all")), today).toString()).toBe("");
+    expect(apiQuery(readFilter(new URLSearchParams("end=2026-05-01")), today).toString()).toBe(
+      "end=2026-05-01"
+    );
   });
+});
 
-  it("falls back on a bad page or an unknown size", () => {
-    expect(readPaging(new URLSearchParams("page=0&size=7"))).toEqual({ page: 1, size: 25 });
-    expect(readPaging(new URLSearchParams("page=abc"))).toEqual({ page: 1, size: 25 });
+describe("readLimit", () => {
+  it("grows in steps of 50 up to the API's 500", () => {
+    expect(readLimit(new URLSearchParams(""))).toBe(50);
+    expect(readLimit(new URLSearchParams("limit=100"))).toBe(100);
+    expect(readLimit(new URLSearchParams("limit=120"))).toBe(150);
+    expect(readLimit(new URLSearchParams("limit=9000"))).toBe(500);
+    expect(readLimit(new URLSearchParams("limit=abc"))).toBe(50);
   });
 });
 
 describe("exportRequest", () => {
-  it("builds the API body with typed values and the password", () => {
+  it("builds the API body with the period, typed values and the password", () => {
     expect(
       exportRequest(
         form([
-          ["start", "2026-03-01"],
+          ["month", "2026-10"],
           ["min", "5"],
           ["type", "expense"],
           ["category_id", "4"],
@@ -66,11 +89,12 @@ describe("exportRequest", () => {
           ["tags", "food"],
           ["encrypted", "true"],
           ["password", "secret"]
-        ])
+        ]),
+        today
       )
     ).toEqual({
-      start: "2026-03-01",
-      end: undefined,
+      start: "2026-10-01",
+      end: "2026-10-31",
       min: 5,
       max: undefined,
       type: "expense",
@@ -83,7 +107,7 @@ describe("exportRequest", () => {
   });
 
   it("drops a password typed for an unencrypted export", () => {
-    const request = exportRequest(form([["password", "secret"]]));
+    const request = exportRequest(form([["password", "secret"]]), today);
 
     expect(request.encrypted).toBe(false);
     expect(request.password).toBeUndefined();

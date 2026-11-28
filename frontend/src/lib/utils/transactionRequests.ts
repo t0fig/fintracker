@@ -11,11 +11,11 @@ export const getTransactions = async (query: URLSearchParams, accessToken: strin
 export const getTransaction = async (id: string, accessToken: string): Promise<Transaction> =>
   readJson(await get(`/transactions/${id}`, accessToken));
 
-export const getSpending = async (accessToken: string): Promise<number> =>
-  readJson(await get("/transactions/spending", accessToken));
+export const getSpending = async (accessToken: string, query = new URLSearchParams()) =>
+  readJson<number>(await get(`/transactions/spending?${query}`, accessToken));
 
-export const getIncome = async (accessToken: string): Promise<number> =>
-  readJson(await get("/transactions/income", accessToken));
+export const getIncome = async (accessToken: string, query = new URLSearchParams()) =>
+  readJson<number>(await get(`/transactions/income?${query}`, accessToken));
 
 export const getBalance = async (accessToken: string): Promise<number> =>
   readJson(await get("/transactions/balance", accessToken));

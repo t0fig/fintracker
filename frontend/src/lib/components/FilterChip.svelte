@@ -1,0 +1,57 @@
+<script lang="ts">
+  import type { Snippet } from "svelte";
+  import { ChevronDown, X } from "@lucide/svelte";
+  import { resolve } from "$app/paths";
+  import type { Filter, FilterKey } from "#lib/utils/filters.ts";
+  import { filterEntries, filterQuery } from "#lib/utils/filters.ts";
+
+  let {
+    label,
+    value,
+    keys,
+    filter,
+    children
+  }: {
+    label: string;
+    value?: string;
+    keys: FilterKey[];
+    filter: Filter;
+    children: Snippet;
+  } = $props();
+
+  const id = $props.id();
+  const cleared = $derived(filterQuery(filter, keys).toString());
+  const kept = $derived(filterEntries(filter, keys));
+</script>
+
+<span class="inline-flex items-stretch">
+  <button
+    class={["chip h-8 gap-1.5 px-3 text-sm", value && "chip-selected", value && "rounded-r-none"]}
+    popovertarget="{id}-panel"
+    style:anchor-name="--{id}"
+    type="button"
+  >
+    {label}{#if value}<span class="font-semibold">: {value}</span>{/if}
+    <ChevronDown aria-hidden="true" size={14} />
+  </button>
+  {#if value}
+    <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
+    <a
+      aria-label="Clear {label.toLowerCase()} filter"
+      class="chip chip-selected h-8 rounded-l-none border-l border-l-surface px-2"
+      href={resolve("/transactions") + (cleared ? `?${cleared}` : "")}
+    >
+      <X aria-hidden="true" size={14} />
+    </a>
+    <!-- eslint-enable svelte/no-navigation-without-resolve -->
+  {/if}
+</span>
+<div class="menu menu-start p-3" id="{id}-panel" popover style:position-anchor="--{id}">
+  <form action={resolve("/transactions")} class="flex flex-col gap-3" method="get">
+    {#each kept as [name, keptValue], index (index)}
+      <input {name} type="hidden" value={keptValue} />
+    {/each}
+    {@render children()}
+    <button class="btn btn-primary btn-sm self-start">Apply</button>
+  </form>
+</div>
