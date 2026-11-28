@@ -22,6 +22,7 @@
   <Alerts {form} />
   <form class="card flex flex-col items-center gap-6" method="post" use:enhance={saving.enhance}>
     <TransactionFields
+      categories={data.categories}
       errors={form?.errors}
       initial={form?.data ? transactionFromValues(form.data) : {}}
       tagSuggestions={data.tags.map((tag) => tag.name)}

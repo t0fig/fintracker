@@ -6,6 +6,7 @@ import { ApiError } from "#lib/utils/apiError.ts";
 import { filterQuery, readFilter, readPaging } from "#lib/utils/filters.ts";
 import { pageCount } from "#lib/utils/pagination.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
+import { getCategories } from "#lib/utils/categoryRequests.ts";
 import { getTransactions, importCsv, removeTransaction } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
@@ -26,13 +27,24 @@ export const load: PageServerLoad = async (event) => {
   const query = filterQuery(filter);
   query.set("page", String(page - 1));
   query.set("size", String(size));
-  const tags = await loadOrFail(() => getTags(accessToken));
+  const [tags, categories] = await loadOrFail(() =>
+    Promise.all([getTags(accessToken), getCategories(accessToken)])
+  );
   let result;
   try {
     result = await getTransactions(query, accessToken);
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 400) {
-      return { tags, filter, page, size, transactions: [], total: 0, filterError: cause.message };
+      return {
+        tags,
+        categories,
+        filter,
+        page,
+        size,
+        transactions: [],
+        total: 0,
+        filterError: cause.message
+      };
     }
     return failLoad(cause);
   }
@@ -40,7 +52,7 @@ export const load: PageServerLoad = async (event) => {
   if (page > pages) {
     redirect(303, `${event.url.pathname}?${canonical(pages)}`);
   }
-  return { tags, filter, page, size, ...result, filterError: undefined };
+  return { tags, categories, filter, page, size, ...result, filterError: undefined };
 };
 
 export const actions = {

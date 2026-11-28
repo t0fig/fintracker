@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { EndingType, FrequencyType } from "#lib/api.ts";
+  import type { Category, EndingType, FrequencyType } from "#lib/api.ts";
   import type { RepetitionDraft } from "#lib/utils/builders.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { UNIT_LABELS } from "#lib/utils/labels.ts";
@@ -10,11 +10,13 @@
   let {
     initial = {},
     errors = [],
-    tagSuggestions = []
+    tagSuggestions = [],
+    categories = []
   }: {
     initial?: RepetitionDraft;
     errors?: { field: string; message: string }[];
     tagSuggestions?: string[];
+    categories?: Category[];
   } = $props();
 
   const id = $props.id();
@@ -118,5 +120,11 @@
 
 <fieldset class="mt-6 w-full">
   <legend class="field-label text-center">Template of the scheduled transaction</legend>
-  <TransactionFields {errors} initial={initial.transaction} {tagSuggestions} withDate={false} />
+  <TransactionFields
+    {categories}
+    {errors}
+    initial={initial.transaction}
+    {tagSuggestions}
+    withDate={false}
+  />
 </fieldset>

@@ -14,6 +14,7 @@ const template = (input: TemplateInput): TransactionRequest => ({
   payee: input.payee,
   amount: input.amount,
   type: input.type,
+  category_id: input.category_id ?? null,
   tags: input.tags,
   memo: input.memo
 });
@@ -58,6 +59,7 @@ export const transactionFromValues = (values: FormValues): TransactionDraft => (
   payee: text(values.payee),
   amount: number(values.amount),
   type: text(values.type) === "income" ? "income" : "expense",
+  category_id: number(values.category_id) ?? null,
   tags: list(values.tags),
   memo: text(values.memo),
   date: text(values.date)

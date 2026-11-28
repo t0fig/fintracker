@@ -9,7 +9,8 @@
     { href: resolve("/accounts"), label: "Accounts" },
     { href: resolve("/transactions"), label: "Transactions" },
     { href: resolve("/repetitions"), label: "Scheduled Transactions" },
-    { href: resolve("/tags"), label: "Tags" }
+    { href: resolve("/tags"), label: "Tags" },
+    { href: resolve("/settings/categories"), label: "Categories" }
   ];
 
   const current = (href: string) => {

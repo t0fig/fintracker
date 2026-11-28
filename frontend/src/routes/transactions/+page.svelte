@@ -12,6 +12,7 @@
   import Toggle from "#lib/components/Toggle.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
+  import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import Chip from "#lib/ui/Chip.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import IconButton from "#lib/ui/IconButton.svelte";
@@ -25,6 +26,7 @@
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
+  const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
 
   const notice = savedNotice({ added: "Transaction added.", modified: "Transaction saved." });
   const messages = $derived(
@@ -147,6 +149,7 @@
       <thead>
         <tr>
           <th scope="col">Payee</th>
+          <th scope="col">Category</th>
           <th scope="col">Type</th>
           <th scope="col">Amount</th>
           <th scope="col">Date</th>
@@ -159,6 +162,17 @@
         {#each data.transactions as row (row.id)}
           <tr>
             <td>{row.payee}</td>
+            <td>
+              {#if row.category_id !== null && categoryById.get(row.category_id)}
+                {@const category = categoryById.get(row.category_id)}
+                <span class="inline-flex items-center gap-2">
+                  <CategoryIcon {category} size="sm" />
+                  {category?.name}
+                </span>
+              {:else}
+                <span class="text-muted">Uncategorised</span>
+              {/if}
+            </td>
             <td>{TYPE_LABELS[row.type]}</td>
             <td>
               <Amount amount={row.amount} {currency} type={row.type} />
@@ -198,7 +212,7 @@
           </tr>
         {:else}
           <tr>
-            <td colspan="7">
+            <td colspan="8">
               <EmptyState
                 description="Add one, import a CSV file, or change the filter."
                 icon={Receipt}

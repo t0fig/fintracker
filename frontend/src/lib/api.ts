@@ -18,6 +18,8 @@ export type EndingType = NonNullable<Schemas["RepetitionEndDTO"]["ending_type"]>
 
 export type TransactionRequest = Schemas["TransactionDTO"];
 export type RepetitionRequest = Schemas["RepetitionDTO"];
+export type CategoryRequest = Schemas["CategoryDTO"];
+export type CategoryColor = Schemas["CategoryDTO"]["color"];
 
 export type Transaction = Complete<Schemas["TransactionDTO"]>;
 export type Repetition = Complete<Schemas["RepetitionDTO"]>;

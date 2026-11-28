@@ -20,6 +20,7 @@ const transactionPost = form([
   ["amount", "4.5"],
   ["date", "2026-03-09"],
   ["type", "income"],
+  ["category_id", ""],
   ["tags", "food"],
   ["tags", "work"],
   ["memo", ""]
@@ -34,16 +35,18 @@ const repetitionPost = form([
   ["payee", "rent"],
   ["amount", "800"],
   ["type", "expense"],
+  ["category_id", "4"],
   ["memo", "flat"]
 ]);
 
 describe("buildTransaction", () => {
-  it("assembles the wire shape from a parsed post", () => {
+  it("assembles the wire shape from a parsed post, uncategorised as null", () => {
     expect(buildTransaction(transactionSchema.parse(transactionPost))).toEqual({
       payee: "coffee",
       amount: 4.5,
       date: "2026-03-09",
       type: "income",
+      category_id: null,
       tags: ["food", "work"],
       memo: ""
     });
@@ -56,7 +59,14 @@ describe("buildRepetition", () => {
       start_date: "2026-03-01",
       frequency: { type: "monthly", value: 2 },
       ending_condition: { ending_type: "count", ending_date: undefined, count: 3 },
-      transaction: { payee: "rent", amount: 800, type: "expense", tags: [], memo: "flat" }
+      transaction: {
+        payee: "rent",
+        amount: 800,
+        type: "expense",
+        category_id: 4,
+        tags: [],
+        memo: "flat"
+      }
     });
   });
 
@@ -74,6 +84,7 @@ describe("transactionFromValues", () => {
       amount: 4.5,
       date: "2026-03-09",
       type: "income",
+      category_id: null,
       tags: ["food", "work"],
       memo: undefined
     });
@@ -95,7 +106,7 @@ describe("repetitionFromValues", () => {
       start_date: "2026-03-01",
       frequency: { type: "monthly", value: 2 },
       ending_condition: { ending_type: "count", count: 3 },
-      transaction: { payee: "rent", amount: 800, type: "expense", memo: "flat" }
+      transaction: { payee: "rent", amount: 800, type: "expense", category_id: 4, memo: "flat" }
     });
   });
 

@@ -21,6 +21,8 @@
   const removing = createForm();
   const editing = createForm();
   const nameError = $derived(fieldError(form?.errors, "name"));
+  const currencyError = $derived(fieldError(form?.errors, "currency"));
+  const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "JPY", "SEK", "NOK", "DKK"];
 </script>
 
 <svelte:head>
@@ -98,11 +100,34 @@
       <span class="text-xs text-muted" id="account-name-hint"> Saved in capitals. </span>
       <FieldMessage id="account-name-error" message={nameError} />
     </label>
+    <label class="w-64">
+      <span class="field-label">Currency</span>
+      <input
+        aria-describedby="account-currency-hint{currencyError ? ' account-currency-error' : ''}"
+        aria-invalid={Boolean(currencyError)}
+        autocapitalize="characters"
+        class="input w-full uppercase"
+        list="account-currencies"
+        maxlength="3"
+        name="currency"
+        type="text"
+        value={form?.data?.currency ?? currency}
+      />
+      <datalist id="account-currencies">
+        {#each CURRENCIES as code (code)}
+          <option value={code}></option>
+        {/each}
+      </datalist>
+      <span class="text-xs text-muted" id="account-currency-hint">
+        For display only; amounts are not converted.
+      </span>
+      <FieldMessage id="account-currency-error" message={currencyError} />
+    </label>
     <div class="flex gap-3">
       <Button disabled={editing.pending} formaction="?/add" type="submit" variant="primary">
         Add
       </Button>
-      <Button disabled={editing.pending} formaction="?/rename" type="submit">Rename current</Button>
+      <Button disabled={editing.pending} formaction="?/rename" type="submit">Save current</Button>
     </div>
   </form>
 </div>

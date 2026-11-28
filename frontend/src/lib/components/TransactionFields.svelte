@@ -1,21 +1,25 @@
 <script lang="ts">
-  import { MAX_TEXT } from "#lib/api.ts";
+  import { MAX_TEXT, type Category } from "#lib/api.ts";
   import type { TransactionDraft } from "#lib/utils/builders.ts";
+  import { groupCategories } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
+  import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
 
   let {
     initial = {},
     errors = [],
     tagSuggestions = [],
+    categories = [],
     withDate = true
   }: {
     initial?: TransactionDraft;
     errors?: { field: string; message: string }[];
     tagSuggestions?: string[];
+    categories?: Category[];
     withDate?: boolean;
   } = $props();
 
@@ -26,7 +30,16 @@
   // svelte-ignore state_referenced_locally
   let type = $state(initial.type ?? "expense");
   // svelte-ignore state_referenced_locally
+  let categoryId = $state(initial.category_id ? String(initial.category_id) : "");
+  // svelte-ignore state_referenced_locally
   let tags: string[] = $state([...(initial.tags ?? [])]);
+
+  const groups = $derived(groupCategories(categories, type));
+  const selected = $derived(categories.find((category) => String(category.id) === categoryId));
+
+  $effect(() => {
+    if (selected && selected.kind !== type) categoryId = "";
+  });
 </script>
 
 <div class="flex flex-wrap items-start justify-center gap-6">
@@ -76,15 +89,40 @@
       </label>
     {/if}
   </div>
-  <RadioGroup
-    bind:value={type}
-    legend="Type"
-    name="type"
-    options={[
-      { value: "income", label: TYPE_LABELS.income },
-      { value: "expense", label: TYPE_LABELS.expense }
-    ]}
-  />
+  <div class="flex flex-col gap-3">
+    <RadioGroup
+      bind:value={type}
+      legend="Type"
+      name="type"
+      options={[
+        { value: "income", label: TYPE_LABELS.income },
+        { value: "expense", label: TYPE_LABELS.expense }
+      ]}
+    />
+    <label>
+      <span class="field-label">Category</span>
+      <span class="flex items-center gap-2">
+        <CategoryIcon category={selected} size="sm" />
+        <select
+          aria-describedby={error("category_id") ? `${id}-category` : undefined}
+          aria-invalid={Boolean(error("category_id"))}
+          bind:value={categoryId}
+          class="input w-48"
+          name="category_id"
+        >
+          <option value="">Uncategorised</option>
+          {#each groups as group (group.name)}
+            <optgroup label={group.name}>
+              {#each group.categories as category (category.id)}
+                <option value={String(category.id)}>{category.icon} {category.name}</option>
+              {/each}
+            </optgroup>
+          {/each}
+        </select>
+      </span>
+      <FieldMessage id="{id}-category" message={error("category_id")} />
+    </label>
+  </div>
   <div>
     <TagInput bind:value={tags} label="Tags" name="tags" suggestions={tagSuggestions} />
     <FieldMessage id="{id}-tags" message={error("tags")} />

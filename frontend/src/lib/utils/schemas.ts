@@ -1,8 +1,10 @@
 import { zfd } from "zod-form-data";
 import { z } from "zod";
 import { MAX_TEXT } from "#lib/api.ts";
+import { CATEGORY_COLORS } from "#lib/utils/categories.ts";
 
 const MAX_AMOUNT = 1e17;
+const MAX_ICON = 16;
 
 const date = (label: string) =>
   zfd.text(
@@ -23,9 +25,35 @@ const name = (label: string) =>
 
 export const nameSchema = zfd.formData({ name: name("Name") });
 
+const currency = zfd.text(
+  z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, { error: "Currency must be a 3-letter code like USD!" })
+    .optional()
+);
+
+export const accountSchema = zfd.formData({ name: name("Name"), currency });
+
 export const renameAccountSchema = zfd.formData({
   id: zfd.numeric(z.number().int().positive()),
-  name: name("Name")
+  name: name("Name"),
+  currency
+});
+
+export const categorySchema = zfd.formData({
+  name: name("Name"),
+  group: name("Group"),
+  kind: zfd.text(z.enum(["income", "expense"], { error: "Please choose a kind!" })),
+  color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Please choose a colour!" })),
+  icon: zfd.text(
+    z
+      .string({ error: "Icon is required!" })
+      .trim()
+      .min(1, { error: "Icon is required!" })
+      .max(MAX_ICON, { error: "Icon must be one emoji!" })
+  )
 });
 
 const transactionFields = {
@@ -39,6 +67,7 @@ const transactionFields = {
   type: zfd.text(
     z.enum(["income", "expense"], { error: "Please choose a type!" }).default("expense")
   ),
+  category_id: zfd.numeric(z.number().int().positive().optional()),
   tags: zfd.repeatableOfType(
     zfd.text(
       z.string().max(MAX_TEXT, { error: `Tag names must be at most ${MAX_TEXT} characters!` })

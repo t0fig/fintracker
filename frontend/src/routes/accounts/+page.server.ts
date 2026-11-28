@@ -1,5 +1,5 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { nameSchema, renameAccountSchema } from "#lib/utils/schemas.ts";
+import { accountSchema, renameAccountSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import {
@@ -28,9 +28,13 @@ export const actions = {
   add: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
-    const result = nameSchema.safeParse(form);
+    const result = accountSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
-    return submit(form, () => addAccount(result.data.name, accessToken), "Account added.");
+    return submit(
+      form,
+      () => addAccount(result.data.name, result.data.currency, accessToken),
+      "Account added."
+    );
   },
   switch: async (event) => {
     const accessToken = getAccessToken(event);
@@ -48,8 +52,8 @@ export const actions = {
     if (!result.success) return invalid(form, result.error.issues);
     return submit(
       form,
-      () => renameAccount(result.data.id, result.data.name, accessToken),
-      "Account renamed."
+      () => renameAccount(result.data.id, result.data.name, result.data.currency, accessToken),
+      "Account saved."
     );
   },
   remove: async (event) => {

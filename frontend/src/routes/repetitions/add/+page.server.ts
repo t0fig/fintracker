@@ -6,10 +6,17 @@ import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildRepetition } from "#lib/utils/builders.ts";
 import { addRepetition } from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
+import { getCategories } from "#lib/utils/categoryRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
-  return loadOrFail(async () => ({ tags: await getTags(accessToken) }));
+  return loadOrFail(async () => {
+    const [tags, categories] = await Promise.all([
+      getTags(accessToken),
+      getCategories(accessToken)
+    ]);
+    return { tags, categories };
+  });
 };
 
 export const actions = {

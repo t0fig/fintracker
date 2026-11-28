@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  accountSchema,
+  categorySchema,
   nameSchema,
   renameAccountSchema,
   repetitionSchema,
@@ -170,6 +172,37 @@ describe("repetitionSchema", () => {
   it("requires a starting date", () => {
     expect(issues(repetitionSchema.safeParse(form({ ...valid, startDate: "" })))).toEqual([
       ["startDate", "Starting date is required!"]
+    ]);
+  });
+});
+
+describe("accountSchema", () => {
+  it("upper-cases a currency code and leaves an empty one unset", () => {
+    const typed = accountSchema.safeParse(form({ name: "TRIP", currency: " sek " }));
+    const empty = accountSchema.safeParse(form({ name: "TRIP", currency: "" }));
+
+    expect(typed.success && typed.data.currency).toBe("SEK");
+    expect(empty.success && empty.data.currency).toBeUndefined();
+  });
+
+  it("rejects a currency that is not three letters", () => {
+    expect(issues(accountSchema.safeParse(form({ name: "TRIP", currency: "EURO" })))).toEqual([
+      ["currency", "Currency must be a 3-letter code like USD!"]
+    ]);
+  });
+});
+
+describe("categorySchema", () => {
+  const valid = { name: "Pets", group: "Other", kind: "expense", color: "teal", icon: "🐾" };
+
+  it("accepts a palette colour and an emoji", () => {
+    expect(categorySchema.parse(form(valid))).toEqual(valid);
+  });
+
+  it("rejects a colour outside the palette and an empty icon", () => {
+    expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold", icon: " " })))).toEqual([
+      ["color", "Please choose a colour!"],
+      ["icon", "Icon is required!"]
     ]);
   });
 });

@@ -161,4 +161,66 @@
   .data-table tbody tr {
     @apply hover:bg-subtle;
   }
+  .category-icon {
+    @apply inline-grid size-9 shrink-0 place-items-center rounded-full text-lg leading-none;
+    background: color-mix(in srgb, var(--cat) var(--tint), transparent);
+  }
+  .category-icon-sm {
+    @apply size-7 text-sm;
+  }
+}
+
+[data-color="slate"] {
+  --cat: var(--color-slate-500);
+}
+[data-color="red"] {
+  --cat: var(--color-red-500);
+}
+[data-color="orange"] {
+  --cat: var(--color-orange-500);
+}
+[data-color="amber"] {
+  --cat: var(--color-amber-500);
+}
+[data-color="yellow"] {
+  --cat: var(--color-yellow-500);
+}
+[data-color="lime"] {
+  --cat: var(--color-lime-500);
+}
+[data-color="green"] {
+  --cat: var(--color-green-500);
+}
+[data-color="emerald"] {
+  --cat: var(--color-emerald-500);
+}
+[data-color="teal"] {
+  --cat: var(--color-teal-500);
+}
+[data-color="cyan"] {
+  --cat: var(--color-cyan-500);
+}
+[data-color="sky"] {
+  --cat: var(--color-sky-500);
+}
+[data-color="blue"] {
+  --cat: var(--color-blue-500);
+}
+[data-color="indigo"] {
+  --cat: var(--color-indigo-500);
+}
+[data-color="violet"] {
+  --cat: var(--color-violet-500);
+}
+[data-color="purple"] {
+  --cat: var(--color-purple-500);
+}
+[data-color="fuchsia"] {
+  --cat: var(--color-fuchsia-500);
+}
+[data-color="pink"] {
+  --cat: var(--color-pink-500);
+}
+[data-color="rose"] {
+  --cat: var(--color-rose-500);
 }

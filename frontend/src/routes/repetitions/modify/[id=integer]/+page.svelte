@@ -22,6 +22,7 @@
   <Alerts {form} />
   <form class="card flex flex-col items-center gap-6" method="post" use:enhance={saving.enhance}>
     <RepetitionFields
+      categories={data.categories}
       errors={form?.errors}
       initial={form?.data ? repetitionFromValues(form.data) : data.repetition}
       tagSuggestions={data.tags.map((tag) => tag.name)}

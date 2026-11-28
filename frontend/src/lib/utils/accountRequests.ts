@@ -8,11 +8,15 @@ export const getAccounts = async (accessToken: string): Promise<Account[]> =>
 export const getCurrentAccount = async (accessToken: string): Promise<Account> =>
   readJson(await get("/user/current-account", accessToken));
 
-export const addAccount = (name: string, accessToken: string) =>
-  post("/accounts", { name: name.toUpperCase() }, accessToken);
+export const addAccount = (name: string, currency: string | undefined, accessToken: string) =>
+  post("/accounts", { name: name.toUpperCase(), currency }, accessToken);
 
-export const renameAccount = (id: number, name: string, accessToken: string) =>
-  put(`/accounts/${id}`, { name: name.toUpperCase() }, accessToken);
+export const renameAccount = (
+  id: number,
+  name: string,
+  currency: string | undefined,
+  accessToken: string
+) => put(`/accounts/${id}`, { name: name.toUpperCase(), currency }, accessToken);
 
 export const switchAccount = (id: number, accessToken: string) =>
   put("/user/current-account", { id }, accessToken);
