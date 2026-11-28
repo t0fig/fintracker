@@ -168,6 +168,34 @@
   .category-icon-sm {
     @apply size-7 text-sm;
   }
+  .menu {
+    @apply m-0 mt-1 min-w-56 rounded-card border border-line bg-surface p-1.5 text-fg shadow-lg;
+    position-try-fallbacks: flip-block, flip-inline;
+  }
+  .menu-start {
+    position-area: bottom span-right;
+  }
+  .menu-end {
+    position-area: bottom span-left;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium hover:bg-subtle focus-visible:outline-2 focus-visible:outline-accent;
+  }
+  .menu-item[aria-current="true"] {
+    @apply text-accent-fg;
+  }
+  .menu-label {
+    @apply px-2.5 pt-1.5 pb-1 text-xs font-medium text-muted;
+  }
+  .menu hr {
+    @apply my-1 border-line;
+  }
+  .nav-item {
+    @apply flex items-center gap-2.5 rounded-card px-2.5 py-2 font-medium text-muted hover:bg-subtle hover:text-fg aria-[current]:bg-accent-soft aria-[current]:text-accent-fg;
+  }
+  .tab-item {
+    @apply flex flex-col items-center justify-center gap-0.5 py-2 text-[11px] font-medium text-muted aria-[current]:text-accent-fg;
+  }
 }
 
 [data-color="slate"] {

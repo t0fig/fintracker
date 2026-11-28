@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getAccessToken, safeReturnPath } from "#lib/utils/session.ts";
+import { getAccessToken, safeReturnPath, tokenUsername } from "#lib/utils/session.ts";
 
 const event = (session: { accessToken: string } | null, path = "/transactions?page=2") => ({
   locals: { session },
@@ -35,5 +35,19 @@ describe("safeReturnPath", () => {
     for (const value of ["https://evil.test", "//evil.test", "/\\evil.test", "", undefined, 7]) {
       expect(safeReturnPath(value)).toBeUndefined();
     }
+  });
+});
+
+describe("tokenUsername", () => {
+  const token = (payload: object) =>
+    ["e30", Buffer.from(JSON.stringify(payload)).toString("base64url"), "sig"].join(".");
+
+  it("reads the preferred username claim", () => {
+    expect(tokenUsername(token({ preferred_username: "jane", sub: "1" }))).toBe("jane");
+  });
+
+  it("gives nothing for a token without one or a malformed token", () => {
+    expect(tokenUsername(token({ sub: "1" }))).toBeUndefined();
+    expect(tokenUsername("not-a-jwt")).toBeUndefined();
   });
 });

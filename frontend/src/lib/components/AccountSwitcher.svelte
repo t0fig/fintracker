@@ -1,0 +1,46 @@
+<script lang="ts">
+  import { Check, ChevronsUpDown, Settings2 } from "@lucide/svelte";
+  import { resolve } from "$app/paths";
+  import { page } from "$app/state";
+  import Menu from "#lib/ui/Menu.svelte";
+
+  const current = $derived(page.data.currentAccount);
+  const accounts = $derived(page.data.accounts ?? []);
+  const returnTo = $derived(page.url.pathname + page.url.search);
+</script>
+
+{#if current}
+  <Menu
+    align="start"
+    class="border border-line bg-surface text-fg"
+    label="{current.name}, switch account"
+  >
+    {#snippet trigger()}
+      <span class="max-w-40 truncate">{current.name}</span>
+      <ChevronsUpDown aria-hidden="true" class="text-muted" size={16} />
+    {/snippet}
+    <p class="menu-label">Accounts</p>
+    {#each accounts as account (account.id)}
+      <form action="/switch-account" method="post">
+        <input name="id" type="hidden" value={account.id} />
+        <input name="returnTo" type="hidden" value={returnTo} />
+        <button
+          aria-current={account.id === current.id ? "true" : undefined}
+          class="menu-item"
+          type="submit"
+        >
+          <span class="flex-1 truncate">{account.name}</span>
+          <span class="text-xs text-muted">{account.currency}</span>
+          {#if account.id === current.id}
+            <Check aria-hidden="true" size={16} />
+          {/if}
+        </button>
+      </form>
+    {/each}
+    <hr />
+    <a class="menu-item" href={resolve("/settings/accounts")}>
+      <Settings2 aria-hidden="true" size={16} />
+      Manage accounts
+    </a>
+  </Menu>
+{/if}

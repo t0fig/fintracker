@@ -17,7 +17,7 @@
   <title>Edit {data.category.name} · Fintracker</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6 p-6">
+<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
   <PageHeader title="Edit category" />
   <Alerts {form} />
   <form class="card flex flex-col gap-6" method="post" use:enhance={saving.enhance}>

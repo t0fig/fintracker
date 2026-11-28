@@ -14,6 +14,17 @@ export const safeReturnPath = (value: unknown): string | undefined =>
     ? value
     : undefined;
 
+export const tokenUsername = (accessToken: string): string | undefined => {
+  try {
+    const payload = JSON.parse(
+      Buffer.from(accessToken.split(".")[1] ?? "", "base64url").toString("utf8")
+    );
+    return typeof payload.preferred_username === "string" ? payload.preferred_username : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
 export const getAccessToken = (event: GuardedEvent) => {
   const session = event.locals.session;
   if (!session) {

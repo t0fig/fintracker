@@ -1,49 +1,46 @@
 <script lang="ts">
   import "../app.css";
   import type { Snippet } from "svelte";
-  import { Menu } from "@lucide/svelte";
   import { page } from "$app/state";
-  import Navigation from "#lib/components/Navigation.svelte";
+  import { resolve } from "$app/paths";
+  import AccountSwitcher from "#lib/components/AccountSwitcher.svelte";
+  import Sidebar from "#lib/components/Sidebar.svelte";
+  import TabBar from "#lib/components/TabBar.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
+  import UserMenu from "#lib/components/UserMenu.svelte";
   import Button from "#lib/ui/Button.svelte";
-  import Chip from "#lib/ui/Chip.svelte";
-  import IconButton from "#lib/ui/IconButton.svelte";
 
   let { children }: { children: Snippet } = $props();
 
-  let drawer: HTMLDialogElement | undefined = $state();
   const signedIn = $derived(Boolean(page.data.signedIn));
 </script>
 
-<div class="flex min-h-screen flex-col">
-  <header
-    class="sticky top-0 z-10 flex h-16 items-center justify-between gap-2 border-b border-line bg-surface px-4"
-  >
-    <div class="flex items-center gap-3">
-      {#if signedIn}
-        <IconButton
-          class="lg:hidden"
-          icon={Menu}
-          label="Open menu"
-          onclick={() => drawer?.showModal()}
-          type="button"
-        />
-      {/if}
-      <span class="flex items-center gap-2 text-base font-bold">
+<div class="flex min-h-screen">
+  {#if signedIn}
+    <aside
+      class="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block"
+    >
+      <Sidebar />
+    </aside>
+  {/if}
+  <div class="flex min-w-0 flex-1 flex-col">
+    <header
+      class="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur"
+    >
+      <a
+        class={["flex items-center gap-2 text-base font-bold", signedIn && "lg:hidden"]}
+        href={resolve("/")}
+      >
         <img alt="" height="24" src="/mark.svg" width="24" />
-        Fintracker
-      </span>
-    </div>
-    <div class="flex items-center gap-2 sm:gap-3">
-      {#if page.data.currentAccount}
-        <Chip class="hidden whitespace-nowrap sm:inline-flex">
-          Account: {page.data.currentAccount.name}
-        </Chip>
-      {/if}
+        <span class={[signedIn && "sr-only sm:not-sr-only"]}>Fintracker</span>
+      </a>
       {#if signedIn}
-        <form action="/signout" method="POST">
-          <Button class="whitespace-nowrap" size="sm" type="submit">Sign out</Button>
-        </form>
+        <AccountSwitcher />
+      {/if}
+      <span class="flex-1"></span>
+      <ThemeToggle />
+      {#if signedIn}
+        <UserMenu />
       {:else}
         <form action="/signin" method="POST">
           {#if page.data.returnTo}
@@ -54,33 +51,12 @@
           </Button>
         </form>
       {/if}
-      <ThemeToggle />
-    </div>
-  </header>
-
-  <div class="flex flex-1">
-    {#if signedIn}
-      <aside
-        class="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block"
-      >
-        <Navigation />
-      </aside>
-      <dialog
-        aria-label="Menu"
-        bind:this={drawer}
-        class="m-0 h-full max-h-none w-64 bg-surface text-fg backdrop:bg-black/50"
-        onclick={(event) => event.target === drawer && drawer.close()}
-      >
-        {#if page.data.currentAccount}
-          <p class="px-7 pt-4 text-sm font-semibold sm:hidden">
-            Account: {page.data.currentAccount.name}
-          </p>
-        {/if}
-        <Navigation onNavigate={() => drawer?.close()} />
-      </dialog>
-    {/if}
-    <main class="min-w-0 flex-1">
+    </header>
+    <main class={["min-w-0 flex-1", signedIn && "pb-20 lg:pb-0"]}>
       {@render children()}
     </main>
   </div>
+  {#if signedIn}
+    <TabBar />
+  {/if}
 </div>
