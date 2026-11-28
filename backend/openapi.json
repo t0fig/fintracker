@@ -1210,6 +1210,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "next_date" : {
+            "type" : [ "string", "null" ],
+            "format" : "date"
+          },
           "start_date" : {
             "type" : "string",
             "format" : "date"

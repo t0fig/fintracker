@@ -119,7 +119,7 @@
 </div>
 
 <fieldset class="mt-6 w-full">
-  <legend class="field-label text-center">Template of the scheduled transaction</legend>
+  <legend class="field-label text-center">Each occurrence</legend>
   <TransactionFields
     {categories}
     {errors}

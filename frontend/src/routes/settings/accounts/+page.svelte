@@ -51,7 +51,7 @@
           {#if account.id !== currentId}
             <form
               action="?/remove"
-              data-confirm="Delete the account {account.name}? All of its transactions, tags and scheduled transactions are deleted too."
+              data-confirm="Delete the account {account.name}? All of its transactions, tags and recurring transactions are deleted too."
               method="post"
               use:enhance={removing.enhance}
             >

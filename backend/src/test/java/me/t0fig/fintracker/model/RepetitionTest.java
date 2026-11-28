@@ -11,6 +11,7 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyYears;
 import org.junit.jupiter.api.Test;
 
@@ -54,6 +55,30 @@ class RepetitionTest {
     Repetition repetition = daily(new RepetitionEndDate(START.minusDays(10)));
 
     assertThat(repetition.getRepeatingDates(FAR_LIMIT)).isEmpty();
+  }
+
+  @Test
+  void theNextDateIsTheFirstOccurrenceAfterTheGivenDay() {
+    Repetition monthly =
+        new Repetition(
+            LocalDate.of(2026, 1, 31), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
+
+    assertThat(monthly.nextDateAfter(LocalDate.of(2026, 1, 30)))
+        .contains(LocalDate.of(2026, 1, 31));
+    assertThat(monthly.nextDateAfter(LocalDate.of(2026, 1, 31)))
+        .contains(LocalDate.of(2026, 2, 28));
+  }
+
+  @Test
+  void anEndedRepetitionHasNoNextDate() {
+    assertThat(
+            daily(new RepetitionEndDate(LocalDate.of(2026, 1, 5)))
+                .nextDateAfter(LocalDate.of(2026, 1, 5)))
+        .isEmpty();
+    assertThat(daily(new RepetitionEndAfterXTimes(3)).nextDateAfter(LocalDate.of(2026, 1, 2)))
+        .contains(LocalDate.of(2026, 1, 3));
+    assertThat(daily(new RepetitionEndAfterXTimes(3)).nextDateAfter(LocalDate.of(2026, 1, 3)))
+        .isEmpty();
   }
 
   @Test

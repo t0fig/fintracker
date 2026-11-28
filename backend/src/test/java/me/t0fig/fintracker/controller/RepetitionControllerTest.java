@@ -100,7 +100,8 @@ class RepetitionControllerTest {
         .andExpect(jsonPath("$[0].ending_condition.ending_type").value("count"))
         .andExpect(jsonPath("$[0].ending_condition.count").value(3))
         .andExpect(jsonPath("$[0].transaction.payee").value("rent"))
-        .andExpect(jsonPath("$[0].ended").exists());
+        .andExpect(jsonPath("$[0].ended").exists())
+        .andExpect(jsonPath("$[0]").value(Matchers.hasKey("next_date")));
   }
 
   @Test

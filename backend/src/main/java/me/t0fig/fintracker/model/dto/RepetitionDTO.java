@@ -6,6 +6,7 @@ import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency
 import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.YEARS;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
@@ -29,7 +30,12 @@ public record RepetitionDTO(
         @NotNull(message = "Repetition transaction is not provided!")
         @Valid
         TransactionDTO transactionDTO,
-    Boolean ended) {
+    Boolean ended,
+    @JsonProperty("next_date")
+        @Schema(
+            types = {"string", "null"},
+            format = "date")
+        LocalDate nextDate) {
 
   private static final int MAX_YEARS_BACK = 10;
 

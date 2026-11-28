@@ -10,7 +10,7 @@
   const main: Item[] = [
     { href: resolve("/"), label: "Home", icon: House },
     { href: resolve("/transactions"), label: "Transactions", icon: Receipt },
-    { href: resolve("/repetitions"), label: "Recurring", icon: Repeat },
+    { href: resolve("/recurring"), label: "Recurring", icon: Repeat },
     { href: resolve("/import"), label: "Import", icon: ArrowDownToLine }
   ];
   const soon = [{ label: "Budgets", icon: PiggyBank }];

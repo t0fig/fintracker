@@ -12,7 +12,7 @@
     { href: resolve("/transactions"), label: "Transactions", icon: Receipt }
   ];
   const after: Item[] = [
-    { href: resolve("/repetitions"), label: "Recurring", icon: Repeat },
+    { href: resolve("/recurring"), label: "Recurring", icon: Repeat },
     { href: resolve("/settings"), label: "Settings", icon: Settings }
   ];
 </script>

@@ -343,6 +343,8 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** Format: date */
+            next_date?: string | null;
+            /** Format: date */
             start_date: string;
             transaction: components["schemas"]["TransactionDTO"];
         };

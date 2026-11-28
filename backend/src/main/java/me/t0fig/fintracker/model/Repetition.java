@@ -14,6 +14,7 @@ import jakarta.persistence.Version;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
@@ -78,6 +79,18 @@ public class Repetition {
     return repetitionEnd.hasEndedBefore(date, startDate, repetitionFrequency);
   }
 
+  public Optional<LocalDate> nextDateAfter(LocalDate day) {
+    for (int index = 0; ; index++) {
+      LocalDate date = repetitionFrequency.getNthDate(startDate, index);
+      if (!repetitionEnd.allows(index, date)) {
+        return Optional.empty();
+      }
+      if (date.isAfter(day)) {
+        return Optional.of(date);
+      }
+    }
+  }
+
   public RepetitionDTO toDTO(LocalDate today) {
     return new RepetitionDTO(
         id,
@@ -85,7 +98,8 @@ public class Repetition {
         repetitionFrequencyToDTO(repetitionFrequency),
         repetitionEndToDTO(repetitionEnd),
         transaction.toDTO(),
-        hasEndedBefore(today));
+        hasEndedBefore(today),
+        nextDateAfter(today).orElse(null));
   }
 
   private RepetitionFrequencyDTO repetitionFrequencyToDTO(RepetitionFrequency repetitionFrequency) {

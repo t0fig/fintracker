@@ -4,33 +4,49 @@ import { repetitionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildRepetition } from "#lib/utils/builders.ts";
-import { addRepetition } from "#lib/utils/repetitionRequests.ts";
+import {
+  getRepetition,
+  modifyRepetition,
+  removeRepetition
+} from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
   return loadOrFail(async () => {
-    const [tags, categories] = await Promise.all([
+    const [repetition, tags, categories] = await Promise.all([
+      getRepetition(event.params.id, accessToken),
       getTags(accessToken),
       getCategories(accessToken)
     ]);
-    return { tags, categories };
+    return { repetition, tags, categories };
   });
 };
 
 export const actions = {
-  default: async (event) => {
+  save: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
     const result = repetitionSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
     const outcome = await submit(
       form,
-      () => addRepetition(buildRepetition(result.data), accessToken),
-      "Scheduled transaction added."
+      () => modifyRepetition(event.params.id, buildRepetition(result.data), accessToken),
+      "Recurring transaction saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/repetitions?saved=added");
+    redirect(303, "/recurring?saved=modified");
+  },
+  remove: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const outcome = await submit(
+      form,
+      () => removeRepetition(event.params.id, accessToken),
+      "Recurring transaction deleted."
+    );
+    if (isActionFailure(outcome)) return outcome;
+    redirect(303, "/recurring?saved=deleted");
   }
 } satisfies Actions;
