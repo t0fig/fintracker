@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { decodeText, mappingFromForm, resultMessage } from "#lib/utils/bankImport.ts";
+
+const form = (entries: [string, string][]) => {
+  const data = new FormData();
+  for (const [key, value] of entries) data.append(key, value);
+  return data;
+};
+
+describe("decodeText", () => {
+  it("reads UTF-8 and falls back to Windows-1252 for bytes that are not UTF-8", () => {
+    expect(decodeText(new TextEncoder().encode("Café Lumière").buffer)).toBe("Café Lumière");
+    expect(decodeText(new Uint8Array([0x43, 0x61, 0x66, 0xe9]).buffer)).toBe("Café");
+  });
+});
+
+describe("mappingFromForm", () => {
+  it("turns empty selections into no column and checkboxes into booleans", () => {
+    expect(
+      mappingFromForm(
+        form([
+          ["separator", ";"],
+          ["date_column", "Date"],
+          ["date_format", "dd.MM.uuuu"],
+          ["payee_column", "Payee"],
+          ["memo_column", ""],
+          ["amount_column", "Amount"],
+          ["debit_column", ""],
+          ["credit_column", ""],
+          ["decimal_comma", "true"]
+        ])
+      )
+    ).toEqual({
+      separator: ";",
+      date_column: "Date",
+      date_format: "dd.MM.uuuu",
+      payee_column: "Payee",
+      memo_column: null,
+      amount_column: "Amount",
+      debit_column: null,
+      credit_column: null,
+      decimal_comma: true,
+      positive_is_spending: false
+    });
+  });
+
+  it("drops a date format or separator the API does not offer", () => {
+    const mapping = mappingFromForm(
+      form([
+        ["date_format", "yy"],
+        ["separator", "|"]
+      ])
+    );
+
+    expect(mapping.date_format).toBeUndefined();
+    expect(mapping.separator).toBe(",");
+  });
+});
+
+describe("resultMessage", () => {
+  it("lists what happened, leaving out what did not", () => {
+    expect(resultMessage({ imported: 1, categorised: 0, duplicates: 0, zero: 0 })).toBe(
+      "Imported 1 transaction."
+    );
+    expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
+      "Imported 12 transactions, 5 categorised from your history, skipped 2 duplicates, skipped 1 zero amount."
+    );
+  });
+});

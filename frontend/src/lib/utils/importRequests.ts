@@ -1,0 +1,16 @@
+import { readJson } from "#lib/utils/apiError.ts";
+import { post } from "#lib/utils/requestHelpers.ts";
+import type { BankMapping, BankPreview, BankResult } from "#lib/utils/bankImport.ts";
+
+export const previewBank = async (
+  content: string,
+  separator: string | undefined,
+  accessToken: string
+): Promise<BankPreview> =>
+  readJson(await post("/imports/bank/preview", { content, separator }, accessToken));
+
+export const importBank = async (
+  content: string,
+  mapping: BankMapping,
+  accessToken: string
+): Promise<BankResult> => readJson(await post("/imports/bank", { content, mapping }, accessToken));

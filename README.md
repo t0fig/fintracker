@@ -26,6 +26,9 @@ memory, behind an opaque session cookie.
   a date, or after N occurrences, listed by their next date
 - CSV import and export, optionally AES-GCM encrypted with a password; old
   exports still import
+- Bank statement import: any CSV with a guessed column mapping, decimal
+  comma or point, Windows-1252 or UTF-8; duplicates are skipped and known
+  payees keep their category
 - PDF reports with totals and breakdowns by category, day and tag
 - An OpenAPI contract, `backend/openapi.json`, with frontend types generated
   from it
