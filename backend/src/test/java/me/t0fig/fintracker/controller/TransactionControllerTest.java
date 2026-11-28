@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Set;
 import me.t0fig.fintracker.Money;
@@ -24,6 +25,8 @@ import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryTotal;
+import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -290,6 +293,35 @@ class TransactionControllerTest {
         .andExpect(status().isCreated())
         .andExpect(header().string("Location", "/api/v1/transactions/7"))
         .andExpect(content().string("7"));
+  }
+
+  @Test
+  void spendingByCategoryAndMonthlyTotalsHaveTheirWireShape() throws Exception {
+    when(transactionService.spendingByCategory(eq(account), any()))
+        .thenReturn(
+            List.of(
+                new CategoryTotal(4L, Money.money(800)), new CategoryTotal(null, Money.money(2))));
+    when(transactionService.monthlyTotals(eq(account), any(), eq(2)))
+        .thenReturn(
+            List.of(
+                new MonthTotal(YearMonth.of(2026, 10), Money.money(0), Money.money(5)),
+                new MonthTotal(YearMonth.of(2026, 11), Money.money(3000), Money.money(800))));
+
+    mockMvc
+        .perform(
+            get("/api/v1/transactions/spending-by-category")
+                .param("start", "2026-11-01")
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].category_id").value(4))
+        .andExpect(jsonPath("$[0].amount").value(800))
+        .andExpect(jsonPath("$[1].category_id").value(Matchers.nullValue()));
+    mockMvc
+        .perform(get("/api/v1/transactions/monthly-totals").param("months", "2").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[1].month").value("2026-11"))
+        .andExpect(jsonPath("$[1].income").value(3000))
+        .andExpect(jsonPath("$[1].spending").value(800));
   }
 
   @Test

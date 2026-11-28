@@ -861,6 +861,37 @@
         "tags" : [ "transaction-controller" ]
       }
     },
+    "/api/v1/transactions/monthly-totals" : {
+      "get" : {
+        "operationId" : "transactionGetMonthlyTotals",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "months",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 6
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/MonthTotalDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
     "/api/v1/transactions/spending" : {
       "get" : {
         "operationId" : "transactionGetSpending",
@@ -928,6 +959,85 @@
               "application/json" : {
                 "schema" : {
                   "type" : "number"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/v1/transactions/spending-by-category" : {
+      "get" : {
+        "operationId" : "transactionGetSpendingByCategory",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "start",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "end",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "category_id",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "tags",
+          "required" : false,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }, {
+          "in" : "query",
+          "name" : "min",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "max",
+          "required" : false,
+          "schema" : {
+            "type" : "number"
+          }
+        }, {
+          "in" : "query",
+          "name" : "q",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CategoryTotalDTO"
+                  }
                 }
               }
             },
@@ -1134,6 +1244,18 @@
         },
         "required" : [ "color", "group", "icon", "kind", "name" ]
       },
+      "CategoryTotalDTO" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "category_id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
+      },
       "CsvExportDTO" : {
         "type" : "object",
         "properties" : {
@@ -1193,6 +1315,22 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "MonthTotalDTO" : {
+        "type" : "object",
+        "properties" : {
+          "income" : {
+            "type" : "number"
+          },
+          "month" : {
+            "type" : "string",
+            "example" : "2026-11",
+            "pattern" : "^\\d{4}-\\d{2}$"
+          },
+          "spending" : {
+            "type" : "number"
+          }
+        }
       },
       "RepetitionDTO" : {
         "type" : "object",

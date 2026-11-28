@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/transactions/monthly-totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transactionGetMonthlyTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/transactions/spending": {
         parameters: {
             query?: never;
@@ -236,6 +252,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["transactionGetSpending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/transactions/spending-by-category": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["transactionGetSpendingByCategory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -315,6 +347,11 @@ export interface components {
             /** Format: int32 */
             position?: number;
         };
+        CategoryTotalDTO: {
+            amount?: number;
+            /** Format: int64 */
+            category_id?: number | null;
+        };
         CsvExportDTO: {
             category_id?: string[];
             encrypted?: boolean;
@@ -335,6 +372,12 @@ export interface components {
         CurrentAccountDTO: {
             /** Format: int64 */
             id: number;
+        };
+        MonthTotalDTO: {
+            income?: number;
+            /** @example 2026-11 */
+            month?: string;
+            spending?: number;
         };
         RepetitionDTO: {
             ended?: boolean;
@@ -1001,6 +1044,28 @@ export interface operations {
             };
         };
     };
+    transactionGetMonthlyTotals: {
+        parameters: {
+            query?: {
+                months?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthTotalDTO"][];
+                };
+            };
+        };
+    };
     transactionGetSpending: {
         parameters: {
             query?: {
@@ -1025,6 +1090,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": number;
+                };
+            };
+        };
+    };
+    transactionGetSpendingByCategory: {
+        parameters: {
+            query?: {
+                start?: string;
+                end?: string;
+                category_id?: string[];
+                tags?: string[];
+                min?: number;
+                max?: number;
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryTotalDTO"][];
                 };
             };
         };

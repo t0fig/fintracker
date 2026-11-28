@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -54,6 +55,15 @@ class TransactionServiceTest {
                 .map(Tag::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new)))
         .build();
+  }
+
+  @Test
+  void monthlyTotalsAreBoundedToTwoYears() {
+    assertThatThrownBy(() -> service.monthlyTotals(account, YearMonth.of(2026, 11), 0))
+        .isInstanceOf(IllegalArgumentException.class)
+        .hasMessage("Months must be between 1 and 24!");
+    assertThatThrownBy(() -> service.monthlyTotals(account, YearMonth.of(2026, 11), 25))
+        .isInstanceOf(IllegalArgumentException.class);
   }
 
   @Test

@@ -2,6 +2,8 @@ package me.t0fig.fintracker.service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +13,8 @@ import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.CategoryTotal;
+import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -28,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TransactionService {
 
   public static final int MAX_PAGE_SIZE = 500;
+  public static final int MAX_MONTHS = 24;
   private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
 
   private final TransactionRepository transactionRepository;
@@ -82,6 +87,32 @@ public class TransactionService {
     return transactionRepository
         .sumAmount(TransactionSpecifications.filtered(account, filter))
         .setScale(2, RoundingMode.HALF_UP);
+  }
+
+  public List<CategoryTotal> spendingByCategory(Account account, TransactionFilter filter) {
+    return transactionRepository
+        .sumAmountByCategory(
+            TransactionSpecifications.filtered(account, filter.withType(TransactionType.EXPENSE)))
+        .stream()
+        .map(t -> new CategoryTotal(t.categoryId(), t.amount().setScale(2, RoundingMode.HALF_UP)))
+        .toList();
+  }
+
+  public List<MonthTotal> monthlyTotals(Account account, YearMonth last, int months) {
+    if (months < 1 || months > MAX_MONTHS) {
+      throw new InvalidInputException(
+          String.format("Months must be between 1 and %d!", MAX_MONTHS));
+    }
+    List<MonthTotal> totals = new ArrayList<>();
+    for (YearMonth month = last.minusMonths(months - 1L);
+        !month.isAfter(last);
+        month = month.plusMonths(1)) {
+      TransactionFilter inMonth =
+          new TransactionFilter(
+              month.atDay(1), month.atEndOfMonth(), null, List.of(), false, null, null, null, null);
+      totals.add(new MonthTotal(month, income(account, inMonth), spending(account, inMonth)));
+    }
+    return totals;
   }
 
   @Transactional

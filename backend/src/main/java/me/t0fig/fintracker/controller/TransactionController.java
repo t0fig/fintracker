@@ -5,11 +5,16 @@ import java.math.BigDecimal;
 import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.CategoryTotal;
+import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.dto.CategoryTotalDTO;
+import me.t0fig.fintracker.model.dto.MonthTotalDTO;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
@@ -149,5 +154,37 @@ public class TransactionController {
   @GetMapping("/balance")
   public ResponseEntity<BigDecimal> getBalance(Authentication auth) {
     return ResponseEntity.ok(transactionService.balance(userService.getCurrentAccountOfUser(auth)));
+  }
+
+  @GetMapping("/spending-by-category")
+  public ResponseEntity<List<CategoryTotalDTO>> getSpendingByCategory(
+      Authentication auth,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate start,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate end,
+      @RequestParam(name = "category_id", required = false) List<String> categoryIds,
+      @RequestParam(required = false) List<String> tags,
+      @RequestParam(required = false) BigDecimal min,
+      @RequestParam(required = false) BigDecimal max,
+      @RequestParam(required = false) String q) {
+    return ResponseEntity.ok(
+        transactionService
+            .spendingByCategory(
+                userService.getCurrentAccountOfUser(auth),
+                TransactionFilter.of(start, end, null, categoryIds, tags, min, max, q))
+            .stream()
+            .map(CategoryTotal::toDTO)
+            .toList());
+  }
+
+  @GetMapping("/monthly-totals")
+  public ResponseEntity<List<MonthTotalDTO>> getMonthlyTotals(
+      Authentication auth, @RequestParam(defaultValue = "6") int months) {
+    return ResponseEntity.ok(
+        transactionService
+            .monthlyTotals(userService.getCurrentAccountOfUser(auth), YearMonth.now(clock), months)
+            .stream()
+            .map(MonthTotal::toDTO)
+            .toList());
   }
 }

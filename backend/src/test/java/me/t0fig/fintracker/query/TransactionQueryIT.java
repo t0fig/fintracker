@@ -3,9 +3,11 @@ package me.t0fig.fintracker.query;
 import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -19,6 +21,8 @@ import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryTotal;
+import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -373,6 +377,51 @@ class TransactionQueryIT extends AbstractPostgresIT {
               round, start, end, type, categories, tags, min, max, query)
           .isEqualTo(expected);
     }
+  }
+
+  @Test
+  void spendingByCategoryGroupsExpensesLargestFirstWithUncategorisedAsARow() {
+    LocalDate day = LocalDate.of(2026, 11, 3);
+    add("rewe", "", "Groceries", TransactionType.EXPENSE, 30, day);
+    add("lidl", "", "Groceries", TransactionType.EXPENSE, 20.5, day);
+    add("landlord", "", "Rent", TransactionType.EXPENSE, 800, day);
+    add("kiosk", TransactionType.EXPENSE, 2, day);
+    add("salary", "", "Salary", TransactionType.INCOME, 3000, day);
+    add("old", "", "Rent", TransactionType.EXPENSE, 800, day.minusMonths(1));
+    Account mine = account;
+    Long rent = categoryIds.get("Rent");
+    Long groceries = categoryIds.get("Groceries");
+    freshAccount();
+    add("theirs", "", "Groceries", TransactionType.EXPENSE, 999, day);
+
+    assertThat(
+            service.spendingByCategory(
+                mine,
+                TransactionFilter.of(
+                    LocalDate.of(2026, 11, 1),
+                    LocalDate.of(2026, 11, 30),
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null)))
+        .extracting(CategoryTotal::categoryId, CategoryTotal::amount)
+        .containsExactly(
+            tuple(rent, money(800)), tuple(groceries, money("50.50")), tuple(null, money(2)));
+  }
+
+  @Test
+  void monthlyTotalsCoverEachMonthToTheLastInclusive() {
+    add("jan rent", TransactionType.EXPENSE, 800, LocalDate.of(2026, 1, 31));
+    add("feb salary", TransactionType.INCOME, 3000, LocalDate.of(2026, 2, 1));
+    add("feb rent", TransactionType.EXPENSE, 800, LocalDate.of(2026, 2, 28));
+    add("mar coffee", TransactionType.EXPENSE, 3, LocalDate.of(2026, 3, 1));
+
+    assertThat(service.monthlyTotals(account, YearMonth.of(2026, 2), 2))
+        .containsExactly(
+            new MonthTotal(YearMonth.of(2026, 1), money(0), money(800)),
+            new MonthTotal(YearMonth.of(2026, 2), money(3000), money(800)));
   }
 
   @Test
