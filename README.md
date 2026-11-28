@@ -16,6 +16,8 @@ memory, behind an opaque session cookie.
   for new accounts, and reordering; deleting one leaves its transactions
   uncategorised
 - Tags for labels that cut across categories
+- A home dashboard: the month against last month, spending by category, six
+  months of income and spending, what is coming up, and the latest entries
 - A month view grouped by day with totals, search by payee or memo, and
   filters by category, type, tag and amount
 - Adding and editing in a dialog over the list (a sheet on phones), with

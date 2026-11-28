@@ -26,3 +26,5 @@ export type Repetition = Complete<Schemas["RepetitionDTO"]>;
 export type Account = Complete<Schemas["AccountDTO"]>;
 export type Tag = Complete<Schemas["TagDTO"]>;
 export type Category = Complete<Schemas["CategoryDTO"]>;
+export type CategoryTotal = Complete<Schemas["CategoryTotalDTO"]>;
+export type MonthTotal = Complete<Schemas["MonthTotalDTO"]>;
