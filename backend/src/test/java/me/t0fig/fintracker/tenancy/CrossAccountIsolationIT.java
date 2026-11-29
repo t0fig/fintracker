@@ -179,7 +179,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
     assertThat(accountRepository.findByIdAndOwner(bob.account().getId(), bob.user()))
         .get()
         .extracting(Account::getName)
-        .isEqualTo("DEFAULT");
+        .isEqualTo(User.FIRST_ACCOUNT_NAME);
   }
 
   @Test

@@ -65,7 +65,7 @@ class AccountServiceTest {
     service.add("EURO", "EUR", user);
 
     assertThat(user.getAccounts())
-        .filteredOn(account -> !account.getName().equals("DEFAULT"))
+        .filteredOn(account -> !account.getName().equals(User.FIRST_ACCOUNT_NAME))
         .extracting(Account::getCurrency)
         .containsExactly("USD", "EUR");
   }

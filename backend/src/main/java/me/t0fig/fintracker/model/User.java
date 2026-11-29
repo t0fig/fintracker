@@ -26,6 +26,8 @@ import me.t0fig.fintracker.model.dto.UserDTO;
 @ToString(exclude = {"accounts", "currentAccount"})
 public class User {
 
+  public static final String FIRST_ACCOUNT_NAME = "Personal";
+
   @Id
   @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
@@ -45,7 +47,7 @@ public class User {
   public User(@NonNull String username, @NonNull String keycloakId) {
     this.username = username;
     this.keycloakId = keycloakId;
-    Account account = new Account("DEFAULT");
+    Account account = new Account(FIRST_ACCOUNT_NAME);
     this.addAccount(account);
     currentAccount = account;
   }
