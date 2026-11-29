@@ -4,7 +4,6 @@ import {
   categoriseSchema,
   categorySchema,
   nameSchema,
-  renameAccountSchema,
   repetitionSchema,
   transactionSchema
 } from "#lib/utils/schemas.ts";
@@ -40,18 +39,6 @@ describe("nameSchema", () => {
       ["name", "Name must be at most 255 characters!"]
     ]);
     expect(nameSchema.safeParse(form({ name: "x".repeat(255) })).success).toBe(true);
-  });
-});
-
-describe("renameAccountSchema", () => {
-  it("parses the id as a number", () => {
-    const result = renameAccountSchema.safeParse(form({ id: "3", name: "SAVINGS" }));
-
-    expect(result.success && result.data.id).toBe(3);
-  });
-
-  it("rejects a zero id", () => {
-    expect(renameAccountSchema.safeParse(form({ id: "0", name: "X" })).success).toBe(false);
   });
 });
 

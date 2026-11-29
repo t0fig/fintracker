@@ -20,7 +20,6 @@ import { getCategories } from "#lib/utils/categoryRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import {
   categoriseTransactions,
-  getBalance,
   getIncome,
   getSpending,
   getTransaction,
@@ -67,11 +66,11 @@ export const load: PageServerLoad = async (event) => {
   const period = readPeriod(filter, today);
   const query = apiQuery(filter, today);
   const totalsQuery = apiQuery({ ...filter, type: "" }, today);
-  const [tags, categories, balance] = await loadOrFail(() =>
-    Promise.all([getTags(accessToken), getCategories(accessToken), getBalance(accessToken)])
+  const [tags, categories] = await loadOrFail(() =>
+    Promise.all([getTags(accessToken), getCategories(accessToken)])
   );
   const similar = similarId ? await similarPrompt(similarId, categories, accessToken) : undefined;
-  const base = { tags, categories, balance, filter, period, today, limit, selecting, similar };
+  const base = { tags, categories, filter, period, today, limit, selecting, similar };
   try {
     const listQuery = new URLSearchParams(query);
     listQuery.set("size", String(limit));

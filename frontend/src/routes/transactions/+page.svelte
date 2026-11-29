@@ -5,10 +5,16 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
+    ArrowDownUp,
     CalendarRange,
+    Check,
+    ChevronDown,
     ChevronLeft,
     ChevronRight,
     Download,
+    FileText,
+    FileUp,
+    Landmark,
     ListChecks,
     Receipt,
     Search
@@ -93,6 +99,20 @@
         : "Custom range"
   );
 
+  const presets = $derived.by(() => {
+    const lastMonth = shiftMonth(thisMonth, -1);
+    const isMonth = (month: string) => data.period.kind === "month" && data.period.month === month;
+    return [
+      { label: "This month", href: atMonth(thisMonth), current: isMonth(thisMonth) },
+      { label: "Last month", href: atMonth(lastMonth), current: isMonth(lastMonth) },
+      {
+        label: "All time",
+        href: href({ ...data.filter, month: ALL_TIME, start: "", end: "" }),
+        current: data.period.kind === "all"
+      }
+    ];
+  });
+
   const categoryValue = $derived.by(() => {
     const names = data.filter.category_id.map((id) =>
       id === "none" ? "Uncategorised" : (categoryById.get(Number(id))?.name ?? "Unknown")
@@ -132,16 +152,24 @@
           <ListChecks aria-hidden="true" size={16} /> Select
         </Button>
       {/if}
-      <Menu label="Export" class="btn-secondary border border-line">
+      <Menu label="Import and export" class="btn-secondary border border-line">
         {#snippet trigger()}
-          <Download aria-hidden="true" size={16} /> Export
+          <ArrowDownUp aria-hidden="true" size={16} />
+          <span class="hidden sm:inline">Import, export</span>
         {/snippet}
-        <p class="menu-label">Exports contain the transactions shown.</p>
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-        <a class="menu-item" href={resolve("/transactions/pdf") + `?${filterQuery(data.filter)}`}>
-          Generate PDF report
+        <p class="menu-label">Import</p>
+        <a class="menu-item" href={resolve("/import")}>
+          <Landmark aria-hidden="true" size={16} /> Bank statement
+        </a>
+        <a class="menu-item" href="{resolve('/import')}#fintracker-heading">
+          <FileUp aria-hidden="true" size={16} /> Fintracker export file
         </a>
         <hr />
+        <p class="menu-label">Export the transactions shown</p>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
+        <a class="menu-item" href={resolve("/transactions/pdf") + `?${filterQuery(data.filter)}`}>
+          <FileText aria-hidden="true" size={16} /> PDF report
+        </a>
         <form action={resolve("/transactions/csv")} class="flex flex-col gap-2 p-1" method="post">
           {#each filterEntries(data.filter) as [name, value], index (index)}
             <input {name} type="hidden" {value} />
@@ -160,7 +188,7 @@
               />
             </label>
           {/if}
-          <button class="menu-item">Export CSV data</button>
+          <button class="menu-item"><Download aria-hidden="true" size={16} /> CSV file</button>
         </form>
       </Menu>
       <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
@@ -192,7 +220,7 @@
     </form>
   {/if}
 
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
     {#if data.period.kind === "month"}
       <span class="flex items-center gap-1">
         <a
@@ -203,7 +231,7 @@
         >
           <ChevronLeft aria-hidden="true" size={18} />
         </a>
-        <h2 class="min-w-36 text-center" aria-live="polite">{periodName}</h2>
+        <h2 class="min-w-32 text-center" aria-live="polite">{periodName}</h2>
         <a
           aria-label="Next month"
           class="btn btn-ghost btn-icon btn-sm"
@@ -216,97 +244,78 @@
     {:else}
       <h2 class="px-2">{periodName}</h2>
     {/if}
+    <Menu align="start" class="chip h-8 gap-1.5 px-3 text-sm" label="Choose the period">
+      {#snippet trigger()}
+        <CalendarRange aria-hidden="true" size={14} /> Period
+        <ChevronDown aria-hidden="true" size={14} />
+      {/snippet}
+      <nav aria-label="Period" class="flex flex-col">
+        {#each presets as preset (preset.label)}
+          <a
+            aria-current={preset.current ? "page" : undefined}
+            class="menu-item"
+            href={preset.href}
+          >
+            <span class="flex-1">{preset.label}</span>
+            {#if preset.current}<Check aria-hidden="true" size={16} />{/if}
+          </a>
+        {/each}
+      </nav>
+      <hr />
+      <form action={resolve("/transactions")} class="flex flex-col gap-3 p-2" method="get">
+        <p class="menu-label px-0">Custom range</p>
+        {#each filterEntries( data.filter, ["month", "start", "end"] ) as [name, value], index (index)}
+          <input {name} type="hidden" {value} />
+        {/each}
+        <label>
+          <span class="field-label">Start date</span>
+          <input
+            class="input w-full"
+            name="start"
+            type="date"
+            value={data.period.kind === "all" ? "" : data.period.start}
+          />
+        </label>
+        <label>
+          <span class="field-label">End date</span>
+          <input
+            class="input w-full"
+            name="end"
+            type="date"
+            value={data.period.kind === "all" ? "" : data.period.end}
+          />
+        </label>
+        <button class="btn btn-primary btn-sm self-start">Show range</button>
+      </form>
+    </Menu>
     <span class="flex-1"></span>
-    <nav aria-label="Period" class="flex flex-wrap gap-1">
-      <a
-        aria-current={data.period.kind === "month" && data.period.month === thisMonth
-          ? "page"
-          : undefined}
-        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
-        href={atMonth(thisMonth)}
-      >
-        This month
-      </a>
-      <a
-        aria-current={data.period.kind === "month" &&
-        data.period.month === shiftMonth(thisMonth, -1)
-          ? "page"
-          : undefined}
-        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
-        href={atMonth(shiftMonth(thisMonth, -1))}
-      >
-        Last month
-      </a>
-      <a
-        aria-current={data.period.kind === "all" ? "page" : undefined}
-        class="chip h-8 px-3 text-sm aria-[current]:chip-selected"
-        href={href({ ...data.filter, month: ALL_TIME, start: "", end: "" })}
-      >
-        All time
-      </a>
-      <Menu
-        align="end"
-        class={["chip h-8 px-3 text-sm", data.period.kind === "custom" && "chip-selected"]}
-        label="Custom range"
-      >
-        {#snippet trigger()}
-          <CalendarRange aria-hidden="true" size={14} /> Custom
-        {/snippet}
-        <form action={resolve("/transactions")} class="flex flex-col gap-3 p-2" method="get">
-          {#each filterEntries( data.filter, ["month", "start", "end"] ) as [name, value], index (index)}
-            <input {name} type="hidden" {value} />
-          {/each}
-          <label>
-            <span class="field-label">Start date</span>
-            <input
-              class="input w-full"
-              name="start"
-              type="date"
-              value={data.period.kind === "all" ? "" : data.period.start}
-            />
-          </label>
-          <label>
-            <span class="field-label">End date</span>
-            <input
-              class="input w-full"
-              name="end"
-              type="date"
-              value={data.period.kind === "all" ? "" : data.period.end}
-            />
-          </label>
-          <button class="btn btn-primary btn-sm self-start">Show range</button>
-        </form>
-      </Menu>
-    </nav>
+    <dl
+      aria-label="Totals for the transactions shown"
+      class="flex w-full flex-wrap gap-x-4 gap-y-1 text-sm sm:w-auto"
+    >
+      <div class="flex gap-1.5">
+        <dt class="text-muted">In</dt>
+        <dd class="font-semibold">
+          <Amount amount={data.income} class="amount-income" {currency} />
+        </dd>
+      </div>
+      <div class="flex gap-1.5">
+        <dt class="text-muted">Out</dt>
+        <dd class="font-semibold"><Amount amount={data.spending} {currency} /></dd>
+      </div>
+      <div class="flex gap-1.5">
+        <dt class="text-muted">Net</dt>
+        <dd class={["font-semibold tabular-nums", net > 0 && "text-income"]}>
+          {formatSigned(net, currency)}
+        </dd>
+      </div>
+    </dl>
   </div>
 
-  <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
-    <div class="card p-3">
-      <dt class="text-xs font-medium text-muted">Income</dt>
-      <dd class="mt-1 text-xl font-bold">
-        <Amount amount={data.income} {currency} class="amount-income" />
-      </dd>
-    </div>
-    <div class="card p-3">
-      <dt class="text-xs font-medium text-muted">Spending</dt>
-      <dd class="mt-1 text-xl font-bold"><Amount amount={data.spending} {currency} /></dd>
-    </div>
-    <div class="card p-3">
-      <dt class="text-xs font-medium text-muted">Net</dt>
-      <dd class={["mt-1 text-xl font-bold tabular-nums", net > 0 && "text-income"]}>
-        {formatSigned(net, currency)}
-      </dd>
-    </div>
-    <div class="card p-3">
-      <dt class="text-xs font-medium text-muted">Balance, all time</dt>
-      <dd class="mt-1 text-xl font-bold"><Amount amount={data.balance} {currency} /></dd>
-    </div>
-  </dl>
-
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
     <form
       action={resolve("/transactions")}
-      class="relative min-w-56 flex-1"
+      class="relative sm:min-w-56 sm:flex-1"
       method="get"
       role="search"
     >
@@ -324,99 +333,103 @@
         value={data.filter.q}
       />
     </form>
-    {#key page.url.search}
-      <FilterChip
-        filter={data.filter}
-        keys={["category_id"]}
-        label="Category"
-        value={categoryValue}
-      >
-        <fieldset class="flex max-h-72 flex-col gap-1 overflow-y-auto">
-          <legend class="field-label">Categories</legend>
-          <label class="flex items-center gap-2">
-            <input
-              checked={data.filter.category_id.includes("none")}
-              class="rounded"
-              name="category_id"
-              type="checkbox"
-              value="none"
-            />
-            Uncategorised
-          </label>
-          {#each groupCategories(data.categories) as group (group.name)}
-            <p class="mt-1 text-xs text-muted">{group.name}</p>
-            {#each group.categories as category (category.id)}
-              <label class="flex items-center gap-2">
-                <input
-                  checked={data.filter.category_id.includes(String(category.id))}
-                  class="rounded"
-                  name="category_id"
-                  type="checkbox"
-                  value={category.id}
-                />
-                {category.icon}
-                {category.name}
-              </label>
+    <div
+      class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0"
+    >
+      {#key page.url.search}
+        <FilterChip
+          filter={data.filter}
+          keys={["category_id"]}
+          label="Category"
+          value={categoryValue}
+        >
+          <fieldset class="flex max-h-72 flex-col gap-1 overflow-y-auto">
+            <legend class="field-label">Categories</legend>
+            <label class="flex items-center gap-2">
+              <input
+                checked={data.filter.category_id.includes("none")}
+                class="rounded"
+                name="category_id"
+                type="checkbox"
+                value="none"
+              />
+              Uncategorised
+            </label>
+            {#each groupCategories(data.categories) as group (group.name)}
+              <p class="mt-1 text-xs text-muted">{group.name}</p>
+              {#each group.categories as category (category.id)}
+                <label class="flex items-center gap-2">
+                  <input
+                    checked={data.filter.category_id.includes(String(category.id))}
+                    class="rounded"
+                    name="category_id"
+                    type="checkbox"
+                    value={category.id}
+                  />
+                  {category.icon}
+                  {category.name}
+                </label>
+              {/each}
             {/each}
-          {/each}
-        </fieldset>
-      </FilterChip>
-      <FilterChip
-        filter={data.filter}
-        keys={["type"]}
-        label="Type"
-        value={data.filter.type ? TYPE_LABELS[data.filter.type] : undefined}
-      >
-        <RadioGroup
-          legend="Type"
-          name="type"
-          options={[
-            { value: "", label: "Any" },
-            { value: "income", label: TYPE_LABELS.income },
-            { value: "expense", label: TYPE_LABELS.expense }
-          ]}
-          value={data.filter.type}
-        />
-      </FilterChip>
-      <FilterChip
-        filter={data.filter}
-        keys={["tags"]}
-        label="Tags"
-        value={data.filter.tags.length ? data.filter.tags.join(", ") : undefined}
-      >
-        <TagInput
-          label="Tags, all required"
-          name="tags"
-          onlySuggestions
-          suggestions={data.tags.map((tag) => tag.name)}
-          value={[...data.filter.tags]}
-        />
-      </FilterChip>
-      <FilterChip filter={data.filter} keys={["min", "max"]} label="Amount" value={amountValue}>
-        <label>
-          <span class="field-label">Minimum amount</span>
-          <input
-            class="input w-40"
-            min="0"
-            name="min"
-            step="0.01"
-            type="number"
-            value={data.filter.min}
+          </fieldset>
+        </FilterChip>
+        <FilterChip
+          filter={data.filter}
+          keys={["type"]}
+          label="Type"
+          value={data.filter.type ? TYPE_LABELS[data.filter.type] : undefined}
+        >
+          <RadioGroup
+            legend="Type"
+            name="type"
+            options={[
+              { value: "", label: "Any" },
+              { value: "income", label: TYPE_LABELS.income },
+              { value: "expense", label: TYPE_LABELS.expense }
+            ]}
+            value={data.filter.type}
           />
-        </label>
-        <label>
-          <span class="field-label">Maximum amount</span>
-          <input
-            class="input w-40"
-            min="0"
-            name="max"
-            step="0.01"
-            type="number"
-            value={data.filter.max}
+        </FilterChip>
+        <FilterChip
+          filter={data.filter}
+          keys={["tags"]}
+          label="Tags"
+          value={data.filter.tags.length ? data.filter.tags.join(", ") : undefined}
+        >
+          <TagInput
+            label="Tags, all required"
+            name="tags"
+            onlySuggestions
+            suggestions={data.tags.map((tag) => tag.name)}
+            value={[...data.filter.tags]}
           />
-        </label>
-      </FilterChip>
-    {/key}
+        </FilterChip>
+        <FilterChip filter={data.filter} keys={["min", "max"]} label="Amount" value={amountValue}>
+          <label>
+            <span class="field-label">Minimum amount</span>
+            <input
+              class="input w-40"
+              min="0"
+              name="min"
+              step="0.01"
+              type="number"
+              value={data.filter.min}
+            />
+          </label>
+          <label>
+            <span class="field-label">Maximum amount</span>
+            <input
+              class="input w-40"
+              min="0"
+              name="max"
+              step="0.01"
+              type="number"
+              value={data.filter.max}
+            />
+          </label>
+        </FilterChip>
+      {/key}
+    </div>
   </div>
 
   <Card class="p-0">

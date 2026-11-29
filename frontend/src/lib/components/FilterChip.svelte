@@ -24,7 +24,7 @@
   const kept = $derived(filterEntries(filter, keys));
 </script>
 
-<span class="inline-flex items-stretch">
+<span class="inline-flex shrink-0 items-stretch whitespace-nowrap">
   <button
     class={["chip h-8 gap-1.5 px-3 text-sm", value && "chip-selected", value && "rounded-r-none"]}
     popovertarget="{id}-panel"

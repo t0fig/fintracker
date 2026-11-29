@@ -36,12 +36,6 @@ const currency = zfd.text(
 
 export const accountSchema = zfd.formData({ name: name("Name"), currency });
 
-export const renameAccountSchema = zfd.formData({
-  id: zfd.numeric(z.number().int().positive()),
-  name: name("Name"),
-  currency
-});
-
 export const categorySchema = zfd.formData({
   name: name("Name"),
   group: name("Group"),

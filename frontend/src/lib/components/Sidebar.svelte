@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Component } from "svelte";
-  import { ArrowDownToLine, House, PiggyBank, Receipt, Repeat, Settings } from "@lucide/svelte";
+  import { House, Receipt, Repeat, Settings } from "@lucide/svelte";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { navCurrent } from "#lib/utils/nav.ts";
@@ -10,10 +10,8 @@
   const main: Item[] = [
     { href: resolve("/"), label: "Home", icon: House },
     { href: resolve("/transactions"), label: "Transactions", icon: Receipt },
-    { href: resolve("/recurring"), label: "Recurring", icon: Repeat },
-    { href: resolve("/import"), label: "Import", icon: ArrowDownToLine }
+    { href: resolve("/recurring"), label: "Recurring", icon: Repeat }
   ];
-  const soon = [{ label: "Budgets", icon: PiggyBank }];
   const settings: Item = { href: resolve("/settings"), label: "Settings", icon: Settings };
 </script>
 
@@ -24,13 +22,6 @@
   </a>
   {#each main as item (item.href)}
     {@render link(item)}
-  {/each}
-  {#each soon as item (item.label)}
-    <span aria-disabled="true" class="nav-item opacity-60">
-      <item.icon aria-hidden="true" size={18} />
-      {item.label}
-      <span class="ml-auto text-xs">Soon</span>
-    </span>
   {/each}
   <span class="flex-1"></span>
   {@render link(settings)}

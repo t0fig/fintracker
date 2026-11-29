@@ -7,7 +7,6 @@
   let { children }: { children: Snippet } = $props();
 
   const sections = [
-    { href: resolve("/settings/accounts"), label: "Accounts" },
     { href: resolve("/settings/categories"), label: "Categories" },
     { href: resolve("/settings/tags"), label: "Tags" }
   ];

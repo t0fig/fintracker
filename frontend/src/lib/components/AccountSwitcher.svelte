@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Check, ChevronsUpDown, Settings2 } from "@lucide/svelte";
+  import { Check, ChevronsUpDown, Plus, Settings2 } from "@lucide/svelte";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import Menu from "#lib/ui/Menu.svelte";
@@ -38,9 +38,18 @@
       </form>
     {/each}
     <hr />
-    <a class="menu-item" href={resolve("/settings/accounts")}>
+    <a
+      class="menu-item"
+      href="{resolve('/accounts/[id=integer]', {
+        id: String(current.id)
+      })}?from={encodeURIComponent(returnTo)}"
+    >
       <Settings2 aria-hidden="true" size={16} />
-      Manage accounts
+      Edit {current.name}
+    </a>
+    <a class="menu-item" href={resolve("/accounts/new")}>
+      <Plus aria-hidden="true" size={16} />
+      New account
     </a>
   </Menu>
 {/if}
