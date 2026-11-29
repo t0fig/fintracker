@@ -3,6 +3,7 @@ import type { components } from "#lib/api-types.ts";
 export type BankMapping = components["schemas"]["BankMappingDTO"];
 export type BankPreview = components["schemas"]["BankPreviewDTO"];
 export type BankResult = components["schemas"]["BankImportResultDTO"];
+export type BankCheck = components["schemas"]["BankCheckDTO"];
 
 export const DATE_FORMATS: { value: NonNullable<BankMapping["date_format"]>; example: string }[] = [
   { value: "dd.MM.uuuu", example: "31.12.2026" },
@@ -33,6 +34,7 @@ const column = (form: FormData, name: string) => {
 
 export const mappingFromForm = (form: FormData): BankMapping => {
   const format = String(form.get("date_format") ?? "");
+  const split = form.get("amount_mode") === "split";
   return {
     separator: (SEPARATORS.find((option) => option.value === form.get("separator"))?.value ??
       ",") as BankMapping["separator"],
@@ -40,12 +42,24 @@ export const mappingFromForm = (form: FormData): BankMapping => {
     date_format: DATE_FORMATS.find((option) => option.value === format)?.value,
     payee_column: column(form, "payee_column"),
     memo_column: column(form, "memo_column"),
-    amount_column: column(form, "amount_column"),
-    debit_column: column(form, "debit_column"),
-    credit_column: column(form, "credit_column"),
+    amount_column: split ? null : column(form, "amount_column"),
+    debit_column: split ? column(form, "debit_column") : null,
+    credit_column: split ? column(form, "credit_column") : null,
     decimal_comma: form.get("decimal_comma") === "true",
     positive_is_spending: form.get("positive_is_spending") === "true"
   };
+};
+
+export const amountMode = (mapping: BankMapping): "single" | "split" =>
+  !mapping.amount_column && (mapping.debit_column || mapping.credit_column) ? "split" : "single";
+
+export const checkSummary = (check: BankCheck): string => {
+  const parts = [`${plural(check.imported ?? 0, "new transaction", "new transactions")}`];
+  if (check.categorised) parts.push(`${check.categorised} with a category from your history`);
+  if (check.duplicates)
+    parts.push(`${plural(check.duplicates, "row is", "rows are")} already in the account`);
+  if (check.zero) parts.push(`${plural(check.zero, "row has", "rows have")} a zero amount`);
+  return `${parts.join(", ")}.`;
 };
 
 const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;

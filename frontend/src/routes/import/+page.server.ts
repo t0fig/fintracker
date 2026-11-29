@@ -2,14 +2,20 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { failed, submit } from "#lib/utils/actions.ts";
-import { decodeText, mappingFromForm, resultMessage } from "#lib/utils/bankImport.ts";
-import { importBank, previewBank } from "#lib/utils/importRequests.ts";
+import { failed, loadOrFail, submit } from "#lib/utils/actions.ts";
+import {
+  decodeText,
+  mappingFromForm,
+  resultMessage,
+  type BankMapping
+} from "#lib/utils/bankImport.ts";
+import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { checkBank, importBank, previewBank } from "#lib/utils/importRequests.ts";
 import { importCsv } from "#lib/utils/transactionRequests.ts";
 
-export const load: PageServerLoad = (event) => {
-  getAccessToken(event);
-  return {};
+export const load: PageServerLoad = async (event) => {
+  const accessToken = getAccessToken(event);
+  return { categories: await loadOrFail(() => getCategories(accessToken)) };
 };
 
 const readFile = async (form: FormData) => {
@@ -17,6 +23,33 @@ const readFile = async (form: FormData) => {
   if (!(file instanceof File) || file.size === 0) return { error: "Please choose a CSV file!" };
   if (file.size > MAX_UPLOAD_BYTES) return { error: "The file is larger than 1 MB." };
   return { content: decodeText(await file.arrayBuffer()) };
+};
+
+const columnsStep = async (
+  content: string,
+  mapping: BankMapping | undefined,
+  accessToken: string
+) => {
+  const preview = await previewBank(content, mapping?.separator, accessToken);
+  return { step: "columns" as const, content, preview, mapping: mapping ?? preview.guess };
+};
+
+const backToColumns = async (
+  form: FormData,
+  cause: unknown,
+  content: string,
+  mapping: BankMapping,
+  accessToken: string
+) => {
+  const failure = failed(form, cause);
+  try {
+    return fail(failure.status, {
+      errorMsg: failure.data.errorMsg,
+      bank: await columnsStep(content, mapping, accessToken)
+    });
+  } catch {
+    return failure;
+  }
 };
 
 export const actions = {
@@ -49,10 +82,31 @@ export const actions = {
     const file = await readFile(form);
     if (file.error !== undefined) return fail(400, { data: {}, errorMsg: file.error });
     try {
-      const preview = await previewBank(file.content, undefined, accessToken);
-      return { bank: { content: file.content, preview, mapping: preview.guess } };
+      return { bank: await columnsStep(file.content, undefined, accessToken) };
     } catch (cause) {
       return failed(form, cause);
+    }
+  },
+  columns: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const content = String(form.get("content") ?? "");
+    try {
+      return { bank: await columnsStep(content, mappingFromForm(form), accessToken) };
+    } catch (cause) {
+      return failed(form, cause);
+    }
+  },
+  check: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const content = String(form.get("content") ?? "");
+    const mapping = mappingFromForm(form);
+    try {
+      const check = await checkBank(content, mapping, accessToken);
+      return { bank: { step: "check" as const, content, mapping, check } };
+    } catch (cause) {
+      return backToColumns(form, cause, content, mapping, accessToken);
     }
   },
   bank: async (event) => {
@@ -62,18 +116,9 @@ export const actions = {
     const mapping = mappingFromForm(form);
     try {
       const result = await importBank(content, mapping, accessToken);
-      return { successMsg: resultMessage(result) };
+      return { successMsg: resultMessage(result), imported: result };
     } catch (cause) {
-      const failure = failed(form, cause);
-      try {
-        const preview = await previewBank(content, mapping.separator, accessToken);
-        return fail(failure.status, {
-          errorMsg: failure.data.errorMsg,
-          bank: { content, preview, mapping }
-        });
-      } catch {
-        return failure;
-      }
+      return backToColumns(form, cause, content, mapping, accessToken);
     }
   }
 } satisfies Actions;

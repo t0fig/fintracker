@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { decodeText, mappingFromForm, resultMessage } from "#lib/utils/bankImport.ts";
+import {
+  amountMode,
+  checkSummary,
+  decodeText,
+  mappingFromForm,
+  resultMessage
+} from "#lib/utils/bankImport.ts";
 
 const form = (entries: [string, string][]) => {
   const data = new FormData();
@@ -64,6 +70,48 @@ describe("resultMessage", () => {
     );
     expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
       "Imported 12 transactions, 5 categorised from your history, skipped 2 duplicates, skipped 1 zero amount."
+    );
+  });
+});
+
+describe("amount mode", () => {
+  const both = (mode: string) =>
+    mappingFromForm(
+      form([
+        ["amount_mode", mode],
+        ["amount_column", "Amount"],
+        ["debit_column", "Out"],
+        ["credit_column", "In"]
+      ])
+    );
+
+  it("keeps only the columns of the chosen mode", () => {
+    expect(both("single")).toMatchObject({
+      amount_column: "Amount",
+      debit_column: null,
+      credit_column: null
+    });
+    expect(both("split")).toMatchObject({
+      amount_column: null,
+      debit_column: "Out",
+      credit_column: "In"
+    });
+  });
+
+  it("reads the mode back from a mapping", () => {
+    expect(amountMode(both("split"))).toBe("split");
+    expect(amountMode(both("single"))).toBe("single");
+    expect(amountMode({})).toBe("single");
+  });
+});
+
+describe("checkSummary", () => {
+  it("says what would happen, leaving out what would not", () => {
+    expect(checkSummary({ imported: 5, duplicates: 1, zero: 0, categorised: 2, rows: [] })).toBe(
+      "5 new transactions, 2 with a category from your history, 1 row is already in the account."
+    );
+    expect(checkSummary({ imported: 1, duplicates: 0, zero: 2, categorised: 0, rows: [] })).toBe(
+      "1 new transaction, 2 rows have a zero amount."
     );
   });
 });

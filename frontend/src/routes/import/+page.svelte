@@ -1,25 +1,46 @@
 <script lang="ts">
-  import type { ActionData } from "./$types";
+  import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
+  import RadioGroup from "#lib/components/RadioGroup.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
+  import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
+  import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import { DATE_FORMATS, SEPARATORS, type BankMapping } from "#lib/utils/bankImport.ts";
+  import {
+    amountMode,
+    checkSummary,
+    DATE_FORMATS,
+    SEPARATORS,
+    type BankMapping
+  } from "#lib/utils/bankImport.ts";
+  import { formatDate } from "#lib/utils/dates.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
 
-  let { form }: { form: ActionData } = $props();
+  let { data, form }: { data: PageData; form: ActionData } = $props();
 
   let encrypted = $state(false);
   const importing = createForm();
   const previewing = createForm();
-  const banking = createForm();
+  const mappingForm = createForm();
+  const checkForm = createForm();
 
   const bank = $derived(form && "bank" in form ? form.bank : undefined);
+  const imported = $derived(form && "imported" in form ? form.imported : undefined);
   const mapping: BankMapping = $derived(bank?.mapping ?? {});
+  const step = $derived(bank?.step ?? "file");
+  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
+  const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
+  let mode = $derived(amountMode(mapping));
+
+  const uncategorisedNew = $derived(
+    imported ? (imported.imported ?? 0) - (imported.categorised ?? 0) : 0
+  );
 
   const checkSize = (event: Event & { currentTarget: HTMLInputElement }) => {
     const input = event.currentTarget;
@@ -27,13 +48,21 @@
     input.setCustomValidity(tooLarge ? "The file is larger than 1 MB." : "");
   };
 
-  const columnFields = [
+  const steps = [
+    { id: "file", label: "File" },
+    { id: "columns", label: "Columns" },
+    { id: "check", label: "Check" }
+  ] as const;
+  const STATUS = {
+    new: "New",
+    duplicate: "Already in the account",
+    zero: "Zero amount"
+  } as const;
+
+  const columnSelects = [
     { name: "date_column", label: "Date", optional: false },
     { name: "payee_column", label: "Payee", optional: false },
-    { name: "memo_column", label: "Memo", optional: true },
-    { name: "amount_column", label: "Amount, signed", optional: true },
-    { name: "debit_column", label: "Or: money out", optional: true },
-    { name: "credit_column", label: "And: money in", optional: true }
+    { name: "memo_column", label: "Memo", optional: true }
   ] as const;
 </script>
 
@@ -42,19 +71,47 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6">
-  <PageHeader
-    description="Bring in your bank's statement, or a file exported from Fintracker."
-    title="Import"
-  />
-  <Alerts {form} />
+  <PageHeader description="Bring in your bank's statement as a CSV file." title="Import" />
 
-  <Card aria-labelledby="bank-heading">
-    <h2 id="bank-heading">Bank statement</h2>
-    {#if !bank}
+  <ol aria-label="Steps" class="flex flex-wrap gap-2 text-sm">
+    {#each steps as item, index (item.id)}
+      <li
+        aria-current={item.id === step ? "step" : undefined}
+        class="flex items-center gap-2 rounded-full border border-line px-3 py-1 text-muted aria-[current]:border-accent aria-[current]:bg-accent-soft aria-[current]:font-semibold aria-[current]:text-accent-fg"
+      >
+        <span aria-hidden="true">{index + 1}</span>
+        {item.label}
+      </li>
+    {/each}
+  </ol>
+
+  <Alerts {form} />
+  {#if imported}
+    <Card class="flex flex-wrap items-center gap-3">
+      <p class="min-w-0 flex-1">
+        {uncategorisedNew > 0
+          ? `${uncategorisedNew} of the new transactions have no category yet.`
+          : "Everything new already has a category."}
+      </p>
+      {#if uncategorisedNew > 0}
+        <Button
+          href="{resolve('/transactions')}?month=all&category_id=none&select=1"
+          variant="primary"
+        >
+          Review them
+        </Button>
+      {/if}
+      <Button href={resolve("/transactions")}>See transactions</Button>
+    </Card>
+  {/if}
+
+  {#if step === "file"}
+    <Card aria-labelledby="bank-heading">
+      <h2 id="bank-heading">Bank statement</h2>
       <p class="mt-1 text-muted">
-        A CSV from your bank, at most 1 MB. You check the columns before anything is added; rows
-        already in the account are skipped, and payees you have categorised before keep their
-        category.
+        A CSV of at most 1 MB from your bank's website. You match the columns and check every row
+        before anything is added. Rows already in the account are skipped, and payees you have
+        categorised before keep their category.
       </p>
       <form
         action="?/preview"
@@ -75,12 +132,15 @@
           />
         </label>
         <Button aria-busy={previewing.pending} disabled={previewing.pending} variant="primary">
-          {previewing.pending ? "Reading..." : "Preview"}
+          {previewing.pending ? "Reading..." : "Next: columns"}
         </Button>
       </form>
-    {:else}
+    </Card>
+  {:else if bank?.step === "columns"}
+    <Card aria-labelledby="columns-heading">
+      <h2 id="columns-heading">Match the columns</h2>
       <p class="mt-1 text-muted">
-        {bank.preview.total} rows found. Match the columns, then import.
+        {bank.preview.total} rows found. The first ones are shown as they are in the file.
       </p>
       <div class="mt-4 overflow-x-auto rounded-card border border-line">
         <table class="data-table text-left">
@@ -104,24 +164,36 @@
         </table>
       </div>
       <form
-        action="?/bank"
-        class="mt-4 flex flex-col gap-4"
+        action="?/check"
+        class="group mt-5 flex flex-col gap-5"
         method="post"
-        use:enhance={banking.enhance}
+        use:enhance={mappingForm.enhance}
       >
         <textarea hidden name="content">{bank.content}</textarea>
         <div class="grid gap-4 sm:grid-cols-3">
-          {#each columnFields as field (field.name)}
-            <label>
-              <span class="field-label">{field.label}</span>
-              <select class="input w-full" name={field.name} value={mapping[field.name] ?? ""}>
-                {#if field.optional}<option value="">None</option>{/if}
-                {#each bank.preview.columns ?? [] as column, index (index)}
-                  <option value={column}>{column}</option>
-                {/each}
-              </select>
-            </label>
+          {#each columnSelects as field (field.name)}
+            {@render columnSelect(field.name, field.label, field.optional, bank.preview.columns)}
           {/each}
+        </div>
+        <fieldset class="flex flex-col gap-3">
+          <RadioGroup
+            bind:value={mode}
+            legend="Amounts"
+            name="amount_mode"
+            options={[
+              { value: "single", label: "One column, minus for spending" },
+              { value: "split", label: "Separate money out and in" }
+            ]}
+          />
+          <div class="grid gap-4 group-has-[input[value=split]:checked]:hidden sm:grid-cols-3">
+            {@render columnSelect("amount_column", "Amount", false, bank.preview.columns)}
+          </div>
+          <div class="hidden gap-4 group-has-[input[value=split]:checked]:grid sm:grid-cols-3">
+            {@render columnSelect("debit_column", "Money out", true, bank.preview.columns)}
+            {@render columnSelect("credit_column", "Money in", true, bank.preview.columns)}
+          </div>
+        </fieldset>
+        <div class="grid gap-4 sm:grid-cols-3">
           <label>
             <span class="field-label">Date format</span>
             <select class="input w-full" name="date_format" value={mapping.date_format ?? ""}>
@@ -150,7 +222,7 @@
             />
             Decimal comma (1.234,56)
           </label>
-          <label class="flex items-center gap-2">
+          <label class="flex items-center gap-2 group-has-[input[value=split]:checked]:hidden">
             <input
               checked={mapping.positive_is_spending}
               class="rounded"
@@ -161,53 +233,156 @@
             Positive amounts are spending
           </label>
         </div>
-        <div class="flex gap-3">
-          <Button aria-busy={banking.pending} disabled={banking.pending} variant="primary">
-            {banking.pending ? "Importing..." : `Import ${bank.preview.total} rows`}
+        <div class="flex flex-wrap gap-3">
+          <Button aria-busy={mappingForm.pending} disabled={mappingForm.pending} variant="primary">
+            {mappingForm.pending ? "Checking..." : "Next: check the rows"}
           </Button>
           <Button href={resolve("/import")}>Choose another file</Button>
         </div>
       </form>
-    {/if}
-  </Card>
-
-  <Card aria-labelledby="fintracker-heading">
-    <h2 id="fintracker-heading">Fintracker export</h2>
-    <p class="mt-1 text-muted">
-      A CSV exported from Fintracker, old or new format. Unknown category names become new
-      categories.
-    </p>
-    <form
-      action="?/fintracker"
-      class="mt-4 flex flex-col gap-4"
-      enctype="multipart/form-data"
-      method="post"
-      use:enhance={importing.enhance}
-    >
-      <label>
-        <span class="field-label">CSV file, at most 1 MB</span>
-        <input
-          accept=".csv,text/csv"
-          class="input w-full"
-          name="file"
-          onchange={checkSize}
-          required
-          type="file"
-        />
-      </label>
-      <Toggle bind:checked={encrypted} label="File is encrypted" name="encrypted" />
-      {#if encrypted}
-        <label>
-          <span class="field-label">Import password</span>
-          <input autocomplete="off" class="input w-64" name="password" required type="password" />
-        </label>
-      {/if}
-      <div class="flex gap-3">
-        <Button aria-busy={importing.pending} disabled={importing.pending}>
-          {importing.pending ? "Importing..." : "Import CSV data"}
-        </Button>
-        <Button href={resolve("/transactions")}>Go to transactions</Button>
+    </Card>
+  {:else if bank?.step === "check"}
+    {@const rows = bank.check.rows ?? []}
+    <Card aria-labelledby="check-heading" class="p-0">
+      <div class="p-4">
+        <h2 id="check-heading">Check the rows</h2>
+        <p class="mt-1 text-muted">{checkSummary(bank.check)} Nothing is added until you import.</p>
       </div>
-    </form>
-  </Card>
+      <div class="max-h-[28rem] overflow-auto border-y border-line">
+        <table class="data-table text-left">
+          <caption class="sr-only">Rows as they will be imported</caption>
+          <thead class="sticky top-0 bg-surface">
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Payee</th>
+              <th scope="col">Category</th>
+              <th class="text-right" scope="col">Amount</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {#each rows as row, index (index)}
+              {@const category =
+                row.category_id == null ? undefined : categoryById.get(row.category_id)}
+              <tr class={[row.status !== "new" && "text-muted"]}>
+                <td class="whitespace-nowrap tabular-nums">{formatDate(row.date)}</td>
+                <td>
+                  <span class="block font-medium">{row.payee}</span>
+                  {#if row.memo}<span class="block text-xs text-muted">{row.memo}</span>{/if}
+                </td>
+                <td>
+                  <span class="flex items-center gap-2 whitespace-nowrap">
+                    <CategoryIcon {category} size="sm" />
+                    {category?.name ?? "None yet"}
+                  </span>
+                </td>
+                <td class="text-right whitespace-nowrap">
+                  <Amount amount={row.amount ?? 0} {currency} type={row.type} />
+                </td>
+                <td class="whitespace-nowrap">
+                  <span
+                    class={[
+                      "rounded-full px-2 py-0.5 text-xs font-medium",
+                      row.status === "new" ? "bg-accent-soft text-accent-fg" : "bg-subtle"
+                    ]}
+                  >
+                    {STATUS[row.status ?? "new"]}
+                  </span>
+                </td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      </div>
+      <div class="flex flex-wrap gap-3 p-4">
+        <form action="?/bank" method="post" use:enhance={checkForm.enhance}>
+          {@render carried(bank.content, bank.mapping)}
+          <Button
+            aria-busy={checkForm.pending}
+            disabled={checkForm.pending || !bank.check.imported}
+            variant="primary"
+          >
+            {checkForm.pending
+              ? "Importing..."
+              : bank.check.imported === 1
+                ? "Import 1 transaction"
+                : `Import ${bank.check.imported} transactions`}
+          </Button>
+        </form>
+        <form action="?/columns" method="post" use:enhance={mappingForm.enhance}>
+          {@render carried(bank.content, bank.mapping)}
+          <Button>Back to columns</Button>
+        </form>
+      </div>
+    </Card>
+  {/if}
+
+  {#if step === "file"}
+    <Card aria-labelledby="fintracker-heading">
+      <h2 id="fintracker-heading">Restore a Fintracker export</h2>
+      <p class="mt-1 text-muted">
+        A CSV exported from Fintracker, old or new format. Unknown category names become new
+        categories.
+      </p>
+      <form
+        action="?/fintracker"
+        class="mt-4 flex flex-col gap-4"
+        enctype="multipart/form-data"
+        method="post"
+        use:enhance={importing.enhance}
+      >
+        <label>
+          <span class="field-label">CSV file, at most 1 MB</span>
+          <input
+            accept=".csv,text/csv"
+            class="input w-full"
+            name="file"
+            onchange={checkSize}
+            required
+            type="file"
+          />
+        </label>
+        <Toggle bind:checked={encrypted} label="File is encrypted" name="encrypted" />
+        {#if encrypted}
+          <label>
+            <span class="field-label">Import password</span>
+            <input autocomplete="off" class="input w-64" name="password" required type="password" />
+          </label>
+        {/if}
+        <div>
+          <Button aria-busy={importing.pending} disabled={importing.pending}>
+            {importing.pending ? "Importing..." : "Import CSV data"}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  {/if}
 </div>
+
+{#snippet columnSelect(name: string, label: string, optional: boolean, columns?: string[])}
+  <label>
+    <span class="field-label">{label}</span>
+    <select
+      class="input w-full"
+      {name}
+      value={(mapping as Record<string, unknown>)[name] ?? (optional ? "" : undefined)}
+    >
+      {#if optional}<option value="">None</option>{/if}
+      {#each columns ?? [] as column, index (index)}
+        <option value={column}>{column}</option>
+      {/each}
+    </select>
+  </label>
+{/snippet}
+
+{#snippet carried(content: string, carriedMapping: BankMapping)}
+  <textarea hidden name="content">{content}</textarea>
+  <input name="amount_mode" type="hidden" value={amountMode(carriedMapping)} />
+  {#each Object.entries(carriedMapping) as [key, value] (key)}
+    {#if typeof value === "boolean"}
+      {#if value}<input name={key} type="hidden" value="true" />{/if}
+    {:else if value != null}
+      <input name={key} type="hidden" value={String(value)} />
+    {/if}
+  {/each}
+{/snippet}
