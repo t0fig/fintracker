@@ -95,7 +95,7 @@ public class CategoryService {
         throw new InvalidInputException(
             String.format("Category with id %d not found!", requested.getId()));
       }
-      if (category.getKind() != transaction.getType()) {
+      if (!category.getKind().accepts(transaction.getType())) {
         throw new InvalidInputException(
             String.format(
                 "Category %s is for %s transactions!",

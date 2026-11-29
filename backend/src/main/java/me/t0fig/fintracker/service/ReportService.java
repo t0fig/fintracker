@@ -15,6 +15,7 @@ import java.util.stream.Stream;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -49,10 +50,11 @@ public class ReportService {
       throw new InvalidInputException(
           String.format("A report can hold at most %d transactions, narrow the filter!", MAX_ROWS));
     }
+    List<Transaction> counted = transactions.stream().filter(ReportService::counted).toList();
     List<Transaction> expenses =
-        transactions.stream().filter(t -> t.getType() == TransactionType.EXPENSE).toList();
-    BigDecimal income = sumOf(transactions, TransactionType.INCOME);
-    BigDecimal spending = sumOf(transactions, TransactionType.EXPENSE);
+        counted.stream().filter(t -> t.getType() == TransactionType.EXPENSE).toList();
+    BigDecimal income = sumOf(counted, TransactionType.INCOME);
+    BigDecimal spending = sumOf(counted, TransactionType.EXPENSE);
 
     Context context = new Context();
     context.setVariable("transactions", transactions.stream().map(ReportRow::new).toList());
@@ -145,6 +147,11 @@ public class ReportService {
         .limit(5)
         .map(e -> name.apply(e.getKey()) + " (" + describe.apply(e.getValue()) + ")")
         .collect(Collectors.joining(", "));
+  }
+
+  private static boolean counted(Transaction transaction) {
+    return transaction.getCategory() == null
+        || transaction.getCategory().getKind() != CategoryKind.TRANSFER;
   }
 
   private static BigDecimal sumOf(List<Transaction> transactions, TransactionType type) {

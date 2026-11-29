@@ -425,6 +425,35 @@ class TransactionQueryIT extends AbstractPostgresIT {
   }
 
   @Test
+  void transfersMoveTheBalanceButStayOutOfIncomeSpendingAndMonthlyTotals() {
+    LocalDate day = LocalDate.of(2026, 11, 3);
+    add("salary", "", "Salary", TransactionType.INCOME, 3000, day);
+    add("rewe", "", "Groceries", TransactionType.EXPENSE, 30, day);
+    add("from savings", "", "Transfers", TransactionType.INCOME, 200, day);
+    add("to savings", "", "Transfers", TransactionType.EXPENSE, 500, day);
+    add("kiosk", TransactionType.EXPENSE, 2, day);
+    TransactionFilter november =
+        TransactionFilter.of(
+            LocalDate.of(2026, 11, 1),
+            LocalDate.of(2026, 11, 30),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null);
+
+    assertThat(service.income(account, november)).isEqualTo(money(3000));
+    assertThat(service.spending(account, november)).isEqualTo(money(32));
+    assertThat(service.spendingByCategory(account, november))
+        .extracting(CategoryTotal::amount)
+        .containsExactly(money(30), money(2));
+    assertThat(service.monthlyTotals(account, YearMonth.of(2026, 11), 1))
+        .containsExactly(new MonthTotal(YearMonth.of(2026, 11), money(3000), money(32)));
+    assertThat(service.balance(account)).isEqualTo(money(2668));
+  }
+
+  @Test
   void spendingWithFiltersEqualsTheSumOfTheFilteredExpenses() {
     add("a", TransactionType.EXPENSE, 12.34, LocalDate.of(2026, 1, 1), "food");
     add("b", TransactionType.EXPENSE, 0.66, LocalDate.of(2026, 1, 5), "food");

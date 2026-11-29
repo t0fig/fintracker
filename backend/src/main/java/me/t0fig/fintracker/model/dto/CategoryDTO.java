@@ -6,7 +6,7 @@ import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
-import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.CategoryKind;
 
 public record CategoryDTO(
     Long id,
@@ -16,7 +16,7 @@ public record CategoryDTO(
     @NotBlank(message = "Category group is not provided!")
         @Size(max = 255, message = "Category group must be at most 255 characters!")
         String group,
-    @NotNull(message = "Category kind is not provided!") TransactionType kind,
+    @NotNull(message = "Category kind is not provided!") CategoryKind kind,
     @NotNull(message = "Category color is not provided!") CategoryColor color,
     @NotBlank(message = "Category icon is not provided!")
         @Size(

@@ -16,6 +16,7 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.CategoryRepository;
@@ -45,7 +46,7 @@ class CategoryServiceTest {
   }
 
   private static Category category(String name, TransactionType kind) {
-    return new Category(name, "Food", kind, CategoryColor.AMBER, "🛒", null);
+    return new Category(name, "Food", CategoryKind.of(kind), CategoryColor.AMBER, "🛒", null);
   }
 
   private static Transaction transaction(TransactionType type, Long categoryId) {
@@ -82,7 +83,7 @@ class CategoryServiceTest {
 
     assertThat(rewe.getCategory()).isSameAs(groceries);
     assertThat(bonus.getCategory()).isSameAs(secondBonus.getCategory());
-    assertThat(bonus.getCategory().getKind()).isEqualTo(TransactionType.INCOME);
+    assertThat(bonus.getCategory().getKind()).isEqualTo(CategoryKind.INCOME);
     assertThat(bonus.getCategory().getGroupName()).isEqualTo("Imported");
     assertThat(bonus.getCategory().getAccount()).isSameAs(account);
     verify(categoryRepository, times(1)).save(any());
@@ -167,7 +168,7 @@ class CategoryServiceTest {
                 5L, account, category("Groceries", TransactionType.INCOME)))
         .isInstanceOf(InvalidInputException.class)
         .hasMessage("Category Groceries has transactions, so its kind cannot change!");
-    assertThat(groceries.getKind()).isEqualTo(TransactionType.EXPENSE);
+    assertThat(groceries.getKind()).isEqualTo(CategoryKind.EXPENSE);
   }
 
   @Test
@@ -179,7 +180,22 @@ class CategoryServiceTest {
     service.updateByIdAndAccount(5L, account, category("Refunds", TransactionType.INCOME));
 
     assertThat(groceries.getName()).isEqualTo("Refunds");
-    assertThat(groceries.getKind()).isEqualTo(TransactionType.INCOME);
+    assertThat(groceries.getKind()).isEqualTo(CategoryKind.INCOME);
     assertThat(groceries.getPosition()).isEqualTo(3);
+  }
+
+  @Test
+  void aTransferCategoryFitsIncomeAndExpenseTransactions() {
+    Category transfers =
+        new Category("Transfers", "Other", CategoryKind.TRANSFER, CategoryColor.BLUE, "🔁", 14);
+    transfers.setId(7L);
+    givenCategories(transfers);
+    Transaction in = transaction(TransactionType.INCOME, 7L);
+    Transaction out = transaction(TransactionType.EXPENSE, 7L);
+
+    service.resolveAll(account, List.of(in, out));
+
+    assertThat(in.getCategory()).isSameAs(transfers);
+    assertThat(out.getCategory()).isSameAs(transfers);
   }
 }

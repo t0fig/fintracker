@@ -25,13 +25,16 @@ export type CategoryGroup = { name: string; categories: Category[] };
 
 const byPosition = (a: Category, b: Category) => a.position - b.position || a.id - b.id;
 
+export const fitsType = (category: Category, type: TransactionType): boolean =>
+  category.kind === "transfer" || category.kind === type;
+
 export const groupCategories = (
   categories: Category[],
-  kind?: TransactionType
+  type?: TransactionType
 ): CategoryGroup[] => {
   const groups = new Map<string, Category[]>();
   for (const category of [...categories].sort(byPosition)) {
-    if (kind && category.kind !== kind) continue;
+    if (type && !fitsType(category, type)) continue;
     groups.set(category.group, [...(groups.get(category.group) ?? []), category]);
   }
   return [...groups].map(([name, members]) => ({ name, categories: members }));

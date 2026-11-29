@@ -45,7 +45,7 @@ export const renameAccountSchema = zfd.formData({
 export const categorySchema = zfd.formData({
   name: name("Name"),
   group: name("Group"),
-  kind: zfd.text(z.enum(["income", "expense"], { error: "Please choose a kind!" })),
+  kind: zfd.text(z.enum(["income", "expense", "transfer"], { error: "Please choose a kind!" })),
   color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Please choose a colour!" })),
   icon: zfd.text(
     z

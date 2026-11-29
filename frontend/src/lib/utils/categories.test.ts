@@ -29,10 +29,17 @@ describe("groupCategories", () => {
     ]);
   });
 
-  it("keeps only the requested kind", () => {
-    expect(groupCategories([salary, rent], "income").map((group) => group.name)).toEqual([
-      "Income"
-    ]);
+  it("keeps only the requested type, with transfer categories in both", () => {
+    const transfers = category(5, "Transfers", "Other", 4, "transfer");
+
+    expect(groupCategories([salary, rent, transfers], "income").map((group) => group.name)).toEqual(
+      ["Income", "Other"]
+    );
+    expect(
+      groupCategories([salary, rent, transfers], "expense").flatMap((group) =>
+        group.categories.map((c) => c.name)
+      )
+    ).toEqual(["Rent", "Transfers"]);
   });
 });
 

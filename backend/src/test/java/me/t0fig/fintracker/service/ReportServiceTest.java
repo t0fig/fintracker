@@ -14,6 +14,7 @@ import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -107,6 +108,30 @@ class ReportServiceTest {
     assertThat(context.getVariable("income")).isEqualTo(Money.money(1000));
     assertThat(context.getVariable("spending")).isEqualTo(Money.money(400));
     assertThat(context.getVariable("saved")).isEqualTo(Money.money(600));
+  }
+
+  @Test
+  void transfersAreListedButLeftOutOfTheTotalsAndTheSpendingBreakdown() {
+    Category transfers =
+        new Category("Transfers", "Other", CategoryKind.TRANSFER, CategoryColor.BLUE, "x", 14);
+    Transaction toSavings =
+        transaction("to savings", TransactionType.EXPENSE, 500.0, LocalDate.of(2026, 1, 3));
+    toSavings.setCategory(transfers);
+    Context context =
+        generate(
+            List.of(
+                transaction("salary", TransactionType.INCOME, 1000.0, LocalDate.of(2026, 1, 1)),
+                transaction("rent", TransactionType.EXPENSE, 400.0, LocalDate.of(2026, 1, 2)),
+                toSavings));
+
+    assertThat(context.getVariable("spending")).isEqualTo(Money.money(400));
+    assertThat(context.getVariable("saved")).isEqualTo(Money.money(600));
+    assertThat(context.getVariable("spending_by_category"))
+        .asInstanceOf(InstanceOfAssertFactories.LIST)
+        .hasSize(1);
+    assertThat(context.getVariable("transactions"))
+        .asInstanceOf(InstanceOfAssertFactories.LIST)
+        .hasSize(3);
   }
 
   @Test
@@ -283,7 +308,8 @@ class ReportServiceTest {
 
   private static Transaction in(Transaction transaction, String category) {
     transaction.setCategory(
-        new Category(category, "Food", transaction.getType(), CategoryColor.AMBER, "x", 0));
+        new Category(
+            category, "Food", CategoryKind.of(transaction.getType()), CategoryColor.AMBER, "x", 0));
     return transaction;
   }
 
@@ -317,10 +343,10 @@ class ReportServiceTest {
   @Test
   void theFilterSummaryNamesTheChosenCategoriesAndTheSearch() {
     Category groceries =
-        new Category("Groceries", "Food", TransactionType.EXPENSE, CategoryColor.AMBER, "x", 0);
+        new Category("Groceries", "Food", CategoryKind.EXPENSE, CategoryColor.AMBER, "x", 0);
     groceries.setId(4L);
     Category rent =
-        new Category("Rent", "Housing", TransactionType.EXPENSE, CategoryColor.INDIGO, "x", 1);
+        new Category("Rent", "Housing", CategoryKind.EXPENSE, CategoryColor.INDIGO, "x", 1);
     rent.setId(5L);
     when(categoryService.getAllByAccount(account)).thenReturn(List.of(groceries, rent));
     when(transactionService.list(any(), any())).thenReturn(List.of());

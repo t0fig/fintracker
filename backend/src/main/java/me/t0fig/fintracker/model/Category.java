@@ -48,7 +48,7 @@ public class Category {
   private String groupName;
 
   @Enumerated(EnumType.STRING)
-  private TransactionType kind;
+  private CategoryKind kind;
 
   @Enumerated(EnumType.STRING)
   private CategoryColor color;
@@ -62,7 +62,7 @@ public class Category {
   public Category(
       @NonNull String name,
       @NonNull String groupName,
-      @NonNull TransactionType kind,
+      @NonNull CategoryKind kind,
       @NonNull CategoryColor color,
       @NonNull String icon,
       Integer position) {
@@ -86,13 +86,14 @@ public class Category {
     return category;
   }
 
-  public static Category imported(String name, TransactionType kind) {
-    return new Category(name, IMPORTED_GROUP, kind, CategoryColor.SLATE, IMPORTED_ICON, null);
+  public static Category imported(String name, TransactionType type) {
+    return new Category(
+        name, IMPORTED_GROUP, CategoryKind.of(type), CategoryColor.SLATE, IMPORTED_ICON, null);
   }
 
   public static List<Category> defaults() {
-    TransactionType in = TransactionType.INCOME;
-    TransactionType out = TransactionType.EXPENSE;
+    CategoryKind in = CategoryKind.INCOME;
+    CategoryKind out = CategoryKind.EXPENSE;
     return List.of(
         new Category("Salary", "Income", in, CategoryColor.EMERALD, "💼", 0),
         new Category("Side income", "Income", in, CategoryColor.TEAL, "🧾", 1),
@@ -107,7 +108,8 @@ public class Category {
         new Category("Entertainment", "Leisure", out, CategoryColor.FUCHSIA, "🎬", 10),
         new Category("Shopping", "Leisure", out, CategoryColor.ROSE, "🛍️", 11),
         new Category("Health", "Other", out, CategoryColor.RED, "💊", 12),
-        new Category("Fees", "Other", out, CategoryColor.SLATE, "🏦", 13));
+        new Category("Fees", "Other", out, CategoryColor.SLATE, "🏦", 13),
+        new Category("Transfers", "Other", CategoryKind.TRANSFER, CategoryColor.BLUE, "🔁", 14));
   }
 
   public void applyFrom(Category changes) {

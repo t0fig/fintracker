@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MAX_TEXT, type Category } from "#lib/api.ts";
   import type { TransactionDraft } from "#lib/utils/builders.ts";
-  import { groupCategories } from "#lib/utils/categories.ts";
+  import { fitsType, groupCategories } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
@@ -38,7 +38,7 @@
   const selected = $derived(categories.find((category) => String(category.id) === categoryId));
 
   $effect(() => {
-    if (selected && selected.kind !== type) categoryId = "";
+    if (selected && !fitsType(selected, type)) categoryId = "";
   });
 </script>
 

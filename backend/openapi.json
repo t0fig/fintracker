@@ -1398,7 +1398,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "income", "expense" ]
+            "enum" : [ "income", "expense", "transfer" ]
           },
           "name" : {
             "type" : "string",

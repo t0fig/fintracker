@@ -22,7 +22,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
-import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -61,7 +61,7 @@ class CategoryControllerTest {
   @Test
   void listingUsesLowercaseWireValuesAndTheGroupName() throws Exception {
     Category salary =
-        new Category("Salary", "Income", TransactionType.INCOME, CategoryColor.EMERALD, "💼", 0);
+        new Category("Salary", "Income", CategoryKind.INCOME, CategoryColor.EMERALD, "💼", 0);
     salary.setId(3L);
     when(categoryService.getAllByAccount(account)).thenReturn(List.of(salary));
 
@@ -93,7 +93,7 @@ class CategoryControllerTest {
         .andExpect(content().string("9"));
 
     assertThat(created.getValue().getName()).isEqualTo("Pets");
-    assertThat(created.getValue().getKind()).isEqualTo(TransactionType.EXPENSE);
+    assertThat(created.getValue().getKind()).isEqualTo(CategoryKind.EXPENSE);
     assertThat(created.getValue().getColor()).isEqualTo(CategoryColor.TEAL);
     assertThat(created.getValue().getPosition()).isNull();
   }

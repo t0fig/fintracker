@@ -2,7 +2,7 @@
   import { MAX_TEXT, type CategoryColor, type CategoryRequest } from "#lib/api.ts";
   import { CATEGORY_COLORS } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
-  import { TYPE_LABELS } from "#lib/utils/labels.ts";
+  import { KIND_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
@@ -21,7 +21,9 @@
   const error = (field: string) => fieldError(errors, field);
 
   // svelte-ignore state_referenced_locally
-  let kind = $state(initial.kind === "income" ? "income" : "expense");
+  let kind = $state(
+    initial.kind === "income" || initial.kind === "transfer" ? initial.kind : "expense"
+  );
   let color: CategoryColor = $state(
     CATEGORY_COLORS.find((option) => option === initial.color) ?? "slate"
   );
@@ -86,15 +88,23 @@
       <FieldMessage id="{id}-group" message={error("group")} />
     </label>
   </div>
-  <RadioGroup
-    bind:value={kind}
-    legend="Kind"
-    name="kind"
-    options={[
-      { value: "expense", label: TYPE_LABELS.expense },
-      { value: "income", label: TYPE_LABELS.income }
-    ]}
-  />
+  <div>
+    <RadioGroup
+      bind:value={kind}
+      legend="Kind"
+      name="kind"
+      options={[
+        { value: "expense", label: KIND_LABELS.expense },
+        { value: "income", label: KIND_LABELS.income },
+        { value: "transfer", label: KIND_LABELS.transfer }
+      ]}
+    />
+    {#if kind === "transfer"}
+      <p class="mt-2 max-w-48 text-xs text-muted">
+        Money moving between your own accounts. Counts in the balance, not in income or spending.
+      </p>
+    {/if}
+  </div>
   <fieldset class="max-w-72">
     <legend class="field-label">Colour</legend>
     <div class="flex flex-wrap gap-2">

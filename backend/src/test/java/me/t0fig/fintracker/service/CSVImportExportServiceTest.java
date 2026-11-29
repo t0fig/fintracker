@@ -15,6 +15,7 @@ import me.t0fig.fintracker.exception.WrongFilePasswordException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -98,7 +99,7 @@ class CSVImportExportServiceTest {
   void exportNamesTheCategory() {
     Transaction categorised = transaction(4.5);
     categorised.setCategory(
-        new Category("Eating out", "Food", TransactionType.EXPENSE, CategoryColor.ORANGE, "x", 0));
+        new Category("Eating out", "Food", CategoryKind.EXPENSE, CategoryColor.ORANGE, "x", 0));
     givenExported(categorised);
 
     assertThat(export(null, false, null, null).lines())

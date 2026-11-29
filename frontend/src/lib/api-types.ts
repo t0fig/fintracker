@@ -413,7 +413,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             /** @enum {string} */
-            kind: "income" | "expense";
+            kind: "income" | "expense" | "transfer";
             name: string;
             /** Format: int32 */
             position?: number;

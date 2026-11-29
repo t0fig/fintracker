@@ -84,8 +84,8 @@ class MigrationV5IT {
   }
 
   @Test
-  void everyExistingAccountGetsTheDefaultCategoriesAndDollars() {
-    migrate("5");
+  void everyExistingAccountEndsWithTheDefaultCategoriesAndDollars() {
+    migrate("6");
 
     List<Object> expected =
         Category.defaults().stream()
@@ -118,6 +118,23 @@ class MigrationV5IT {
     }
     assertThat(jdbc.queryForList("select distinct currency from accounts", String.class))
         .containsExactly("USD");
+  }
+
+  @Test
+  void anAccountWithItsOwnTransfersCategoryKeepsItAndGetsNoSecond() {
+    migrate("5");
+    jdbc.update(
+        "insert into categories (id, account_id, name, group_name, kind, color, icon, position)"
+            + " values (9000, 2, 'Transfers', 'Mine', 'EXPENSE', 'RED', 'x', 99)");
+
+    migrate("6");
+
+    assertThat(
+            jdbc.queryForList(
+                "select group_name || ' ' || kind from categories"
+                    + " where name = 'Transfers' order by account_id",
+                String.class))
+        .containsExactly("Other TRANSFER", "Mine EXPENSE");
   }
 
   @Test

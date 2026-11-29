@@ -24,6 +24,7 @@ import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,28 +72,37 @@ public class TransactionService {
   }
 
   public BigDecimal income(Account account, TransactionFilter filter) {
-    return total(account, filter.withType(TransactionType.INCOME));
+    return counted(account, filter.withType(TransactionType.INCOME));
   }
 
   public BigDecimal spending(Account account, TransactionFilter filter) {
-    return total(account, filter.withType(TransactionType.EXPENSE));
+    return counted(account, filter.withType(TransactionType.EXPENSE));
   }
 
   public BigDecimal balance(Account account) {
-    return income(account, TransactionFilter.NONE)
-        .subtract(spending(account, TransactionFilter.NONE));
+    return total(of(account, TransactionType.INCOME))
+        .subtract(total(of(account, TransactionType.EXPENSE)));
   }
 
-  private BigDecimal total(Account account, TransactionFilter filter) {
-    return transactionRepository
-        .sumAmount(TransactionSpecifications.filtered(account, filter))
-        .setScale(2, RoundingMode.HALF_UP);
+  private static Specification<Transaction> of(Account account, TransactionType type) {
+    return TransactionSpecifications.filtered(account, TransactionFilter.NONE.withType(type));
+  }
+
+  private BigDecimal counted(Account account, TransactionFilter filter) {
+    return total(
+        TransactionSpecifications.filtered(account, filter)
+            .and(TransactionSpecifications.countedInTotals()));
+  }
+
+  private BigDecimal total(Specification<Transaction> specification) {
+    return transactionRepository.sumAmount(specification).setScale(2, RoundingMode.HALF_UP);
   }
 
   public List<CategoryTotal> spendingByCategory(Account account, TransactionFilter filter) {
     return transactionRepository
         .sumAmountByCategory(
-            TransactionSpecifications.filtered(account, filter.withType(TransactionType.EXPENSE)))
+            TransactionSpecifications.filtered(account, filter.withType(TransactionType.EXPENSE))
+                .and(TransactionSpecifications.countedInTotals()))
         .stream()
         .map(t -> new CategoryTotal(t.categoryId(), t.amount().setScale(2, RoundingMode.HALF_UP)))
         .toList();

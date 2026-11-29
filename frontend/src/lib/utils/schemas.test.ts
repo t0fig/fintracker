@@ -199,6 +199,13 @@ describe("categorySchema", () => {
     expect(categorySchema.parse(form(valid))).toEqual(valid);
   });
 
+  it("accepts the transfer kind and nothing else beyond income and expense", () => {
+    expect(categorySchema.parse(form({ ...valid, kind: "transfer" })).kind).toBe("transfer");
+    expect(issues(categorySchema.safeParse(form({ ...valid, kind: "savings" })))).toEqual([
+      ["kind", "Please choose a kind!"]
+    ]);
+  });
+
   it("rejects a colour outside the palette and an empty icon", () => {
     expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold", icon: " " })))).toEqual([
       ["color", "Please choose a colour!"],

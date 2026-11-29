@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.repository;
 
 import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
@@ -9,6 +10,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -31,6 +34,14 @@ public final class TransactionSpecifications {
             cb.equal(root.get("account"), account),
             cb.isNotNull(root.get("category")),
             cb.lower(root.get("payee")).in(lowerCasePayees));
+  }
+
+  public static Specification<Transaction> countedInTotals() {
+    return (root, query, cb) -> {
+      Join<Transaction, Category> category = root.join("category", JoinType.LEFT);
+      return cb.or(
+          cb.isNull(category.get("id")), cb.notEqual(category.get("kind"), CategoryKind.TRANSFER));
+    };
   }
 
   public static Specification<Transaction> filtered(Account account, TransactionFilter filter) {

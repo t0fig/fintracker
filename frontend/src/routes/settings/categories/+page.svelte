@@ -13,7 +13,7 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { TYPE_LABELS } from "#lib/utils/labels.ts";
+  import { KIND_LABELS } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -55,7 +55,7 @@
               <CategoryIcon {category} />
               <span class="flex-1">
                 <span class="font-medium">{category.name}</span>
-                <span class="block text-xs text-muted">{TYPE_LABELS[category.kind]}</span>
+                <span class="block text-xs text-muted">{KIND_LABELS[category.kind]}</span>
               </span>
               <form action="?/move" class="flex" method="post" use:enhance={moving.enhance}>
                 <input name="id" type="hidden" value={category.id} />

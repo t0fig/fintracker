@@ -1,9 +1,14 @@
-import type { FrequencyType, Repetition, TransactionType } from "#lib/api.ts";
+import type { CategoryKind, FrequencyType, Repetition, TransactionType } from "#lib/api.ts";
 import { formatDate } from "#lib/utils/dates.ts";
 
 export const TYPE_LABELS: Record<TransactionType, string> = {
   income: "Income",
   expense: "Expense"
+};
+
+export const KIND_LABELS: Record<CategoryKind, string> = {
+  ...TYPE_LABELS,
+  transfer: "Transfer"
 };
 
 export const UNIT_LABELS: Record<FrequencyType, string> = {
