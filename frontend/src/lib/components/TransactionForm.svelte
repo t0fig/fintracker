@@ -1,9 +1,10 @@
 <script module lang="ts">
-  import type { Category, Tag, Transaction } from "#lib/api.ts";
+  import type { Category, Payee, Tag, Transaction } from "#lib/api.ts";
 
   export type TransactionFormData = {
     tags: Tag[];
     categories: Category[];
+    payees: Payee[];
     transaction?: Transaction;
   };
 
@@ -42,12 +43,14 @@
     onCancel?: () => void;
   } = $props();
 
+  const id = $props.id();
   // svelte-ignore state_referenced_locally
   const messagesId = onDone ? "dialog-messages" : MESSAGES_ID;
   const editing = $derived(Boolean(data.transaction));
 
   let failure: TransactionFormResult = $state();
   const shown = $derived(failure ?? form);
+  const formMessages = $derived(shown?.errors?.length ? { ...shown, errors: [] } : shown);
 
   const handle = (result: ActionResult) => {
     if (!onDone) return false;
@@ -67,22 +70,36 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  <Alerts form={shown} id={messagesId} />
+  <Alerts form={formMessages} id={messagesId} />
+  {#if shown?.errors?.length}
+    <p class="alert" role="alert">Check the highlighted fields.</p>
+  {/if}
   <form
     action={action ? `${action}${editing ? "?/save" : ""}` : editing ? "?/save" : undefined}
-    class="flex flex-col items-center gap-6"
+    class="flex flex-col gap-5"
     method="post"
     use:enhance={saving.enhance}
   >
     <TransactionFields
+      autofocus={Boolean(onDone) && !editing}
       categories={data.categories}
       errors={shown?.errors}
       initial={shown?.data
         ? transactionFromValues(shown.data)
         : (data.transaction ?? { date: todayIso() })}
+      payees={data.payees}
       tagSuggestions={data.tags.map((tag) => tag.name)}
     />
-    <div class="flex gap-3">
+    <div
+      class={[
+        "sticky z-10 flex items-center gap-3 border-t border-line bg-surface py-3",
+        onDone ? "-bottom-5 -mx-5 px-5" : "bottom-16 -mx-4 -mb-4 rounded-b-card px-4 lg:bottom-0"
+      ]}
+    >
+      {#if data.transaction}
+        <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
+      {/if}
+      <span class="flex-1"></span>
       {#if onCancel}
         <Button onclick={onCancel} type="button">Cancel</Button>
       {:else}
@@ -100,12 +117,11 @@
   {#if data.transaction}
     <form
       action="{action ?? ''}?/remove"
-      class="flex justify-center"
       data-confirm="Delete the transaction {data.transaction.payee}?"
+      hidden
+      id="{id}-delete"
       method="post"
       use:enhance={removing.enhance}
-    >
-      <Button disabled={removing.pending} variant="danger">Delete transaction</Button>
-    </form>
+    ></form>
   {/if}
 </div>

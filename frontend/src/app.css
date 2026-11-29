@@ -200,7 +200,7 @@
     @apply -mx-2 block rounded-lg px-2 py-1;
   }
   .dialog {
-    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(56rem,calc(100vw-2rem))] max-w-none flex-col rounded-card border border-line bg-surface p-0 text-fg shadow-xl backdrop:bg-black/40 open:flex;
+    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] max-w-none flex-col rounded-card border border-line bg-surface p-0 text-fg shadow-xl backdrop:bg-black/40 open:flex;
     transition:
       opacity 150ms,
       translate 150ms,

@@ -4,6 +4,7 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { navCurrent } from "#lib/utils/nav.ts";
+  import { openTransactionDialog } from "#lib/utils/dialog.ts";
 
   type Item = { href: string; label: string; icon: Component };
 
@@ -28,6 +29,7 @@
     aria-label="Add transaction"
     class="flex flex-col items-center justify-center py-1.5"
     href={resolve("/transactions/add")}
+    onclick={openTransactionDialog}
   >
     <span class="grid size-11 place-items-center rounded-full bg-accent text-on-accent shadow-card">
       <Plus aria-hidden="true" size={22} />

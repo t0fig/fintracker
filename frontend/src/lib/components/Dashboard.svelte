@@ -9,6 +9,7 @@
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { categoryShares, compareToLastMonth } from "#lib/utils/dashboard.ts";
+  import { openTransactionDialog } from "#lib/utils/dialog.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { monthLabel } from "#lib/utils/period.ts";
 
@@ -48,7 +49,9 @@
 <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader description="Your month so far" title={monthLabel(data.month)}>
     {#snippet actions()}
-      <Button href={resolve("/transactions/add")} variant="primary">Add</Button>
+      <Button href={resolve("/transactions/add")} onclick={openTransactionDialog} variant="primary">
+        Add
+      </Button>
     {/snippet}
   </PageHeader>
 
@@ -174,15 +177,23 @@
         {:else}
           <ul>
             {#each data.upcoming as row (row.id)}
-              <li class="flex items-center gap-3 border-t border-line px-4 py-2">
-                <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium">{row.transaction.payee}</span>
-                  <span class="block text-xs text-muted">
-                    {row.next_date ? formatDay(row.next_date, data.today) : ""}
+              <li class="border-t border-line">
+                <a
+                  aria-label="{row.transaction.payee}, {row.next_date
+                    ? formatDay(row.next_date, data.today)
+                    : ''}, edit"
+                  class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
+                  href={resolve("/recurring/modify/[id=integer]", { id: String(row.id) })}
+                >
+                  <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate font-medium">{row.transaction.payee}</span>
+                    <span class="block text-xs text-muted">
+                      {row.next_date ? formatDay(row.next_date, data.today) : ""}
+                    </span>
                   </span>
-                </span>
-                <Amount amount={row.transaction.amount} {currency} type={row.transaction.type} />
+                  <Amount amount={row.transaction.amount} {currency} type={row.transaction.type} />
+                </a>
               </li>
             {/each}
           </ul>
@@ -198,13 +209,20 @@
         </div>
         <ul>
           {#each data.recent as row (row.id)}
-            <li class="flex items-center gap-3 border-t border-line px-4 py-2">
-              <CategoryIcon category={categoryOf(row.category_id)} size="sm" />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate font-medium">{row.payee}</span>
-                <span class="block text-xs text-muted">{formatDay(row.date, data.today)}</span>
-              </span>
-              <Amount amount={row.amount} {currency} type={row.type} />
+            <li class="border-t border-line">
+              <a
+                aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
+                class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
+                href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                onclick={openTransactionDialog}
+              >
+                <CategoryIcon category={categoryOf(row.category_id)} size="sm" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium">{row.payee}</span>
+                  <span class="block text-xs text-muted">{formatDay(row.date, data.today)}</span>
+                </span>
+                <Amount amount={row.amount} {currency} type={row.type} />
+              </a>
             </li>
           {/each}
         </ul>

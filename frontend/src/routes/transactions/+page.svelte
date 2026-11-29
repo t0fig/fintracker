@@ -2,7 +2,6 @@
   import type { ActionData, PageData } from "./$types";
   import { onMount, untrack } from "svelte";
   import { enhance } from "$app/forms";
-  import { goto, preloadData, pushState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
@@ -20,18 +19,15 @@
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
-  import TransactionForm, {
-    type TransactionFormData
-  } from "#lib/components/TransactionForm.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
-  import Dialog from "#lib/ui/Dialog.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import Menu from "#lib/ui/Menu.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
+  import { openTransactionDialog, TRANSACTION_SAVED } from "#lib/utils/dialog.ts";
   import { filterEntries, filterQuery, PAGE_STEP, type Filter } from "#lib/utils/filters.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
@@ -42,13 +38,7 @@
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  const SAVED: Record<string, string> = {
-    added: "Transaction added.",
-    modified: "Transaction saved.",
-    deleted: "Transaction deleted.",
-    categorised: "Category updated."
-  };
-  const notice = savedNotice(SAVED);
+  const notice = savedNotice(TRANSACTION_SAVED);
   const messages = $derived(
     data.filterError ? { errorMsg: data.filterError } : (form ?? notice.current)
   );
@@ -79,54 +69,7 @@
     untrack(() => selectAll(false));
   });
 
-  let refreshAfterClose = false;
-
-  const openDialog = async (event: MouseEvent & { currentTarget: HTMLAnchorElement }) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-      return;
-    }
-    event.preventDefault();
-    const { href } = event.currentTarget;
-    const result = await preloadData(href);
-    if (result.type === "loaded" && result.status === 200) {
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the link's resolved href
-      pushState(href, { dialog: { href, data: result.data as TransactionFormData } });
-    } else {
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the link's resolved href
-      await goto(href);
-    }
-  };
-
-  const closeDialog = () => history.back();
-
-  let pendingSaved: string | null = null;
-  let pendingSimilar: string | null = null;
-
-  const savedFromDialog = (location: string) => {
-    const params = new URL(location, page.url.origin).searchParams;
-    pendingSaved = params.get("saved");
-    pendingSimilar = params.get("similar");
-    refreshAfterClose = true;
-    closeDialog();
-  };
-
-  $effect(() => {
-    if (!page.state.dialog && refreshAfterClose) {
-      refreshAfterClose = false;
-      const url = new URL(page.url.href);
-      for (const [key, value] of [
-        ["saved", pendingSaved],
-        ["similar", pendingSimilar]
-      ] as const) {
-        if (value) url.searchParams.set(key, value);
-        else url.searchParams.delete(key);
-      }
-      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the current list URL
-      goto(url, { refreshAll: true, reset: false, replace: true });
-    }
-  });
-
-  const dialogAction = (href: string) => new URL(href).pathname;
+  const openDialog = openTransactionDialog;
 
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
@@ -605,17 +548,3 @@
   </span>
   <Amount amount={row.amount} class="font-semibold" {currency} type={row.type} />
 {/snippet}
-
-{#if page.state.dialog}
-  <Dialog
-    onclose={closeDialog}
-    title={page.state.dialog.data.transaction ? "Edit transaction" : "New transaction"}
-  >
-    <TransactionForm
-      action={dialogAction(page.state.dialog.href)}
-      data={page.state.dialog.data}
-      onCancel={closeDialog}
-      onDone={savedFromDialog}
-    />
-  </Dialog>
-{/if}

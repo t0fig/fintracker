@@ -29,3 +29,4 @@ export type Tag = Complete<Schemas["TagDTO"]>;
 export type Category = Complete<Schemas["CategoryDTO"]>;
 export type CategoryTotal = Complete<Schemas["CategoryTotalDTO"]>;
 export type MonthTotal = Complete<Schemas["MonthTotalDTO"]>;
+export type Payee = Complete<Schemas["PayeeDTO"]>;

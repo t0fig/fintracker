@@ -37,7 +37,7 @@
 
 <div>
   <label class="field-label" for={id}>{label}</label>
-  <div class="input flex min-h-10 w-72 flex-wrap items-center gap-1 border px-2 py-1">
+  <div class="input flex min-h-10 w-full min-w-64 flex-wrap items-center gap-1 border px-2 py-1">
     {#each value as tag (tag)}
       <span class="chip">
         {tag}

@@ -5,6 +5,7 @@ import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import {
+  getPayees,
   getTransaction,
   modifyTransaction,
   removeTransaction
@@ -15,12 +16,13 @@ import { getCategories } from "#lib/utils/categoryRequests.ts";
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
   return loadOrFail(async () => {
-    const [transaction, tags, categories] = await Promise.all([
+    const [transaction, tags, categories, payees] = await Promise.all([
       getTransaction(event.params.id, accessToken),
       getTags(accessToken),
-      getCategories(accessToken)
+      getCategories(accessToken),
+      getPayees(accessToken)
     ]);
-    return { transaction, tags, categories };
+    return { transaction, tags, categories, payees };
   });
 };
 

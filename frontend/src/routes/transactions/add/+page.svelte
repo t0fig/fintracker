@@ -11,7 +11,7 @@
   <title>New transaction · Fintracker</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+<div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader title="New transaction" />
   <Card>
     <TransactionForm {data} {form} />

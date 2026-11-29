@@ -1,9 +1,10 @@
 <script lang="ts">
-  import { MAX_TEXT, type Category } from "#lib/api.ts";
+  import { MAX_TEXT, type Category, type Payee } from "#lib/api.ts";
   import type { TransactionDraft } from "#lib/utils/builders.ts";
   import { fitsType, groupCategories } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
+  import { findPayee, payeeNames } from "#lib/utils/payees.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TagInput from "#lib/components/TagInput.svelte";
@@ -14,13 +15,17 @@
     errors = [],
     tagSuggestions = [],
     categories = [],
-    withDate = true
+    payees = [],
+    withDate = true,
+    autofocus = false
   }: {
     initial?: TransactionDraft;
     errors?: { field: string; message: string }[];
     tagSuggestions?: string[];
     categories?: Category[];
+    payees?: Payee[];
     withDate?: boolean;
+    autofocus?: boolean;
   } = $props();
 
   const id = $props.id();
@@ -33,110 +38,141 @@
   let categoryId = $state(initial.category_id ? String(initial.category_id) : "");
   // svelte-ignore state_referenced_locally
   let tags: string[] = $state([...(initial.tags ?? [])]);
+  // svelte-ignore state_referenced_locally
+  let payee = $state(initial.payee ?? "");
+  // svelte-ignore state_referenced_locally
+  let amount: number | undefined = $state(initial.amount ?? undefined);
+  // svelte-ignore state_referenced_locally
+  let date = $state(initial.date ?? "");
+  // svelte-ignore state_referenced_locally
+  let memo = $state(initial.memo ?? "");
+  let categoryFromPayee = $state(false);
 
   const groups = $derived(groupCategories(categories, type));
   const selected = $derived(categories.find((category) => String(category.id) === categoryId));
+  const names = $derived(payeeNames(payees));
 
   $effect(() => {
     if (selected && !fitsType(selected, type)) categoryId = "";
   });
+
+  const learnFromPayee = () => {
+    if (categoryId && !categoryFromPayee) return;
+    const known = findPayee(payees, payee);
+    if (!known) return;
+    type = known.type;
+    categoryId = known.category_id === null ? "" : String(known.category_id);
+    categoryFromPayee = categoryId !== "";
+  };
 </script>
 
-<div class="flex flex-wrap items-start justify-center gap-6">
-  <div class="flex flex-col gap-3">
-    <label>
-      <span class="field-label">Payee</span>
-      <input
-        aria-describedby={error("payee") ? `${id}-payee` : undefined}
-        aria-invalid={Boolean(error("payee"))}
-        class="input w-56"
-        maxlength={MAX_TEXT}
-        name="payee"
-        required
-        type="text"
-        value={initial.payee ?? ""}
-      />
-      <FieldMessage id="{id}-payee" message={error("payee")} />
-    </label>
-    <label>
-      <span class="field-label">Amount</span>
-      <input
-        aria-describedby={error("amount") ? `${id}-amount` : undefined}
-        aria-invalid={Boolean(error("amount"))}
-        class="input w-56"
-        min="0.01"
-        name="amount"
-        required
-        step="0.01"
-        type="number"
-        value={initial.amount ?? ""}
-      />
-      <FieldMessage id="{id}-amount" message={error("amount")} />
-    </label>
-    {#if withDate}
-      <label>
-        <span class="field-label">Date</span>
-        <input
-          aria-describedby={error("date") ? `${id}-date` : undefined}
-          aria-invalid={Boolean(error("date"))}
-          class="input w-56"
-          name="date"
-          required
-          type="date"
-          value={initial.date ?? ""}
-        />
-        <FieldMessage id="{id}-date" message={error("date")} />
-      </label>
-    {/if}
-  </div>
-  <div class="flex flex-col gap-3">
+<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+  <label>
+    <span class="field-label">Amount</span>
+    <!-- svelte-ignore a11y_autofocus -->
+    <input
+      aria-describedby={error("amount") ? `${id}-amount` : undefined}
+      aria-invalid={Boolean(error("amount"))}
+      {autofocus}
+      bind:value={amount}
+      class="input w-full text-lg font-semibold tabular-nums"
+      inputmode="decimal"
+      min="0.01"
+      name="amount"
+      placeholder="0.00"
+      required
+      step="0.01"
+      type="number"
+    />
+    <FieldMessage id="{id}-amount" message={error("amount")} />
+  </label>
+  <div class="self-end">
     <RadioGroup
       bind:value={type}
+      hideLegend
       legend="Type"
       name="type"
       options={[
-        { value: "income", label: TYPE_LABELS.income },
-        { value: "expense", label: TYPE_LABELS.expense }
+        { value: "expense", label: TYPE_LABELS.expense },
+        { value: "income", label: TYPE_LABELS.income }
       ]}
     />
-    <label>
-      <span class="field-label">Category</span>
-      <span class="flex items-center gap-2">
-        <CategoryIcon category={selected} size="sm" />
-        <select
-          aria-describedby={error("category_id") ? `${id}-category` : undefined}
-          aria-invalid={Boolean(error("category_id"))}
-          bind:value={categoryId}
-          class="input w-48"
-          name="category_id"
-        >
-          <option value="">Uncategorised</option>
-          {#each groups as group (group.name)}
-            <optgroup label={group.name}>
-              {#each group.categories as category (category.id)}
-                <option value={String(category.id)}>{category.icon} {category.name}</option>
-              {/each}
-            </optgroup>
-          {/each}
-        </select>
-      </span>
-      <FieldMessage id="{id}-category" message={error("category_id")} />
-    </label>
   </div>
-  <div>
+  <label>
+    <span class="field-label">Payee</span>
+    <input
+      aria-describedby={error("payee") ? `${id}-payee` : undefined}
+      aria-invalid={Boolean(error("payee"))}
+      autocomplete="off"
+      bind:value={payee}
+      class="input w-full"
+      list="{id}-payees"
+      maxlength={MAX_TEXT}
+      name="payee"
+      oninput={learnFromPayee}
+      required
+      type="text"
+    />
+    <datalist id="{id}-payees">
+      {#each names as name (name)}
+        <option value={name}></option>
+      {/each}
+    </datalist>
+    <FieldMessage id="{id}-payee" message={error("payee")} />
+  </label>
+  <label>
+    <span class="field-label">{categoryFromPayee ? "Category, as last time" : "Category"}</span>
+    <span class="flex items-center gap-2">
+      <CategoryIcon category={selected} size="sm" />
+      <select
+        aria-describedby={error("category_id") ? `${id}-category` : undefined}
+        aria-invalid={Boolean(error("category_id"))}
+        bind:value={categoryId}
+        class="input w-full min-w-0"
+        name="category_id"
+        onchange={() => (categoryFromPayee = false)}
+      >
+        <option value="">Uncategorised</option>
+        {#each groups as group (group.name)}
+          <optgroup label={group.name}>
+            {#each group.categories as category (category.id)}
+              <option value={String(category.id)}>{category.icon} {category.name}</option>
+            {/each}
+          </optgroup>
+        {/each}
+      </select>
+    </span>
+    <FieldMessage id="{id}-category" message={error("category_id")} />
+  </label>
+  {#if withDate}
+    <label>
+      <span class="field-label">Date</span>
+      <input
+        aria-describedby={error("date") ? `${id}-date` : undefined}
+        aria-invalid={Boolean(error("date"))}
+        bind:value={date}
+        class="input w-full"
+        name="date"
+        required
+        type="date"
+      />
+      <FieldMessage id="{id}-date" message={error("date")} />
+    </label>
+  {/if}
+  <div class={[!withDate && "sm:col-span-2"]}>
     <TagInput bind:value={tags} label="Tags" name="tags" suggestions={tagSuggestions} />
     <FieldMessage id="{id}-tags" message={error("tags")} />
   </div>
-  <label>
+  <label class="sm:col-span-2">
     <span class="field-label">Memo</span>
     <textarea
       aria-describedby={error("memo") ? `${id}-memo` : undefined}
       aria-invalid={Boolean(error("memo"))}
-      class="input h-32 w-72"
+      bind:value={memo}
+      class="input w-full"
       maxlength={MAX_TEXT}
       name="memo"
-      rows="4">{initial.memo ?? ""}</textarea
-    >
+      rows="2"></textarea>
     <FieldMessage id="{id}-memo" message={error("memo")} />
   </label>
 </div>

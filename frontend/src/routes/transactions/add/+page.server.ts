@@ -4,18 +4,19 @@ import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
-import { addTransaction } from "#lib/utils/transactionRequests.ts";
+import { addTransaction, getPayees } from "#lib/utils/transactionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
   return loadOrFail(async () => {
-    const [tags, categories] = await Promise.all([
+    const [tags, categories, payees] = await Promise.all([
       getTags(accessToken),
-      getCategories(accessToken)
+      getCategories(accessToken),
+      getPayees(accessToken)
     ]);
-    return { tags, categories };
+    return { tags, categories, payees };
   });
 };
 
