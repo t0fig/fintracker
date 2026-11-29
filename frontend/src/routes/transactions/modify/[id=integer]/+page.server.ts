@@ -36,7 +36,8 @@ export const actions = {
       "Transaction saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/transactions?saved=modified");
+    const similar = result.data.category_id ? `&similar=${event.params.id}` : "";
+    redirect(303, `/transactions?saved=modified${similar}`);
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);

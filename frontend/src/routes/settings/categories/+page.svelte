@@ -14,7 +14,7 @@
   import { groupCategories } from "#lib/utils/categories.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
   import { KIND_LABELS } from "#lib/utils/labels.ts";
-  import { savedNotice } from "#lib/utils/notice.ts";
+  import { savedNotice } from "#lib/utils/notice.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -34,7 +34,7 @@
     description="Each transaction can have one. Deleting a category leaves its transactions uncategorised."
     title="Categories"
   />
-  <Alerts form={form ?? notice} />
+  <Alerts form={form ?? notice.current} />
 
   <Card aria-label="Your categories" class="flex flex-col gap-4">
     {#if groups.length === 0}

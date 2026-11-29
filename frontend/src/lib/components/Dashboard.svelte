@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ArrowDownToLine, Plus, Shapes } from "@lucide/svelte";
+  import { ArrowDownToLine, Plus, Shapes, Tags } from "@lucide/svelte";
   import { resolve } from "$app/paths";
   import type { Category, CategoryTotal, MonthTotal, Repetition, Transaction } from "#lib/api.ts";
   import MonthChart from "#lib/components/MonthChart.svelte";
@@ -30,6 +30,7 @@
       upcoming: Repetition[];
       recent: Transaction[];
       categories: Category[];
+      uncategorised: number;
     };
     currency: string;
   } = $props();
@@ -78,6 +79,27 @@
       </ol>
     </Card>
   {:else}
+    {#if data.uncategorised > 0}
+      <a
+        class="card flex items-center gap-3 p-3 hover:bg-subtle"
+        href="{resolve('/transactions')}?month=all&category_id=none&select=1"
+      >
+        <span
+          class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-fg"
+        >
+          <Tags aria-hidden="true" size={18} />
+        </span>
+        <span class="min-w-0 flex-1">
+          <span class="block font-semibold">
+            {data.uncategorised === 1
+              ? "1 transaction needs a category"
+              : `${data.uncategorised} transactions need a category`}
+          </span>
+          <span class="block text-xs text-muted">Pick several at once and set it in one go.</span>
+        </span>
+        <span class="text-sm font-medium text-accent-fg">Review</span>
+      </a>
+    {/if}
     <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
       <div class="card p-3">
         <dt class="text-xs font-medium text-muted">Spending</dt>

@@ -44,6 +44,12 @@ export const modifyTransaction = (
 export const removeTransaction = (id: string, accessToken: string) =>
   remove(`/transactions/${id}`, accessToken);
 
+export const categoriseTransactions = (
+  ids: number[],
+  categoryId: number | null,
+  accessToken: string
+) => post("/transactions/categorise", { ids, category_id: categoryId }, accessToken);
+
 export const getPdfReport = (query: URLSearchParams, accessToken: string) =>
   get("/report?" + query, accessToken);
 

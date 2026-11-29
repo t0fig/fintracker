@@ -1,6 +1,8 @@
 <script lang="ts">
-  import type { PageData } from "./$types";
-  import { goto, invalidateAll, preloadData, pushState } from "$app/navigation";
+  import type { ActionData, PageData } from "./$types";
+  import { onMount, untrack } from "svelte";
+  import { enhance } from "$app/forms";
+  import { goto, preloadData, pushState } from "$app/navigation";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
@@ -8,6 +10,7 @@
     ChevronLeft,
     ChevronRight,
     Download,
+    ListChecks,
     Receipt,
     Search
   } from "@lucide/svelte";
@@ -34,24 +37,47 @@
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import { groupByDay } from "#lib/utils/ledger.ts";
   import { ALL_TIME, monthLabel, shiftMonth } from "#lib/utils/period.ts";
-  import { savedNotice } from "#lib/utils/notice.ts";
+  import { savedNotice } from "#lib/utils/notice.svelte.ts";
+  import { createForm } from "#lib/utils/forms.svelte.ts";
 
-  let { data }: { data: PageData } = $props();
+  let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const SAVED: Record<string, string> = {
     added: "Transaction added.",
     modified: "Transaction saved.",
-    deleted: "Transaction deleted."
+    deleted: "Transaction deleted.",
+    categorised: "Category updated."
   };
   const notice = savedNotice(SAVED);
-  let dialogNotice: string | undefined = $state();
   const messages = $derived(
-    data.filterError
-      ? { errorMsg: data.filterError }
-      : dialogNotice
-        ? { successMsg: dialogNotice }
-        : notice
+    data.filterError ? { errorMsg: data.filterError } : (form ?? notice.current)
   );
+
+  const returnTo = $derived(page.url.pathname + page.url.search);
+  const notNowHref = $derived.by(() => {
+    const url = new URL(page.url.href);
+    url.searchParams.delete("similar");
+    return url.pathname + url.search;
+  });
+  const similarForm = createForm();
+  const bulkForm = createForm();
+  let selectedCount = $state(0);
+  let bulkList: HTMLElement | undefined = $state();
+  const countSelected = () => {
+    selectedCount = bulkList?.querySelectorAll("input[name=ids]:checked").length ?? 0;
+  };
+  const selectAll = (checked: boolean) => {
+    bulkList?.querySelectorAll<HTMLInputElement>("input[name=ids]").forEach((box) => {
+      box.checked = checked;
+    });
+    countSelected();
+  };
+  let hydrated = $state(false);
+  onMount(() => (hydrated = true));
+  $effect(() => {
+    void data.transactions;
+    untrack(() => selectAll(false));
+  });
 
   let refreshAfterClose = false;
 
@@ -60,7 +86,6 @@
       return;
     }
     event.preventDefault();
-    dialogNotice = undefined;
     const { href } = event.currentTarget;
     const result = await preloadData(href);
     if (result.type === "loaded" && result.status === 200) {
@@ -74,11 +99,13 @@
 
   const closeDialog = () => history.back();
 
-  let pendingNotice: string | undefined;
+  let pendingSaved: string | null = null;
+  let pendingSimilar: string | null = null;
 
   const savedFromDialog = (location: string) => {
-    const key = new URL(location, page.url.origin).searchParams.get("saved") ?? "";
-    pendingNotice = SAVED[key];
+    const params = new URL(location, page.url.origin).searchParams;
+    pendingSaved = params.get("saved");
+    pendingSimilar = params.get("similar");
     refreshAfterClose = true;
     closeDialog();
   };
@@ -86,7 +113,16 @@
   $effect(() => {
     if (!page.state.dialog && refreshAfterClose) {
       refreshAfterClose = false;
-      invalidateAll().then(() => (dialogNotice = pendingNotice));
+      const url = new URL(page.url.href);
+      for (const [key, value] of [
+        ["saved", pendingSaved],
+        ["similar", pendingSimilar]
+      ] as const) {
+        if (value) url.searchParams.set(key, value);
+        else url.searchParams.delete(key);
+      }
+      // eslint-disable-next-line svelte/no-navigation-without-resolve -- the current list URL
+      goto(url, { refreshAll: true, reset: false, replace: true });
     }
   });
 
@@ -146,6 +182,13 @@
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader title="Transactions">
     {#snippet actions()}
+      {#if data.selecting}
+        <Button href={href(data.filter)}>Done</Button>
+      {:else}
+        <Button href={href(data.filter, { select: "1" })}>
+          <ListChecks aria-hidden="true" size={16} /> Select
+        </Button>
+      {/if}
       <Menu label="Export" class="btn-secondary border border-line">
         {#snippet trigger()}
           <Download aria-hidden="true" size={16} /> Export
@@ -183,6 +226,28 @@
     {/snippet}
   </PageHeader>
   <Alerts form={messages} />
+
+  {#if data.similar && !data.selecting}
+    <form
+      action="?/similar"
+      class="card flex flex-wrap items-center gap-3 p-3"
+      method="post"
+      use:enhance={similarForm.enhance}
+    >
+      <input name="id" type="hidden" value={data.similar.id} />
+      <input name="return_to" type="hidden" value={returnTo} />
+      <p class="min-w-0 flex-1">
+        Set <strong>{data.similar.category}</strong> on {data.similar.count === 1
+          ? "the other uncategorised transaction"
+          : `the ${data.similar.count} other uncategorised transactions`} from
+        <strong>{data.similar.payee}</strong>?
+      </p>
+      <Button aria-busy={similarForm.pending} disabled={similarForm.pending} variant="primary">
+        Apply
+      </Button>
+      <Button href={notNowHref}>Not now</Button>
+    </form>
+  {/if}
 
   <div class="flex flex-wrap items-center gap-2">
     {#if data.period.kind === "month"}
@@ -412,53 +477,109 @@
   </div>
 
   <Card class="p-0">
-    {#each days as day (day.date)}
-      <section aria-labelledby="day-{day.date}">
-        <h3
-          class="flex justify-between border-b border-line bg-subtle px-4 py-1.5 text-xs font-medium text-muted first:rounded-t-card"
-          id="day-{day.date}"
+    <div bind:this={bulkList} onchange={countSelected}>
+      {#each days as day (day.date)}
+        <section aria-labelledby="day-{day.date}">
+          <h3
+            class="flex justify-between border-b border-line bg-subtle px-4 py-1.5 text-xs font-medium text-muted first:rounded-t-card"
+            id="day-{day.date}"
+          >
+            <span>{formatDay(day.date, data.today)}</span>
+            <span class="tabular-nums">{formatSigned(day.total, currency)}</span>
+          </h3>
+          <ul>
+            {#each day.transactions as row (row.id)}
+              {@const category =
+                row.category_id === null ? undefined : categoryById.get(row.category_id)}
+              <li class="border-b border-line last:border-b-0">
+                {#if data.selecting}
+                  <label
+                    class="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-subtle has-checked:bg-accent-soft"
+                  >
+                    <input
+                      aria-label="Select {row.payee}, {formatMoney(row.amount, currency, row.type)}"
+                      class="size-5 rounded"
+                      form="bulk"
+                      name="ids"
+                      type="checkbox"
+                      value={row.id}
+                    />
+                    {@render rowBody(row, category)}
+                  </label>
+                {:else}
+                  <a
+                    aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
+                    class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                    href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                    onclick={openDialog}
+                  >
+                    {@render rowBody(row, category)}
+                  </a>
+                {/if}
+              </li>
+            {/each}
+          </ul>
+        </section>
+      {:else}
+        <EmptyState
+          description="Add one, import a file, or pick another period or filter."
+          icon={Receipt}
+          title="No transactions here"
         >
-          <span>{formatDay(day.date, data.today)}</span>
-          <span class="tabular-nums">{formatSigned(day.total, currency)}</span>
-        </h3>
-        <ul>
-          {#each day.transactions as row (row.id)}
-            {@const category =
-              row.category_id === null ? undefined : categoryById.get(row.category_id)}
-            <li class="border-b border-line last:border-b-0">
-              <a
-                aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
-                class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
-                onclick={openDialog}
-              >
-                <CategoryIcon {category} />
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium">{row.payee}</span>
-                  <span class="block truncate text-xs text-muted">
-                    {secondLine(category, row.memo, row.tags)}
-                  </span>
-                </span>
-                <Amount amount={row.amount} class="font-semibold" {currency} type={row.type} />
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </section>
-    {:else}
-      <EmptyState
-        description="Add one, import a file, or pick another period or filter."
-        icon={Receipt}
-        title="No transactions here"
-      >
-        {#snippet action()}
-          <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
-            Add a transaction
-          </Button>
-        {/snippet}
-      </EmptyState>
-    {/each}
+          {#snippet action()}
+            <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
+              Add a transaction
+            </Button>
+          {/snippet}
+        </EmptyState>
+      {/each}
+    </div>
   </Card>
+
+  {#if data.selecting && days.length}
+    <form
+      action="?/categorise"
+      aria-label="Change the selected transactions"
+      class="sticky bottom-20 z-10 card flex flex-wrap items-center gap-2 p-2 shadow-card lg:bottom-4"
+      id="bulk"
+      method="post"
+      use:enhance={bulkForm.enhance}
+    >
+      <input name="return_to" type="hidden" value={returnTo} />
+      {#if hydrated}
+        <span aria-live="polite" class="px-2 text-sm font-medium tabular-nums">
+          {selectedCount} selected
+        </span>
+        <Button
+          onclick={() => selectAll(selectedCount < data.transactions.length)}
+          size="sm"
+          type="button"
+        >
+          {selectedCount < data.transactions.length ? "Select all" : "Clear"}
+        </Button>
+      {:else}
+        <span class="px-2 text-sm font-medium">Tick rows, then</span>
+      {/if}
+      <span class="flex-1"></span>
+      <label class="flex items-center gap-2">
+        <span class="sr-only">Category for the selected transactions</span>
+        <select class="input w-52" name="category_id" required>
+          <option disabled selected value="">Set category...</option>
+          <option value="none">Uncategorised</option>
+          {#each groupCategories(data.categories) as group (group.name)}
+            <optgroup label={group.name}>
+              {#each group.categories as category (category.id)}
+                <option value={String(category.id)}>{category.icon} {category.name}</option>
+              {/each}
+            </optgroup>
+          {/each}
+        </select>
+      </label>
+      <Button aria-busy={bulkForm.pending} disabled={bulkForm.pending} variant="primary">
+        Apply
+      </Button>
+    </form>
+  {/if}
 
   <p class="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
     Showing {data.transactions.length} of {data.total}
@@ -473,6 +594,17 @@
     {/if}
   </p>
 </div>
+
+{#snippet rowBody(row: PageData["transactions"][number], category: Category | undefined)}
+  <CategoryIcon {category} />
+  <span class="min-w-0 flex-1">
+    <span class="block truncate font-medium">{row.payee}</span>
+    <span class="block truncate text-xs text-muted">
+      {secondLine(category, row.memo, row.tags)}
+    </span>
+  </span>
+  <Amount amount={row.amount} class="font-semibold" {currency} type={row.type} />
+{/snippet}
 
 {#if page.state.dialog}
   <Dialog

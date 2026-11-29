@@ -136,3 +136,25 @@ export const repetitionSchema = zfd
 
 export type TransactionInput = z.infer<typeof transactionSchema>;
 export type RepetitionInput = z.infer<typeof repetitionSchema>;
+
+export const categoriseSchema = zfd.formData({
+  ids: zfd
+    .repeatableOfType(zfd.numeric(z.number().int().positive()))
+    .pipe(
+      z
+        .array(z.number())
+        .min(1, { error: "Choose at least one transaction!" })
+        .max(500, { error: "At most 500 transactions can be changed at once!" })
+    ),
+  category_id: zfd.text(
+    z
+      .union([z.literal("none"), z.string().regex(/^[1-9]\d*$/)], {
+        error: "Please choose a category!"
+      })
+      .transform((value) => (value === "none" ? null : Number(value)))
+  )
+});
+
+export const similarSchema = zfd.formData({
+  id: zfd.numeric(z.number().int().positive())
+});

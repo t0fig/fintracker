@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { apiQuery, exportRequest, filterQuery, readFilter, readLimit } from "#lib/utils/filters.ts";
+import {
+  apiQuery,
+  exportRequest,
+  filterQuery,
+  listReturn,
+  readFilter,
+  readId,
+  readLimit
+} from "#lib/utils/filters.ts";
 
 const today = "2026-11-27";
 
@@ -111,5 +119,33 @@ describe("exportRequest", () => {
 
     expect(request.encrypted).toBe(false);
     expect(request.password).toBeUndefined();
+  });
+});
+
+describe("listReturn", () => {
+  it("keeps the list query, drops a stale prompt and sets the notice", () => {
+    expect(
+      listReturn("/transactions?month=all&select=1&similar=4&saved=added", "categorised")
+    ).toBe("/transactions?month=all&select=1&saved=categorised");
+  });
+
+  it("falls back to the list for anything that is not the list", () => {
+    expect(listReturn("https://evil.example/transactions")).toBe("/transactions");
+    expect(listReturn("//evil.example")).toBe("/transactions");
+    expect(listReturn("/transactionsx")).toBe("/transactions");
+    expect(listReturn(undefined, "categorised")).toBe("/transactions?saved=categorised");
+  });
+});
+
+describe("readId", () => {
+  it("accepts positive whole numbers only", () => {
+    expect(readId("12")).toBe(12);
+    expect([readId(null), readId("0"), readId("-3"), readId("1.5"), readId("x")]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined
+    ]);
   });
 });

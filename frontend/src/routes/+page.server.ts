@@ -24,6 +24,7 @@ export const load: PageServerLoad = async (event) => {
   const thisMonth = range(monthBounds(month));
   const lastMonth = range(monthBounds(previousMonth));
   const recent = new URLSearchParams({ size: "5" });
+  const uncategorised = new URLSearchParams({ category_id: "none", size: "1" });
 
   return loadOrFail(async () => {
     const [
@@ -36,7 +37,8 @@ export const load: PageServerLoad = async (event) => {
       months,
       repetitions,
       latest,
-      categories
+      categories,
+      unsorted
     ] = await Promise.all([
       getBalance(accessToken),
       getIncome(accessToken, thisMonth),
@@ -47,7 +49,8 @@ export const load: PageServerLoad = async (event) => {
       getMonthlyTotals(6, accessToken),
       getRepetitions(accessToken),
       getTransactions(recent, accessToken),
-      getCategories(accessToken)
+      getCategories(accessToken),
+      getTransactions(uncategorised, accessToken)
     ]);
     return {
       dashboard: {
@@ -66,7 +69,8 @@ export const load: PageServerLoad = async (event) => {
           .sort((a, b) => (a.next_date ?? "").localeCompare(b.next_date ?? ""))
           .slice(0, 5),
         recent: latest.transactions,
-        categories
+        categories,
+        uncategorised: unsorted.total
       }
     };
   });

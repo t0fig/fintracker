@@ -74,6 +74,24 @@ export const readLimit = (params: URLSearchParams) => {
     : PAGE_STEP;
 };
 
+const LIST_PATH = /^\/transactions(\?|$)/;
+
+export const listReturn = (value: unknown, saved?: string): string => {
+  const url = new URL(
+    typeof value === "string" && LIST_PATH.test(value) ? value : "/transactions",
+    "http://list"
+  );
+  url.searchParams.delete("similar");
+  url.searchParams.delete("saved");
+  if (saved) url.searchParams.set("saved", saved);
+  return url.pathname + url.search;
+};
+
+export const readId = (value: string | null): number | undefined => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+};
+
 const number = (value: string) => (value === "" ? undefined : Number(value));
 const optional = <T>(values: T[]) => (values.length ? values : undefined);
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   accountSchema,
+  categoriseSchema,
   categorySchema,
   nameSchema,
   renameAccountSchema,
@@ -210,6 +211,29 @@ describe("categorySchema", () => {
     expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold", icon: " " })))).toEqual([
       ["color", "Please choose a colour!"],
       ["icon", "Icon is required!"]
+    ]);
+  });
+});
+
+describe("categoriseSchema", () => {
+  const posted = (ids: string[], category: string) => {
+    const data = form({ category_id: category });
+    for (const id of ids) data.append("ids", id);
+    return data;
+  };
+
+  it("reads the ticked ids and a category, with none as uncategorised", () => {
+    expect(categoriseSchema.parse(posted(["4", "9"], "7"))).toEqual({
+      ids: [4, 9],
+      category_id: 7
+    });
+    expect(categoriseSchema.parse(posted(["4"], "none")).category_id).toBeNull();
+  });
+
+  it("needs a row and a chosen category", () => {
+    expect(issues(categoriseSchema.safeParse(posted([], "")))).toEqual([
+      ["ids", "Choose at least one transaction!"],
+      ["category_id", "Please choose a category!"]
     ]);
   });
 });

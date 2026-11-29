@@ -13,7 +13,7 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { formatDay } from "#lib/utils/format.ts";
   import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
-  import { savedNotice } from "#lib/utils/notice.ts";
+  import { savedNotice } from "#lib/utils/notice.svelte.ts";
   import { byNextDate } from "#lib/utils/recurring.ts";
 
   let { data }: { data: PageData } = $props();
@@ -51,7 +51,7 @@
       <Button href={resolve("/recurring/add")} variant="primary">Add</Button>
     {/snippet}
   </PageHeader>
-  <Alerts form={notice} />
+  <Alerts form={notice.current} />
 
   {#each sections as section (section.name)}
     <Card aria-labelledby="section-{section.name}" class="p-0">
