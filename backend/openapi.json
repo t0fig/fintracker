@@ -351,6 +351,34 @@
         "tags" : [ "import-controller" ]
       }
     },
+    "/api/v1/imports/bank/check" : {
+      "post" : {
+        "operationId" : "importCheck",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BankImportRequestDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BankCheckDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "import-controller" ]
+      }
+    },
     "/api/v1/imports/bank/preview" : {
       "post" : {
         "operationId" : "importPreview",
@@ -1310,6 +1338,63 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "BankCheckDTO" : {
+        "type" : "object",
+        "properties" : {
+          "categorised" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "duplicates" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "imported" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BankCheckRowDTO"
+            }
+          },
+          "zero" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "BankCheckRowDTO" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number"
+          },
+          "category_id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "memo" : {
+            "type" : "string"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "new", "duplicate", "zero" ]
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "income", "expense" ]
+          }
+        }
       },
       "BankImportRequestDTO" : {
         "type" : "object",

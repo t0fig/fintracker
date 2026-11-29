@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/bank/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importCheck"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/bank/preview": {
         parameters: {
             query?: never;
@@ -397,6 +413,30 @@ export interface components {
             /** Format: int64 */
             id?: number;
             name: string;
+        };
+        BankCheckDTO: {
+            /** Format: int32 */
+            categorised?: number;
+            /** Format: int32 */
+            duplicates?: number;
+            /** Format: int32 */
+            imported?: number;
+            rows?: components["schemas"]["BankCheckRowDTO"][];
+            /** Format: int32 */
+            zero?: number;
+        };
+        BankCheckRowDTO: {
+            amount?: number;
+            /** Format: int64 */
+            category_id?: number | null;
+            /** Format: date */
+            date?: string;
+            memo?: string;
+            payee?: string;
+            /** @enum {string} */
+            status?: "new" | "duplicate" | "zero";
+            /** @enum {string} */
+            type?: "income" | "expense";
         };
         BankImportRequestDTO: {
             content: string;
@@ -847,6 +887,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BankImportResultDTO"];
+                };
+            };
+        };
+    };
+    importCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BankImportRequestDTO"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BankCheckDTO"];
                 };
             };
         };

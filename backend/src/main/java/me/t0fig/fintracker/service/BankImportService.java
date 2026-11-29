@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
@@ -36,24 +37,50 @@ public class BankImportService {
     this.transactionRepository = transactionRepository;
   }
 
-  public record Result(int imported, int duplicates, int zero, int categorised) {}
+  public record Result(int imported, int duplicates, int zero, int categorised) {
+
+    public static Result of(List<PlannedRow> planned) {
+      return new Result(
+          count(planned, PlannedRow.Status.NEW),
+          count(planned, PlannedRow.Status.DUPLICATE),
+          count(planned, PlannedRow.Status.ZERO),
+          (int)
+              planned.stream()
+                  .filter(p -> p.status() == PlannedRow.Status.NEW && p.categoryId() != null)
+                  .count());
+    }
+
+    private static int count(List<PlannedRow> planned, PlannedRow.Status status) {
+      return (int) planned.stream().filter(p -> p.status() == status).count();
+    }
+  }
+
+  @Transactional(readOnly = true)
+  public List<PlannedRow> plan(Account account, List<BankRow> rows) {
+    List<BankRow> nonZero = rows.stream().filter(row -> !row.isZero()).toList();
+    Set<String> existing = nonZero.isEmpty() ? Set.of() : existingKeys(account, nonZero);
+    Map<String, Long> learned = nonZero.isEmpty() ? Map.of() : learnedCategories(account, nonZero);
+    return rows.stream()
+        .map(row -> {
+          if (row.isZero()) {
+            return new PlannedRow(row, PlannedRow.Status.ZERO, null);
+          }
+          PlannedRow.Status status =
+              existing.contains(key(row)) ? PlannedRow.Status.DUPLICATE : PlannedRow.Status.NEW;
+          return new PlannedRow(row, status, learned.get(normal(row.payee()) + "|" + row.type()));
+        })
+        .toList();
+  }
 
   public Result importRows(Account account, List<BankRow> rows) {
-    List<BankRow> nonZero = rows.stream().filter(row -> !row.isZero()).toList();
-    int zero = rows.size() - nonZero.size();
-    if (nonZero.isEmpty()) {
-      return new Result(0, 0, zero, 0);
-    }
-    Set<String> existing = existingKeys(account, nonZero);
-    Map<String, Long> learned = learnedCategories(account, nonZero);
-    List<Transaction> toAdd =
-        nonZero.stream()
-            .filter(row -> !existing.contains(key(row)))
-            .map(row -> toTransaction(row, learned))
-            .toList();
-    transactionService.addAll(account, toAdd);
-    int categorised = (int) toAdd.stream().filter(t -> t.getCategory() != null).count();
-    return new Result(toAdd.size(), nonZero.size() - toAdd.size(), zero, categorised);
+    List<PlannedRow> planned = plan(account, rows);
+    transactionService.addAll(
+        account,
+        planned.stream()
+            .filter(p -> p.status() == PlannedRow.Status.NEW)
+            .map(BankImportService::toTransaction)
+            .toList());
+    return Result.of(planned);
   }
 
   private Set<String> existingKeys(Account account, List<BankRow> rows) {
@@ -84,15 +111,15 @@ public class BankImportService {
     return learned;
   }
 
-  private static Transaction toTransaction(BankRow row, Map<String, Long> learned) {
-    Long categoryId = learned.get(normal(row.payee()) + "|" + row.type());
+  private static Transaction toTransaction(PlannedRow planned) {
+    BankRow row = planned.row();
     return Transaction.builder()
         .date(row.date())
         .payee(row.payee())
         .memo(row.memo())
         .amount(row.amount())
         .type(row.type())
-        .category(categoryId == null ? null : Category.reference(categoryId))
+        .category(planned.categoryId() == null ? null : Category.reference(planned.categoryId()))
         .build();
   }
 

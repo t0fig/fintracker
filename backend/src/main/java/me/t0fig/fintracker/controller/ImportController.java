@@ -4,6 +4,8 @@ import jakarta.validation.Valid;
 import java.util.List;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.PlannedRow;
+import me.t0fig.fintracker.model.dto.BankCheckDTO;
 import me.t0fig.fintracker.model.dto.BankImportRequestDTO;
 import me.t0fig.fintracker.model.dto.BankImportResultDTO;
 import me.t0fig.fintracker.model.dto.BankMappingDTO;
@@ -48,17 +50,34 @@ public class ImportController {
             BankMappingDTO.of(BankStatementParser.guess(table, separator))));
   }
 
+  @PostMapping("/bank/check")
+  public ResponseEntity<BankCheckDTO> check(
+      Authentication auth, @Valid @RequestBody BankImportRequestDTO request) {
+    List<PlannedRow> planned =
+        bankImportService.plan(userService.getCurrentAccountOfUser(auth), rows(request));
+    BankImportService.Result result = BankImportService.Result.of(planned);
+    return ResponseEntity.ok(
+        new BankCheckDTO(
+            result.imported(),
+            result.duplicates(),
+            result.zero(),
+            result.categorised(),
+            planned.stream().map(PlannedRow::toDTO).toList()));
+  }
+
   @PostMapping("/bank")
   public ResponseEntity<BankImportResultDTO> importStatement(
       Authentication auth, @Valid @RequestBody BankImportRequestDTO request) {
-    BankMapping mapping = request.mapping().toMapping();
-    List<BankRow> rows =
-        BankStatementParser.parse(
-            BankStatementParser.read(request.content(), mapping.separator()), mapping);
     BankImportService.Result result =
-        bankImportService.importRows(userService.getCurrentAccountOfUser(auth), rows);
+        bankImportService.importRows(userService.getCurrentAccountOfUser(auth), rows(request));
     return ResponseEntity.ok(
         new BankImportResultDTO(
             result.imported(), result.duplicates(), result.zero(), result.categorised()));
+  }
+
+  private static List<BankRow> rows(BankImportRequestDTO request) {
+    BankMapping mapping = request.mapping().toMapping();
+    return BankStatementParser.parse(
+        BankStatementParser.read(request.content(), mapping.separator()), mapping);
   }
 }

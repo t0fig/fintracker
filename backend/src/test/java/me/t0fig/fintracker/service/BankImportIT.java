@@ -2,6 +2,7 @@ package me.t0fig.fintracker.service;
 
 import static me.t0fig.fintracker.Money.money;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -10,6 +11,7 @@ import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
@@ -68,6 +70,34 @@ class BankImportIT extends AbstractPostgresIT {
 
   private static BankRow row(String payee, String amount, TransactionType type, LocalDate date) {
     return new BankRow(date, payee, "", money(amount), type);
+  }
+
+  @Test
+  void checkingMarksEachRowAndWritesNothing() {
+    existing(
+        "Corner Market", TransactionType.EXPENSE, "30.00", LocalDate.of(2026, 10, 20), groceries);
+    existing("Employer Inc", TransactionType.INCOME, "3200.00", LocalDate.of(2026, 11, 1), null);
+
+    List<PlannedRow> planned =
+        bankImportService.plan(
+            account(),
+            List.of(
+                row("corner market", "64.20", TransactionType.EXPENSE, LocalDate.of(2026, 11, 3)),
+                row("EMPLOYER INC", "3200.00", TransactionType.INCOME, LocalDate.of(2026, 11, 1)),
+                row("Bank", "0.00", TransactionType.INCOME, LocalDate.of(2026, 11, 2))));
+
+    assertThat(planned)
+        .extracting(PlannedRow::status, PlannedRow::categoryId)
+        .containsExactly(
+            tuple(PlannedRow.Status.NEW, groceries),
+            tuple(PlannedRow.Status.DUPLICATE, null),
+            tuple(PlannedRow.Status.ZERO, null));
+    assertThat(BankImportService.Result.of(planned))
+        .isEqualTo(new BankImportService.Result(1, 1, 1, 1));
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from transactions where account_id = ?", Integer.class, accountId))
+        .isEqualTo(2);
   }
 
   @Test

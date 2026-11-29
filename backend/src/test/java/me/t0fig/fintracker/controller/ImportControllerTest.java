@@ -4,6 +4,7 @@ import static me.t0fig.fintracker.controller.JwtFixture.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -16,6 +17,7 @@ import java.util.List;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.service.BankImportService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,6 +95,37 @@ class ImportControllerTest {
         .singleElement()
         .extracting(BankRow::payee)
         .isEqualTo("Corner Market");
+  }
+
+  @Test
+  void aCheckReturnsEveryInterpretedRowWithItsStatus() throws Exception {
+    when(bankImportService.plan(eq(account), any()))
+        .thenAnswer(invocation -> {
+          List<BankRow> rows = invocation.getArgument(1);
+          return List.of(new PlannedRow(rows.getFirst(), PlannedRow.Status.DUPLICATE, 5L));
+        });
+
+    mockMvc
+        .perform(
+            post("/api/v1/imports/bank/check")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"content\":\""
+                        + CSV
+                        + "\",\"mapping\":{\"separator\":\";\",\"date_column\":\"Date\","
+                        + "\"date_format\":\"dd.MM.uuuu\",\"payee_column\":\"Payee\","
+                        + "\"amount_column\":\"Amount\",\"decimal_comma\":true}}")
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.imported").value(0))
+        .andExpect(jsonPath("$.duplicates").value(1))
+        .andExpect(jsonPath("$.rows[0].date").value("2026-11-03"))
+        .andExpect(jsonPath("$.rows[0].payee").value("Corner Market"))
+        .andExpect(jsonPath("$.rows[0].amount").value(64.2))
+        .andExpect(jsonPath("$.rows[0].type").value("expense"))
+        .andExpect(jsonPath("$.rows[0].category_id").value(5))
+        .andExpect(jsonPath("$.rows[0].status").value("duplicate"));
+    verify(bankImportService, never()).importRows(any(), any());
   }
 
   @Test
