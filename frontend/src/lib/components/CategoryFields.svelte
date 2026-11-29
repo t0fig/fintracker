@@ -1,11 +1,12 @@
 <script lang="ts">
   import { MAX_TEXT, type CategoryColor, type CategoryRequest } from "#lib/api.ts";
-  import { CATEGORY_COLORS } from "#lib/utils/categories.ts";
+  import { CATEGORY_COLORS, CATEGORY_ICONS } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { KIND_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
+  import Menu from "#lib/ui/Menu.svelte";
 
   let {
     initial = {},
@@ -31,64 +32,88 @@
   let icon = $state(String(initial.icon ?? ""));
   // svelte-ignore state_referenced_locally
   let name = $state(String(initial.name ?? ""));
+  // svelte-ignore state_referenced_locally
+  let group = $state(String(initial.group ?? ""));
+
+  const pick = (event: MouseEvent & { currentTarget: HTMLButtonElement }, emoji: string) => {
+    icon = emoji;
+    event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+  };
 </script>
 
-<div class="flex flex-wrap items-start gap-6">
-  <div class="flex flex-col gap-3">
-    <div class="flex items-end gap-3">
+<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+  <label class="sm:col-span-2">
+    <span class="field-label">Name</span>
+    <span class="flex items-center gap-3">
       <CategoryIcon category={icon ? { name: name || "New category", icon, color } : null} />
-      <label>
-        <span class="field-label">Icon</span>
-        <input
-          aria-describedby="{id}-icon-hint{error('icon') ? ` ${id}-icon` : ''}"
-          aria-invalid={Boolean(error("icon"))}
-          bind:value={icon}
-          class="input w-20 text-center"
-          maxlength="16"
-          name="icon"
-          required
-          type="text"
-        />
-      </label>
-    </div>
-    <span class="text-xs text-muted" id="{id}-icon-hint">One emoji, for example 🛒</span>
-    <FieldMessage id="{id}-icon" message={error("icon")} />
-    <label>
-      <span class="field-label">Name</span>
       <input
         aria-describedby={error("name") ? `${id}-name` : undefined}
         aria-invalid={Boolean(error("name"))}
         bind:value={name}
-        class="input w-56"
+        class="input w-full"
         maxlength={MAX_TEXT}
         name="name"
         required
         type="text"
       />
-      <FieldMessage id="{id}-name" message={error("name")} />
-    </label>
-    <label>
-      <span class="field-label">Group</span>
+    </span>
+    <FieldMessage id="{id}-name" message={error("name")} />
+  </label>
+  <div>
+    <label class="field-label" for="{id}-icon">Icon</label>
+    <div class="flex items-center gap-2">
       <input
-        aria-describedby={error("group") ? `${id}-group` : undefined}
-        aria-invalid={Boolean(error("group"))}
-        class="input w-56"
-        list="{id}-groups"
-        maxlength={MAX_TEXT}
-        name="group"
+        aria-describedby="{id}-icon-hint{error('icon') ? ` ${id}-icon-error` : ''}"
+        aria-invalid={Boolean(error("icon"))}
+        bind:value={icon}
+        class="input w-20 text-center text-lg"
+        id="{id}-icon"
+        maxlength="16"
+        name="icon"
         required
         type="text"
-        value={initial.group ?? ""}
       />
-      <datalist id="{id}-groups">
-        {#each groups as group (group)}
-          <option value={group}></option>
-        {/each}
-      </datalist>
-      <FieldMessage id="{id}-group" message={error("group")} />
-    </label>
+      <Menu align="start" class="btn-secondary border border-line" label="Choose an icon">
+        {#snippet trigger()}Choose{/snippet}
+        <div class="grid grid-cols-8 gap-1 p-1">
+          {#each CATEGORY_ICONS as emoji (emoji)}
+            <button
+              aria-label="Use {emoji}"
+              aria-pressed={icon === emoji}
+              class="grid size-9 place-items-center rounded-lg text-lg hover:bg-subtle aria-pressed:bg-accent-soft"
+              onclick={(event) => pick(event, emoji)}
+              type="button"
+            >
+              {emoji}
+            </button>
+          {/each}
+        </div>
+      </Menu>
+    </div>
+    <span class="text-xs text-muted" id="{id}-icon-hint">One emoji, typed or chosen.</span>
+    <FieldMessage id="{id}-icon-error" message={error("icon")} />
   </div>
-  <div>
+  <label>
+    <span class="field-label">Group</span>
+    <input
+      aria-describedby={error("group") ? `${id}-group` : undefined}
+      aria-invalid={Boolean(error("group"))}
+      bind:value={group}
+      class="input w-full"
+      list="{id}-groups"
+      maxlength={MAX_TEXT}
+      name="group"
+      required
+      type="text"
+    />
+    <datalist id="{id}-groups">
+      {#each groups as group (group)}
+        <option value={group}></option>
+      {/each}
+    </datalist>
+    <FieldMessage id="{id}-group" message={error("group")} />
+  </label>
+  <div class="sm:col-span-2">
     <RadioGroup
       bind:value={kind}
       legend="Kind"
@@ -100,12 +125,12 @@
       ]}
     />
     {#if kind === "transfer"}
-      <p class="mt-2 max-w-48 text-xs text-muted">
-        Money moving between your own accounts. Counts in the balance, not in income or spending.
+      <p class="mt-2 text-xs text-muted">
+        Money moving between your own accounts. It counts in the balance, not in income or spending.
       </p>
     {/if}
   </div>
-  <fieldset class="max-w-72">
+  <fieldset class="sm:col-span-2">
     <legend class="field-label">Colour</legend>
     <div class="flex flex-wrap gap-2">
       {#each CATEGORY_COLORS as option (option)}

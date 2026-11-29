@@ -1,28 +1,30 @@
 import type { Actions, PageServerLoad } from "./$types";
-import { categorySchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { failed, invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { failed, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { moveCategory } from "#lib/utils/categories.ts";
-import {
-  addCategory,
-  applyCategoryUpdates,
-  getCategories,
-  removeCategory
-} from "#lib/utils/categoryRequests.ts";
+import { applyCategoryUpdates, getCategories } from "#lib/utils/categoryRequests.ts";
+import { monthBounds, todayIso } from "#lib/utils/period.ts";
+import { getSpendingByCategory } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
-  return loadOrFail(async () => ({ categories: await getCategories(accessToken) }));
+  const thisMonth = new URLSearchParams(monthBounds(todayIso().slice(0, 7)));
+  return loadOrFail(async () => {
+    const [categories, spending] = await Promise.all([
+      getCategories(accessToken),
+      getSpendingByCategory(thisMonth, accessToken)
+    ]);
+    return {
+      categories,
+      spending: Object.fromEntries(
+        spending.flatMap((row) => (row.category_id === null ? [] : [[row.category_id, row.amount]]))
+      ) as Record<number, number>,
+      reordering: event.url.searchParams.get("reorder") === "1"
+    };
+  });
 };
 
 export const actions = {
-  add: async (event) => {
-    const accessToken = getAccessToken(event);
-    const form = await event.request.formData();
-    const result = categorySchema.safeParse(form);
-    if (!result.success) return invalid(form, result.error.issues);
-    return submit(form, () => addCategory(result.data, accessToken), "Category added.");
-  },
   move: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
@@ -35,11 +37,5 @@ export const actions = {
     }
     const updates = moveCategory(categories, Number(form.get("id")), direction);
     return submit(form, () => applyCategoryUpdates(updates, accessToken), "Category moved.");
-  },
-  remove: async (event) => {
-    const accessToken = getAccessToken(event);
-    const form = await event.request.formData();
-    const id = String(form.get("id"));
-    return submit(form, () => removeCategory(id, accessToken), "Category deleted.");
   }
 } satisfies Actions;

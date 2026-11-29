@@ -21,6 +21,49 @@ export const CATEGORY_COLORS = [
   "rose"
 ] as const satisfies readonly CategoryColor[];
 
+export const CATEGORY_ICONS = [
+  "💼",
+  "🧾",
+  "💰",
+  "🎁",
+  "🏠",
+  "💡",
+  "💧",
+  "📶",
+  "🛒",
+  "🍽️",
+  "☕",
+  "🍺",
+  "🚆",
+  "🚗",
+  "⛽",
+  "✈️",
+  "🏨",
+  "🎧",
+  "🎬",
+  "🎮",
+  "📚",
+  "🛍️",
+  "👕",
+  "💊",
+  "🏥",
+  "🏋️",
+  "💇",
+  "🐾",
+  "👶",
+  "🎓",
+  "🏦",
+  "💳",
+  "📱",
+  "💻",
+  "🔧",
+  "🎉",
+  "❤️",
+  "🔁",
+  "📥",
+  "🧹"
+] as const;
+
 export type CategoryGroup = { name: string; categories: Category[] };
 
 const byPosition = (a: Category, b: Category) => a.position - b.position || a.id - b.id;

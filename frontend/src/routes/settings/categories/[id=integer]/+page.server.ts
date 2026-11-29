@@ -3,7 +3,12 @@ import type { Actions, PageServerLoad } from "./$types";
 import { categorySchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
-import { getCategories, getCategory, modifyCategory } from "#lib/utils/categoryRequests.ts";
+import {
+  getCategories,
+  getCategory,
+  modifyCategory,
+  removeCategory
+} from "#lib/utils/categoryRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
@@ -17,7 +22,7 @@ export const load: PageServerLoad = async (event) => {
 };
 
 export const actions = {
-  default: async (event) => {
+  save: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
     const result = categorySchema.safeParse(form);
@@ -29,5 +34,16 @@ export const actions = {
     );
     if (isActionFailure(outcome)) return outcome;
     redirect(303, "/settings/categories?saved=modified");
+  },
+  remove: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const outcome = await submit(
+      form,
+      () => removeCategory(event.params.id, accessToken),
+      "Category deleted."
+    );
+    if (isActionFailure(outcome)) return outcome;
+    redirect(303, "/settings/categories?saved=deleted");
   }
 } satisfies Actions;
