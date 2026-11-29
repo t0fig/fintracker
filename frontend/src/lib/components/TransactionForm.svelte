@@ -22,6 +22,7 @@
   import type { ActionResult } from "$app/forms";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
+  import { Repeat } from "@lucide/svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import TransactionFields from "#lib/components/TransactionFields.svelte";
   import Button from "#lib/ui/Button.svelte";
@@ -98,6 +99,15 @@
     >
       {#if data.transaction}
         <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
+        <Button
+          aria-label="Make recurring"
+          href="{resolve('/recurring/add')}?from={data.transaction.id}"
+          title="Make recurring"
+          variant="ghost"
+        >
+          <Repeat aria-hidden="true" size={16} />
+          <span class="hidden sm:inline">Make recurring</span>
+        </Button>
       {/if}
       <span class="flex-1"></span>
       {#if onCancel}

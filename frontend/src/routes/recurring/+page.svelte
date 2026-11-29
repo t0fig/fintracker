@@ -14,7 +14,7 @@
   import { formatDay } from "#lib/utils/format.ts";
   import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.svelte.ts";
-  import { byNextDate } from "#lib/utils/recurring.ts";
+  import { byNextDate, monthlyTotals } from "#lib/utils/recurring.ts";
 
   let { data }: { data: PageData } = $props();
 
@@ -27,6 +27,7 @@
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   const sections = $derived(byNextDate(data.repetitions));
+  const perMonth = $derived(monthlyTotals(data.repetitions, data.categories));
 
   const schedule = (row: Repetition) =>
     [
@@ -44,7 +45,7 @@
 
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader
-    description="Each one adds its transactions on their dates, including today's."
+    description="Each one adds its transaction on its dates, including today's."
     title="Recurring"
   >
     {#snippet actions()}
@@ -52,6 +53,21 @@
     {/snippet}
   </PageHeader>
   <Alerts form={notice.current} />
+
+  {#if perMonth.income || perMonth.spending}
+    <dl aria-label="Each month, about" class="grid grid-cols-2 gap-3">
+      <div class="card p-3">
+        <dt class="text-xs font-medium text-muted">Going out each month, about</dt>
+        <dd class="mt-1 text-xl font-bold"><Amount amount={perMonth.spending} {currency} /></dd>
+      </div>
+      <div class="card p-3">
+        <dt class="text-xs font-medium text-muted">Coming in each month, about</dt>
+        <dd class="mt-1 text-xl font-bold">
+          <Amount amount={perMonth.income} class="amount-income" {currency} />
+        </dd>
+      </div>
+    </dl>
+  {/if}
 
   {#each sections as section (section.name)}
     <Card aria-labelledby="section-{section.name}" class="p-0">

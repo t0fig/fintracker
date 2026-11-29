@@ -11,16 +11,18 @@ import {
 } from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { getPayees } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
   return loadOrFail(async () => {
-    const [repetition, tags, categories] = await Promise.all([
+    const [repetition, tags, categories, payees] = await Promise.all([
       getRepetition(event.params.id, accessToken),
       getTags(accessToken),
-      getCategories(accessToken)
+      getCategories(accessToken),
+      getPayees(accessToken)
     ]);
-    return { repetition, tags, categories };
+    return { repetition, tags, categories, payees };
   });
 };
 

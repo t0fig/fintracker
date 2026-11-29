@@ -3,19 +3,34 @@ import type { Actions, PageServerLoad } from "./$types";
 import { repetitionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
-import { buildRepetition } from "#lib/utils/builders.ts";
+import { buildRepetition, type RepetitionDraft } from "#lib/utils/builders.ts";
+import { readId } from "#lib/utils/filters.ts";
+import { todayIso } from "#lib/utils/period.ts";
+import { nextMonthSameDay } from "#lib/utils/recurring.ts";
 import { addRepetition } from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { getPayees, getTransaction } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
+  const fromId = readId(event.url.searchParams.get("from"));
   return loadOrFail(async () => {
-    const [tags, categories] = await Promise.all([
+    const [tags, categories, payees, source] = await Promise.all([
       getTags(accessToken),
-      getCategories(accessToken)
+      getCategories(accessToken),
+      getPayees(accessToken),
+      fromId ? getTransaction(String(fromId), accessToken) : undefined
     ]);
-    return { tags, categories };
+    const initial: RepetitionDraft = source
+      ? {
+          start_date: nextMonthSameDay(source.date),
+          frequency: { type: "monthly", value: 1 },
+          ending_condition: { ending_type: "never" },
+          transaction: { ...source, date: undefined }
+        }
+      : { start_date: todayIso(), frequency: { type: "monthly", value: 1 } };
+    return { tags, categories, payees, initial, from: source?.payee };
   });
 };
 
