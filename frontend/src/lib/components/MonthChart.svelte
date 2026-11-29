@@ -7,6 +7,8 @@
   const HEIGHT = 120;
   const BAR = 14;
   const GROUP = 56;
+  const slots = $derived(Math.max(6, months.length));
+  const offset = $derived(((slots - months.length) * GROUP) / 2);
   const peak = $derived(Math.max(1, ...months.flatMap((m) => [m.income, m.spending])));
   const height = (value: number) => Math.max(value > 0 ? 2 : 0, (value / peak) * HEIGHT);
   const label = (month: string) =>
@@ -28,10 +30,11 @@
     aria-hidden="true"
     class="w-full"
     preserveAspectRatio="xMidYMax meet"
-    viewBox="0 0 {months.length * GROUP} {HEIGHT + 20}"
+    viewBox="0 0 {slots * GROUP} {HEIGHT + 20}"
   >
     {#each months as month, index (month.month)}
-      {@const x = index * GROUP + (GROUP - 2 * BAR - 4) / 2}
+      {@const left = offset + index * GROUP}
+      {@const x = left + (GROUP - 2 * BAR - 4) / 2}
       <rect
         class="fill-income"
         height={height(month.income)}
@@ -51,7 +54,7 @@
       <text
         class="fill-muted text-[11px]"
         text-anchor="middle"
-        x={index * GROUP + GROUP / 2}
+        x={left + GROUP / 2}
         y={HEIGHT + 16}
       >
         {label(month.month)}

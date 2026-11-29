@@ -1,4 +1,4 @@
-import type { Category } from "#lib/api.ts";
+import type { Category, MonthTotal } from "#lib/api.ts";
 
 export type CategoryShare = {
   key: string;
@@ -50,4 +50,10 @@ export const compareToLastMonth = (
   const percent = Math.round((Math.abs(difference) / previous) * 100);
   const amount = format(Math.abs(difference));
   return `${amount} ${difference > 0 ? "more" : "less"} than ${previousName} (${percent}%)`;
+};
+
+export const fromFirstActive = (months: MonthTotal[], minimum = 3): MonthTotal[] => {
+  const first = months.findIndex((month) => month.income > 0 || month.spending > 0);
+  if (first === -1) return months;
+  return months.slice(Math.min(first, Math.max(0, months.length - minimum)));
 };

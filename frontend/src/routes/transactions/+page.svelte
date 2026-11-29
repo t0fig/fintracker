@@ -129,9 +129,8 @@
   });
 
   const secondLine = (category: Category | undefined, memo: string, tags: string[]) =>
-    [category?.name ?? "Uncategorised", memo, ...tags.map((tag) => `#${tag}`)]
-      .filter(Boolean)
-      .join(" · ");
+    [category?.name, memo, ...tags.map((tag) => `#${tag}`)].filter(Boolean).join(" · ");
+  const showMonths = $derived(data.period.kind !== "month");
 
   let exportEncrypted = $state(false);
 </script>
@@ -434,14 +433,23 @@
 
   <Card class="p-0">
     <div bind:this={bulkList} onchange={countSelected}>
-      {#each days as day (day.date)}
+      {#each days as day, index (day.date)}
+        {#if showMonths && (index === 0 || days[index - 1].date.slice(0, 7) !== day.date.slice(0, 7))}
+          <h2
+            class="border-b border-line px-4 pt-3 pb-1.5 text-sm font-semibold first:rounded-t-card"
+          >
+            {monthLabel(day.date.slice(0, 7))}
+          </h2>
+        {/if}
         <section aria-labelledby="day-{day.date}">
           <h3
             class="flex justify-between border-b border-line bg-subtle px-4 py-1.5 text-xs font-medium text-muted first:rounded-t-card"
             id="day-{day.date}"
           >
             <span>{formatDay(day.date, data.today)}</span>
-            <span class="tabular-nums">{formatSigned(day.total, currency)}</span>
+            {#if day.transactions.length > 1}
+              <span class="tabular-nums">{formatSigned(day.total, currency)}</span>
+            {/if}
           </h3>
           <ul>
             {#each day.transactions as row (row.id)}
@@ -464,7 +472,11 @@
                   </label>
                 {:else}
                   <a
-                    aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
+                    aria-label="{row.payee}, {formatMoney(
+                      row.amount,
+                      currency,
+                      row.type
+                    )}, {category?.name ?? 'uncategorised'}, edit"
                     class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                     href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
                     onclick={openDialog}
@@ -552,12 +564,13 @@
 </div>
 
 {#snippet rowBody(row: PageData["transactions"][number], category: Category | undefined)}
+  {@const details = secondLine(category, row.memo, row.tags)}
   <CategoryIcon {category} />
   <span class="min-w-0 flex-1">
     <span class="block truncate font-medium">{row.payee}</span>
-    <span class="block truncate text-xs text-muted">
-      {secondLine(category, row.memo, row.tags)}
-    </span>
+    {#if details}
+      <span class="block truncate text-xs text-muted">{details}</span>
+    {/if}
   </span>
   <Amount amount={row.amount} class="font-semibold" {currency} type={row.type} />
 {/snippet}

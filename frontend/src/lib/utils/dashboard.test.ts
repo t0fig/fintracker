@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Category } from "#lib/api.ts";
-import { categoryShares, compareToLastMonth } from "#lib/utils/dashboard.ts";
+import { categoryShares, compareToLastMonth, fromFirstActive } from "#lib/utils/dashboard.ts";
 
 const category = (id: number, name: string): Category => ({
   id,
@@ -68,5 +68,31 @@ describe("compareToLastMonth", () => {
     expect(compareToLastMonth(50, 0, "October", euro)).toBe("Nothing in October");
     expect(compareToLastMonth(0, 0, "October", euro)).toBe("Nothing yet");
     expect(compareToLastMonth(10, 10, "October", euro)).toBe("Same as October");
+  });
+});
+
+describe("fromFirstActive", () => {
+  const month = (name: string, income: number, spending: number) => ({
+    month: name,
+    income,
+    spending
+  });
+  const year = ["06", "07", "08", "09", "10", "11"].map((m) => `2026-${m}`);
+
+  it("starts at the first month with money, showing at least three", () => {
+    const months = year.map((m, i) => month(m, i >= 3 ? 10 : 0, 0));
+    expect(fromFirstActive(months).map((m) => m.month)).toEqual(["2026-09", "2026-10", "2026-11"]);
+    const lateStart = year.map((m, i) => month(m, 0, i === 5 ? 5 : 0));
+    expect(fromFirstActive(lateStart).map((m) => m.month)).toEqual([
+      "2026-09",
+      "2026-10",
+      "2026-11"
+    ]);
+    const early = year.map((m, i) => month(m, 0, i === 1 ? 5 : 0));
+    expect(fromFirstActive(early)).toHaveLength(5);
+  });
+
+  it("keeps every month when there is no money at all", () => {
+    expect(fromFirstActive(year.map((m) => month(m, 0, 0)))).toHaveLength(6);
   });
 });

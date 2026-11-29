@@ -96,7 +96,7 @@
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{row.transaction.payee}</span>
                 <span class="block truncate text-xs text-muted">
-                  {category?.name ?? "Uncategorised"} · {schedule(row)}
+                  {[category?.name, schedule(row)].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <Amount

@@ -8,7 +8,7 @@
   import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import { categoryShares, compareToLastMonth } from "#lib/utils/dashboard.ts";
+  import { categoryShares, compareToLastMonth, fromFirstActive } from "#lib/utils/dashboard.ts";
   import { openTransactionDialog } from "#lib/utils/dialog.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { monthLabel } from "#lib/utils/period.ts";
@@ -60,7 +60,7 @@
       <h2>Get started</h2>
       <p class="mt-1 text-muted">Three steps to a month you can read at a glance.</p>
       <ol class="mt-4 grid gap-3 sm:grid-cols-3">
-        {#each [{ href: resolve("/transactions/add"), icon: Plus, title: "Add a transaction", text: "Payee, amount and a category." }, { href: resolve("/import"), icon: ArrowDownToLine, title: "Import a file", text: "A Fintracker CSV export, old or new." }, { href: resolve("/settings/categories"), icon: Shapes, title: "Review categories", text: "Rename, recolour or add your own." }] as step, index (step.href)}
+        {#each [{ href: resolve("/transactions/add"), icon: Plus, title: "Add a transaction", text: "Payee, amount and a category." }, { href: resolve("/import"), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: resolve("/settings/categories"), icon: Shapes, title: "Review categories", text: "Rename, recolour or add your own." }] as step, index (step.href)}
           <li>
             <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
             <a
@@ -162,8 +162,8 @@
       </Card>
 
       <Card aria-labelledby="months-heading">
-        <h2 id="months-heading">Last six months</h2>
-        <div class="mt-3"><MonthChart {currency} months={data.months} /></div>
+        <h2 id="months-heading">By month</h2>
+        <div class="mt-3"><MonthChart {currency} months={fromFirstActive(data.months)} /></div>
       </Card>
 
       <Card aria-labelledby="upcoming-heading" class="p-0">

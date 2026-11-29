@@ -26,8 +26,8 @@
     },
     {
       icon: FileDown,
-      title: "Your data, your files",
-      text: "CSV in and out, optionally encrypted, and a PDF report for any period and filter."
+      title: "Your bank's statement, checked",
+      text: "Import a CSV from your bank, match its columns and check every row before it is added."
     },
     {
       icon: ShieldCheck,
@@ -79,6 +79,25 @@
         {/if}
       </div>
     </section>
+
+    <figure class="overflow-hidden rounded-card border border-line shadow-xl">
+      <img
+        alt="The Home page: this month's spending by category, income and spending by month, and what is coming up."
+        class="w-full dark:hidden"
+        height="760"
+        loading="lazy"
+        src="/landing/dashboard-light.jpg"
+        width="1024"
+      />
+      <img
+        alt="The Home page: this month's spending by category, income and spending by month, and what is coming up."
+        class="hidden w-full dark:block"
+        height="760"
+        loading="lazy"
+        src="/landing/dashboard-dark.jpg"
+        width="1024"
+      />
+    </figure>
 
     <section aria-label="Features" class="grid gap-4 sm:grid-cols-2">
       {#each features as feature (feature.title)}
