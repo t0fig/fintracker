@@ -8,6 +8,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
@@ -15,6 +16,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
+import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -34,6 +36,7 @@ public class TransactionService {
 
   public static final int MAX_PAGE_SIZE = 500;
   public static final int MAX_MONTHS = 24;
+  public static final int MAX_PAYEES = 200;
   private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
 
   private final TransactionRepository transactionRepository;
@@ -117,9 +120,7 @@ public class TransactionService {
     for (YearMonth month = last.minusMonths(months - 1L);
         !month.isAfter(last);
         month = month.plusMonths(1)) {
-      TransactionFilter inMonth =
-          new TransactionFilter(
-              month.atDay(1), month.atEndOfMonth(), null, List.of(), false, null, null, null, null);
+      TransactionFilter inMonth = TransactionFilter.between(month.atDay(1), month.atEndOfMonth());
       totals.add(new MonthTotal(month, income(account, inMonth), spending(account, inMonth)));
     }
     return totals;
@@ -164,5 +165,23 @@ public class TransactionService {
   @Transactional
   public void deleteTransactionByIdAndAccount(Long id, Account account) {
     account.removeTransaction(getByIdAndAccount(id, account));
+  }
+
+  @Transactional
+  public void categorise(Account account, List<Long> ids, Long categoryId) {
+    Set<Long> wanted = new LinkedHashSet<>(ids);
+    List<Transaction> found = transactionRepository.findAllByAccountAndIdIn(account, wanted);
+    if (found.size() != wanted.size()) {
+      Set<Long> present = found.stream().map(Transaction::getId).collect(Collectors.toSet());
+      Long missing = wanted.stream().filter(id -> !present.contains(id)).findFirst().orElseThrow();
+      throw new NotFoundException(String.format("Transaction with id %d not found!", missing));
+    }
+    categoryService.categoriseAll(account, found, categoryId);
+  }
+
+  public List<Payee> latestPayees(Account account) {
+    return transactionRepository.findLatestPayees(account.getId(), MAX_PAYEES).stream()
+        .map(p -> new Payee(p.getPayee(), TransactionType.valueOf(p.getType()), p.getCategoryId()))
+        .toList();
   }
 }

@@ -747,6 +747,13 @@
             "type" : "string"
           }
         }, {
+          "in" : "query",
+          "name" : "payee",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "description" : "Zero-based page index (0..N)",
           "in" : "query",
           "name" : "page",
@@ -836,6 +843,27 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/v1/transactions/categorise" : {
+      "post" : {
+        "operationId" : "transactionCategorise",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoriseRequestDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         },
         "tags" : [ "transaction-controller" ]
@@ -938,6 +966,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/MonthTotalDTO"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/v1/transactions/payees" : {
+      "get" : {
+        "operationId" : "transactionGetPayees",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PayeeDTO"
                   }
                 }
               }
@@ -1375,6 +1424,25 @@
         },
         "required" : [ "content" ]
       },
+      "CategoriseRequestDTO" : {
+        "type" : "object",
+        "properties" : {
+          "category_id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "ids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "ids" ]
+      },
       "CategoryDTO" : {
         "type" : "object",
         "properties" : {
@@ -1498,6 +1566,22 @@
           },
           "spending" : {
             "type" : "number"
+          }
+        }
+      },
+      "PayeeDTO" : {
+        "type" : "object",
+        "properties" : {
+          "category_id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "payee" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "income", "expense" ]
           }
         }
       },

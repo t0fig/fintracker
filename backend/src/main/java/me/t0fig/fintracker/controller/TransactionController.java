@@ -10,11 +10,14 @@ import java.util.List;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
+import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.dto.CategoriseRequestDTO;
 import me.t0fig.fintracker.model.dto.CategoryTotalDTO;
 import me.t0fig.fintracker.model.dto.MonthTotalDTO;
+import me.t0fig.fintracker.model.dto.PayeeDTO;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
@@ -66,10 +69,11 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
       @RequestParam(required = false) String q,
+      @RequestParam(required = false) String payee,
       @ParameterObject @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
     Account account = userService.getCurrentAccountOfUser(auth);
     TransactionFilter filter =
-        TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q);
+        TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q).withPayee(payee);
     Page<Transaction> result =
         transactionService.page(account, filter, pageable.getPageNumber(), pageable.getPageSize());
     return ResponseEntity.ok()
@@ -115,6 +119,23 @@ public class TransactionController {
     transactionService.deleteTransactionByIdAndAccount(
         id, userService.getCurrentAccountOfUser(auth));
     return ResponseEntity.noContent().build();
+  }
+
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PostMapping("/categorise")
+  public ResponseEntity<Void> categorise(
+      Authentication auth, @Valid @RequestBody CategoriseRequestDTO request) {
+    transactionService.categorise(
+        userService.getCurrentAccountOfUser(auth), request.ids(), request.categoryId());
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/payees")
+  public ResponseEntity<List<PayeeDTO>> getPayees(Authentication auth) {
+    return ResponseEntity.ok(
+        transactionService.latestPayees(userService.getCurrentAccountOfUser(auth)).stream()
+            .map(Payee::toDTO)
+            .toList());
   }
 
   @GetMapping("/spending")

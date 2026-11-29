@@ -27,6 +27,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
+import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -421,6 +422,71 @@ class TransactionControllerTest {
     mockMvc
         .perform(get("/api/v1/transactions/balance").with(bearer()))
         .andExpect(content().string("74.50"));
+  }
+
+  @Test
+  void categorisingPassesTheIdsAndCategoryAndReturnsNoContent() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/transactions/categorise")
+                .contentType("application/json")
+                .content("{\"ids\": [4, 5], \"category_id\": 7}")
+                .with(bearer()))
+        .andExpect(status().isNoContent());
+    mockMvc
+        .perform(
+            post("/api/v1/transactions/categorise")
+                .contentType("application/json")
+                .content("{\"ids\": [4], \"category_id\": null}")
+                .with(bearer()))
+        .andExpect(status().isNoContent());
+
+    verify(transactionService).categorise(account, List.of(4L, 5L), 7L);
+    verify(transactionService).categorise(account, List.of(4L), null);
+  }
+
+  @Test
+  void categorisingNothingIsABadRequest() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/transactions/categorise")
+                .contentType("application/json")
+                .content("{\"ids\": [], \"category_id\": 7}")
+                .with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value("No transactions are given!"));
+    Mockito.verifyNoInteractions(transactionService);
+  }
+
+  @Test
+  void payeesHaveTheirWireShape() throws Exception {
+    when(transactionService.latestPayees(account))
+        .thenReturn(
+            List.of(
+                new Payee("REWE", TransactionType.EXPENSE, 5L),
+                new Payee("Employer", TransactionType.INCOME, null)));
+
+    mockMvc
+        .perform(get("/api/v1/transactions/payees").with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].payee").value("REWE"))
+        .andExpect(jsonPath("$[0].type").value("expense"))
+        .andExpect(jsonPath("$[0].category_id").value(5))
+        .andExpect(jsonPath("$[1].type").value("income"))
+        .andExpect(jsonPath("$[1].category_id").value(Matchers.nullValue()));
+  }
+
+  @Test
+  void thePayeeFilterIsReadFromTheQuery() throws Exception {
+    when(transactionService.page(any(), any(), anyInt(), anyInt())).thenReturn(Page.empty());
+
+    mockMvc
+        .perform(get("/api/v1/transactions").param("payee", " Uber Trip ").with(bearer()))
+        .andExpect(status().isOk());
+
+    ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
+    verify(transactionService).page(eq(account), filter.capture(), anyInt(), anyInt());
+    Assertions.assertThat(filter.getValue().payee()).isEqualTo("Uber Trip");
   }
 
   @Test

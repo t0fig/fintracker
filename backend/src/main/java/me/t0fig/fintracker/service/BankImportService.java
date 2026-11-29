@@ -59,8 +59,7 @@ public class BankImportService {
   private Set<String> existingKeys(Account account, List<BankRow> rows) {
     LocalDate first = rows.stream().map(BankRow::date).min(Comparator.naturalOrder()).orElseThrow();
     LocalDate last = rows.stream().map(BankRow::date).max(Comparator.naturalOrder()).orElseThrow();
-    TransactionFilter window =
-        new TransactionFilter(first, last, null, List.of(), false, null, null, null, null);
+    TransactionFilter window = TransactionFilter.between(first, last);
     Set<String> keys = new HashSet<>();
     for (Transaction transaction : transactionService.list(account, window)) {
       keys.add(

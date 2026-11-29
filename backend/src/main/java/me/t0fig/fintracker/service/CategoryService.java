@@ -95,13 +95,32 @@ public class CategoryService {
         throw new InvalidInputException(
             String.format("Category with id %d not found!", requested.getId()));
       }
-      if (!category.getKind().accepts(transaction.getType())) {
-        throw new InvalidInputException(
-            String.format(
-                "Category %s is for %s transactions!",
-                category.getName(), category.getKind().wire()));
-      }
+      requireFits(category, transaction);
       transaction.setCategory(category);
+    }
+  }
+
+  public void categoriseAll(Account account, List<Transaction> transactions, Long categoryId) {
+    Category category =
+        categoryId == null
+            ? null
+            : categoryRepository
+                .findByIdAndAccount(categoryId, account)
+                .orElseThrow(() ->
+                    new InvalidInputException(
+                        String.format("Category with id %d not found!", categoryId)));
+    if (category != null) {
+      transactions.forEach(transaction -> requireFits(category, transaction));
+    }
+    transactions.forEach(transaction -> transaction.setCategory(category));
+  }
+
+  private static void requireFits(Category category, Transaction transaction) {
+    if (!category.getKind().accepts(transaction.getType())) {
+      throw new InvalidInputException(
+          String.format(
+              "Category %s is for %s transactions!",
+              category.getName(), category.getKind().wire()));
     }
   }
 

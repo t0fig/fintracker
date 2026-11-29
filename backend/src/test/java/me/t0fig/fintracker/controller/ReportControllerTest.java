@@ -101,7 +101,8 @@ class ReportControllerTest {
                     List.of("food"),
                     new BigDecimal("5.0"),
                     new BigDecimal("50.0"),
-                    "rewe")));
+                    "rewe",
+                    null)));
   }
 
   @Test

@@ -68,6 +68,10 @@ public final class TransactionSpecifications {
                 cb.like(cb.lower(root.get("payee")), pattern, LIKE_ESCAPE),
                 cb.like(cb.lower(root.get("memo")), pattern, LIKE_ESCAPE)));
       }
+      if (filter.payee() != null) {
+        predicates.add(
+            cb.equal(cb.lower(root.get("payee")), filter.payee().toLowerCase(Locale.ROOT)));
+      }
       if (filter.start() != null) {
         predicates.add(cb.greaterThanOrEqualTo(root.get("date"), filter.start()));
       }

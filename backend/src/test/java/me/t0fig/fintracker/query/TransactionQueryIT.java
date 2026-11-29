@@ -19,10 +19,12 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.exception.InvalidInputException;
+import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
+import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
@@ -451,6 +453,75 @@ class TransactionQueryIT extends AbstractPostgresIT {
     assertThat(service.monthlyTotals(account, YearMonth.of(2026, 11), 1))
         .containsExactly(new MonthTotal(YearMonth.of(2026, 11), money(3000), money(32)));
     assertThat(service.balance(account)).isEqualTo(money(2668));
+  }
+
+  @Test
+  void categorisingSetsOrClearsTheCategoryOfEveryGivenTransaction() {
+    LocalDate day = LocalDate.of(2026, 11, 3);
+    Long a = add("uber", TransactionType.EXPENSE, 10, day).getId();
+    Long b = add("UBER", TransactionType.EXPENSE, 12, day).getId();
+    add("lidl", TransactionType.EXPENSE, 5, day);
+
+    service.categorise(account, List.of(a, b), categoryIds.get("Public transport"));
+
+    assertThat(names(byCategory(String.valueOf(categoryIds.get("Public transport")))))
+        .containsExactlyInAnyOrder("uber", "UBER");
+    service.categorise(account, List.of(a), null);
+    assertThat(names(byCategory("none"))).containsExactlyInAnyOrder("uber", "lidl");
+  }
+
+  @Test
+  void categorisingIsAllOrNothing() {
+    LocalDate day = LocalDate.of(2026, 11, 3);
+    Long expense = add("uber", TransactionType.EXPENSE, 10, day).getId();
+    Long income = add("refund", TransactionType.INCOME, 10, day).getId();
+    Account mine = account;
+    Long groceries = categoryIds.get("Groceries");
+    freshAccount();
+    Long theirs = add("theirs", TransactionType.EXPENSE, 1, day).getId();
+    Long theirCategory = categoryIds.get("Groceries");
+
+    assertThatThrownBy(() -> service.categorise(mine, List.of(expense, theirs), groceries))
+        .isInstanceOf(NotFoundException.class)
+        .hasMessage("Transaction with id %d not found!", theirs);
+    assertThatThrownBy(() -> service.categorise(mine, List.of(expense, income), groceries))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Category Groceries is for expense transactions!");
+    assertThatThrownBy(() -> service.categorise(mine, List.of(expense), theirCategory))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Category with id %d not found!", theirCategory);
+    account = mine;
+    assertThat(names(byCategory("none"))).containsExactlyInAnyOrder("uber", "refund");
+  }
+
+  @Test
+  void thePayeeFilterMatchesTheWholeNameInAnyCase() {
+    LocalDate day = LocalDate.of(2026, 11, 3);
+    add("Uber Trip", TransactionType.EXPENSE, 10, day);
+    add("UBER TRIP", TransactionType.EXPENSE, 10, day);
+    add("Uber Trip Help", TransactionType.EXPENSE, 10, day);
+
+    assertThat(names(TransactionFilter.NONE.withPayee("uber trip")))
+        .containsExactlyInAnyOrder("Uber Trip", "UBER TRIP");
+  }
+
+  @Test
+  void latestPayeesKeepTheNewestRowPerPayeeAndTypeNewestFirst() {
+    add("rewe", "", "Groceries", TransactionType.EXPENSE, 10, LocalDate.of(2026, 1, 1));
+    add("REWE", "", "Eating out", TransactionType.EXPENSE, 10, LocalDate.of(2026, 2, 1));
+    add("rewe", "", null, TransactionType.INCOME, 3, LocalDate.of(2026, 1, 15));
+    add("landlord", "", "Rent", TransactionType.EXPENSE, 800, LocalDate.of(2026, 1, 20));
+    Account mine = account;
+    Long eatingOut = categoryIds.get("Eating out");
+    Long rent = categoryIds.get("Rent");
+    freshAccount();
+    add("theirs", TransactionType.EXPENSE, 1, LocalDate.of(2026, 3, 1));
+
+    assertThat(service.latestPayees(mine))
+        .containsExactly(
+            new Payee("REWE", TransactionType.EXPENSE, eatingOut),
+            new Payee("landlord", TransactionType.EXPENSE, rent),
+            new Payee("rewe", TransactionType.INCOME, null));
   }
 
   @Test
