@@ -25,6 +25,6 @@ export const actions = {
       "Category added."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/settings/categories?saved=added");
+    redirect(303, "/settings?saved=added");
   }
 } satisfies Actions;

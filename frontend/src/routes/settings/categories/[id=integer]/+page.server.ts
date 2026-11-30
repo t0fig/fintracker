@@ -33,7 +33,7 @@ export const actions = {
       "Category saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/settings/categories?saved=modified");
+    redirect(303, "/settings?saved=modified");
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);
@@ -46,6 +46,6 @@ export const actions = {
       "Category deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/settings/categories?saved=deleted");
+    redirect(303, "/settings?saved=deleted");
   }
 } satisfies Actions;

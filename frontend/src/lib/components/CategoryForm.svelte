@@ -57,7 +57,7 @@
       initial={shown?.data ?? data.category ?? {}}
     />
     <FormFooter
-      cancelHref={resolve("/settings/categories")}
+      cancelHref="{resolve('/settings')}#categories"
       deletion={data.category
         ? {
             formId: `${id}-delete`,
