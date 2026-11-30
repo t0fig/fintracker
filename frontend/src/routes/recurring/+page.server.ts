@@ -2,7 +2,7 @@ import type { PageServerLoad } from "./$types";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { loadOrFail } from "#lib/utils/actions.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
-import { todayIso } from "#lib/utils/period.ts";
+import { TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { getRepetitions } from "#lib/utils/repetitionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
@@ -12,6 +12,6 @@ export const load: PageServerLoad = async (event) => {
       getRepetitions(accessToken),
       getCategories(accessToken)
     ]);
-    return { repetitions, categories, today: todayIso() };
+    return { repetitions, categories, today: todayIso(event.cookies.get(TIME_ZONE_COOKIE)) };
   });
 };

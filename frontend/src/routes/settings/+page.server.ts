@@ -5,14 +5,16 @@ import { failed, invalid, loadOrFail, submit, unconfirmed } from "#lib/utils/act
 import { parseApiError } from "#lib/utils/apiError.ts";
 import { moveCategory } from "#lib/utils/categories.ts";
 import { applyCategoryUpdates, getCategories } from "#lib/utils/categoryRequests.ts";
-import { monthBounds, todayIso } from "#lib/utils/period.ts";
+import { monthBounds, TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { nameSchema } from "#lib/utils/schemas.ts";
 import { addTag, getTags, removeTag, renameTag } from "#lib/utils/tagRequests.ts";
 import { getSpendingByCategory } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
-  const thisMonth = new URLSearchParams(monthBounds(todayIso().slice(0, 7)));
+  const thisMonth = new URLSearchParams(
+    monthBounds(todayIso(event.cookies.get(TIME_ZONE_COOKIE)).slice(0, 7))
+  );
   return loadOrFail(async () => {
     const [categories, spending, tags] = await Promise.all([
       getCategories(accessToken),

@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
+  import type { SubmitFunction } from "$app/forms";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
+  import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import Toggle from "#lib/components/Toggle.svelte";
   import Amount from "#lib/ui/Amount.svelte";
@@ -42,11 +44,26 @@
     imported ? (imported.imported ?? 0) - (imported.categorised ?? 0) : 0
   );
 
+  let sizeErrors: Record<string, string | undefined> = $state({});
+
   const checkSize = (event: Event & { currentTarget: HTMLInputElement }) => {
     const input = event.currentTarget;
     const tooLarge = (input.files?.[0]?.size ?? 0) > MAX_UPLOAD_BYTES;
-    input.setCustomValidity(tooLarge ? "The file is larger than 1 MB." : "");
+    const message = tooLarge ? "The file is larger than 1 MB." : "";
+    input.setCustomValidity(message);
+    sizeErrors[input.id] = message || undefined;
   };
+
+  const guarded =
+    (inputId: string, inner: SubmitFunction): SubmitFunction =>
+    (input) => {
+      if (sizeErrors[inputId]) {
+        input.cancel();
+        document.getElementById(inputId)?.focus();
+        return;
+      }
+      return inner(input);
+    };
 
   const steps = [
     { id: "file", label: "File" },
@@ -110,26 +127,30 @@
       <h2 id="bank-heading">Bank statement</h2>
       <p class="mt-1 text-muted">
         A CSV of at most 1 MB from your bank's website. You match the columns and check every row
-        before anything is added. Rows already in the account are skipped, and payees you have
-        categorised before keep their category.
+        before anything is added. Rows already in the account are skipped, and names you have
+        categorized before keep their category.
       </p>
       <form
         action="?/preview"
         class="mt-4 flex flex-wrap items-end gap-4"
         enctype="multipart/form-data"
         method="post"
-        use:enhance={previewing.enhance}
+        use:enhance={guarded("bank-file", previewing.enhance)}
       >
         <label class="min-w-64 flex-1">
           <span class="field-label">Statement file</span>
           <input
             accept=".csv,text/csv,text/plain"
+            aria-describedby={sizeErrors["bank-file"] ? "bank-file-error" : undefined}
+            aria-invalid={Boolean(sizeErrors["bank-file"])}
             class="input w-full"
+            id="bank-file"
             name="file"
             onchange={checkSize}
             required
             type="file"
           />
+          <FieldMessage id="bank-file-error" message={sizeErrors["bank-file"]} />
         </label>
         <Button aria-busy={previewing.pending} disabled={previewing.pending} variant="primary">
           {previewing.pending ? "Reading..." : "Next: columns"}
@@ -329,18 +350,22 @@
         class="mt-4 flex flex-col gap-4"
         enctype="multipart/form-data"
         method="post"
-        use:enhance={importing.enhance}
+        use:enhance={guarded("fintracker-file", importing.enhance)}
       >
         <label>
           <span class="field-label">CSV file, at most 1 MB</span>
           <input
             accept=".csv,text/csv"
+            aria-describedby={sizeErrors["fintracker-file"] ? "fintracker-file-error" : undefined}
+            aria-invalid={Boolean(sizeErrors["fintracker-file"])}
             class="input w-full"
+            id="fintracker-file"
             name="file"
             onchange={checkSize}
             required
             type="file"
           />
+          <FieldMessage id="fintracker-file-error" message={sizeErrors["fintracker-file"]} />
         </label>
         <Toggle bind:checked={encrypted} label="File is encrypted" name="encrypted" />
         {#if encrypted}

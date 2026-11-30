@@ -10,18 +10,22 @@
     value,
     keys,
     filter,
+    extra = [],
     children
   }: {
     label: string;
     value?: string;
     keys: FilterKey[];
     filter: Filter;
+    extra?: [string, string][];
     children: Snippet;
   } = $props();
 
   const id = $props.id();
-  const cleared = $derived(filterQuery(filter, keys).toString());
-  const kept = $derived(filterEntries(filter, keys));
+  const cleared = $derived(
+    new URLSearchParams([...filterQuery(filter, keys), ...extra]).toString()
+  );
+  const kept = $derived([...filterEntries(filter, keys), ...extra]);
 </script>
 
 <span class="inline-flex shrink-0 items-stretch whitespace-nowrap">

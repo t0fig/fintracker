@@ -1,8 +1,8 @@
-import { isActionFailure, redirect } from "@sveltejs/kit";
+import { redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { invalid, loadOrFail, submitFor } from "#lib/utils/actions.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import { addTransaction, getPayees } from "#lib/utils/transactionRequests.ts";
 import { createInlineCategory } from "#lib/utils/inlineCategory.ts";
@@ -29,12 +29,12 @@ export const actions = {
     if (inlineFailure) return inlineFailure;
     const result = transactionSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
-    const outcome = await submit(
-      form,
-      () => addTransaction(buildTransaction(result.data), accessToken),
-      "Transaction added."
+    const outcome = await submitFor(form, () =>
+      addTransaction(buildTransaction(result.data), accessToken)
     );
-    if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/transactions?saved=added");
+    if (!("response" in outcome)) return outcome;
+    const id = Number(await outcome.response.json().catch(() => 0));
+    const similar = result.data.category_id && id > 0 ? `&similar=${id}` : "";
+    redirect(303, `/transactions?saved=added${similar}`);
   }
 } satisfies Actions;

@@ -14,7 +14,7 @@ import {
   readLimit
 } from "#lib/utils/filters.ts";
 import { withParams } from "#lib/utils/flash.ts";
-import { readPeriod, todayIso } from "#lib/utils/period.ts";
+import { readPeriod, TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { uncategorisedLike } from "#lib/utils/prompts.ts";
 import { categoriseSchema, similarSchema } from "#lib/utils/schemas.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
@@ -49,7 +49,7 @@ export const load: PageServerLoad = async (event) => {
     redirect(303, `${event.url.pathname}${canonical.size ? `?${canonical}` : ""}`);
   }
 
-  const today = todayIso();
+  const today = todayIso(event.cookies.get(TIME_ZONE_COOKIE));
   const period = readPeriod(filter, today);
   const query = apiQuery(filter, today);
   const totalsQuery = apiQuery({ ...filter, type: "" }, today);

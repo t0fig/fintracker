@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { monthBounds, monthLabel, readPeriod, shiftMonth } from "#lib/utils/period.ts";
+import { monthBounds, monthLabel, readPeriod, shiftMonth, todayIso } from "#lib/utils/period.ts";
 
 const today = "2026-11-27";
 const none = { month: "", start: "", end: "" };
@@ -48,5 +48,19 @@ describe("month helpers", () => {
 
   it("names a month", () => {
     expect(monthLabel("2026-11")).toBe("November 2026");
+  });
+});
+
+describe("todayIso", () => {
+  const lateEvening = new Date("2026-11-30T23:30:00Z");
+
+  it("is the date where the user is", () => {
+    expect(todayIso("Europe/Berlin", lateEvening)).toBe("2026-12-01");
+    expect(todayIso("America/New_York", lateEvening)).toBe("2026-11-30");
+    expect(todayIso("UTC", lateEvening)).toBe("2026-11-30");
+  });
+
+  it("falls back to UTC for a zone it does not know", () => {
+    expect(todayIso("Mars/Olympus", lateEvening)).toBe("2026-11-30");
   });
 });

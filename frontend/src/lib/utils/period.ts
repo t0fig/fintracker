@@ -8,7 +8,20 @@ export const ALL_TIME = "all";
 
 export const isMonth = (value: string) => MONTH.test(value);
 
-export const todayIso = (now = new Date()) => now.toISOString().slice(0, 10);
+export const todayIso = (timeZone?: string, now = new Date()): string => {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(now);
+  } catch {
+    return now.toISOString().slice(0, 10);
+  }
+};
+
+export const TIME_ZONE_COOKIE = "tz";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

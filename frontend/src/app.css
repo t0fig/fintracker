@@ -235,6 +235,23 @@
       transition: none;
     }
   }
+  .loading-bar {
+    transform-origin: left;
+    animation: loading 1.2s ease-out infinite;
+  }
+  @keyframes loading {
+    from {
+      transform: scaleX(0.1);
+    }
+    to {
+      transform: scaleX(0.9);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .loading-bar {
+      animation: none;
+    }
+  }
 }
 
 [data-color="slate"] {

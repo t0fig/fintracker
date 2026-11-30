@@ -83,13 +83,13 @@ describe("transactionSchema", () => {
 
   it("requires a payee", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, payee: " " })))).toEqual([
-      ["payee", "Payee is required!"]
+      ["payee", "Name is required!"]
     ]);
   });
 
   it("rejects a memo over 255 characters", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, memo: "x".repeat(256) })))).toEqual([
-      ["memo", "Memo must be at most 255 characters!"]
+      ["memo", "Note must be at most 255 characters!"]
     ]);
   });
 });

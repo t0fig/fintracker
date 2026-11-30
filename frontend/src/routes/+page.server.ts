@@ -1,7 +1,7 @@
 import type { PageServerLoad } from "./$types";
 import { loadOrFail } from "#lib/utils/actions.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
-import { monthBounds, shiftMonth, todayIso } from "#lib/utils/period.ts";
+import { monthBounds, shiftMonth, TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { getRepetitions } from "#lib/utils/repetitionRequests.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import {
@@ -17,7 +17,7 @@ export const load: PageServerLoad = async (event) => {
   if (event.locals.session === null) return { dashboard: null };
   await event.parent();
   const accessToken = getAccessToken(event);
-  const today = todayIso();
+  const today = todayIso(event.cookies.get(TIME_ZONE_COOKIE));
   const month = today.slice(0, 7);
   const previousMonth = shiftMonth(month, -1);
   const range = (bounds: { start: string; end: string }) => new URLSearchParams(bounds);

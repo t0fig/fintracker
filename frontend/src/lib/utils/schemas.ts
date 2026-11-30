@@ -51,7 +51,7 @@ export const categorySchema = zfd.formData({
 });
 
 const transactionFields = {
-  payee: name("Payee"),
+  payee: name("Name"),
   amount: zfd.numeric(
     z
       .number({ error: "Amount is required!" })
@@ -70,7 +70,7 @@ const transactionFields = {
   memo: zfd.text(
     z
       .string()
-      .max(MAX_TEXT, { error: `Memo must be at most ${MAX_TEXT} characters!` })
+      .max(MAX_TEXT, { error: `Note must be at most ${MAX_TEXT} characters!` })
       .default("")
   )
 };

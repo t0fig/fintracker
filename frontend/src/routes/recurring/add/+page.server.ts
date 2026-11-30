@@ -5,7 +5,7 @@ import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { buildRepetition, type RepetitionDraft } from "#lib/utils/builders.ts";
 import { readId } from "#lib/utils/filters.ts";
-import { todayIso } from "#lib/utils/period.ts";
+import { TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { nextMonthSameDay } from "#lib/utils/recurring.ts";
 import { addRepetition } from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
@@ -30,7 +30,10 @@ export const load: PageServerLoad = async (event) => {
           ending_condition: { ending_type: "never" },
           transaction: { ...source, date: undefined }
         }
-      : { start_date: todayIso(), frequency: { type: "monthly", value: 1 } };
+      : {
+          start_date: todayIso(event.cookies.get(TIME_ZONE_COOKIE)),
+          frequency: { type: "monthly", value: 1 }
+        };
     return { tags, categories, payees, initial, from: source?.payee };
   });
 };

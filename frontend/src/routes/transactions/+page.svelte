@@ -73,9 +73,10 @@
   const net = $derived(data.income - data.spending);
   const thisMonth = $derived(data.today.slice(0, 7));
 
+  const keep: [string, string][] = $derived(data.selecting ? [["select", "1"]] : []);
   const href = (filter: Filter, extra: Record<string, string> = {}) => {
     const query = filterQuery(filter);
-    for (const [key, value] of Object.entries(extra)) query.set(key, value);
+    for (const [key, value] of [...keep, ...Object.entries(extra)]) query.set(key, value);
     return resolve("/transactions") + (query.size ? `?${query}` : "");
   };
   const atMonth = (month: string) =>
@@ -135,7 +136,13 @@
   <PageHeader title="Transactions">
     {#snippet actions()}
       {#if data.selecting}
-        <Button class="min-w-24" href={href(data.filter)}>Done</Button>
+        <Button
+          class="min-w-24"
+          href={resolve("/transactions") +
+            (filterQuery(data.filter).size ? `?${filterQuery(data.filter)}` : "")}
+        >
+          Done
+        </Button>
       {:else}
         <Button class="min-w-24" href={href(data.filter, { select: "1" })}>
           <ListChecks aria-hidden="true" size={16} /> Select
@@ -231,6 +238,9 @@
       <hr />
       <form action={resolve("/transactions")} class="flex flex-col gap-3 p-2" method="get">
         <p class="menu-label px-0">Custom range</p>
+        {#each keep as [name, value] (name)}
+          <input {name} type="hidden" {value} />
+        {/each}
         {#each filterEntries( data.filter, ["month", "start", "end"] ) as [name, value], index (index)}
           <input {name} type="hidden" {value} />
         {/each}
@@ -286,6 +296,9 @@
       method="get"
       role="search"
     >
+      {#each keep as [name, value] (name)}
+        <input {name} type="hidden" {value} />
+      {/each}
       {#each filterEntries(data.filter, ["q"]) as [name, value], index (index)}
         <input {name} type="hidden" {value} />
       {/each}
@@ -305,6 +318,7 @@
     >
       {#key page.url.search}
         <FilterChip
+          extra={keep}
           filter={data.filter}
           keys={["category_id"]}
           label="Category"
@@ -341,6 +355,7 @@
           </fieldset>
         </FilterChip>
         <FilterChip
+          extra={keep}
           filter={data.filter}
           keys={["type"]}
           label="Type"
@@ -358,6 +373,7 @@
           />
         </FilterChip>
         <FilterChip
+          extra={keep}
           filter={data.filter}
           keys={["tags"]}
           label="Tags"
@@ -371,7 +387,13 @@
             value={[...data.filter.tags]}
           />
         </FilterChip>
-        <FilterChip filter={data.filter} keys={["min", "max"]} label="Amount" value={amountValue}>
+        <FilterChip
+          extra={keep}
+          filter={data.filter}
+          keys={["min", "max"]}
+          label="Amount"
+          value={amountValue}
+        >
           <label>
             <span class="field-label">Minimum amount</span>
             <input

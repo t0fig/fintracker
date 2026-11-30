@@ -8,14 +8,33 @@
   import TabBar from "#lib/components/TabBar.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import DialogHost from "#lib/components/DialogHost.svelte";
+  import LoadingBar from "#lib/components/LoadingBar.svelte";
   import ToastRegion from "#lib/components/ToastRegion.svelte";
   import UserMenu from "#lib/components/UserMenu.svelte";
   import Button from "#lib/ui/Button.svelte";
+  import { onMount } from "svelte";
+  import { TIME_ZONE_COOKIE } from "#lib/utils/period.ts";
 
   let { children }: { children: Snippet } = $props();
 
   const signedIn = $derived(Boolean(page.data.signedIn));
+
+  onMount(() => {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (zone)
+      document.cookie = `${TIME_ZONE_COOKIE}=${zone}; path=/; max-age=31536000; samesite=lax`;
+    const own = () =>
+      document.querySelectorAll("form:not([novalidate])").forEach((form) => {
+        (form as HTMLFormElement).noValidate = true;
+      });
+    own();
+    const observer = new MutationObserver(own);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  });
 </script>
+
+<LoadingBar />
 
 <div class="flex min-h-screen">
   <a

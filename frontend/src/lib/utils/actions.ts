@@ -35,6 +35,11 @@ export const failed = (form: FormData, cause: unknown) => {
 };
 
 export const submit = async (form: FormData, call: () => Promise<Response>, successMsg: string) => {
+  const outcome = await submitFor(form, call);
+  return "response" in outcome ? { successMsg } : outcome;
+};
+
+export const submitFor = async (form: FormData, call: () => Promise<Response>) => {
   let res: Response;
   try {
     res = await call();
@@ -46,7 +51,7 @@ export const submit = async (form: FormData, call: () => Promise<Response>, succ
     const errorMsg = parseApiError(await res.text());
     return fail(res.status >= 500 ? 502 : res.status, { data: formValues(form), errorMsg });
   }
-  return { successMsg };
+  return { response: res };
 };
 
 export const unconfirmed = (form: FormData) =>
