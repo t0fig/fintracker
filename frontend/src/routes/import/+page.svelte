@@ -191,7 +191,7 @@
         use:enhance={mappingForm.enhance}
       >
         <textarea hidden name="content">{bank.content}</textarea>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {#each columnSelects as field (field.name)}
             {@render columnSelect(field.name, field.label, field.optional, bank.preview.columns)}
           {/each}
@@ -206,7 +206,9 @@
               { value: "split", label: "Separate money out and in" }
             ]}
           />
-          <div class="grid gap-4 group-has-[input[value=split]:checked]:hidden sm:grid-cols-3">
+          <div
+            class="grid grid-cols-1 gap-4 group-has-[input[value=split]:checked]:hidden sm:grid-cols-3"
+          >
             {@render columnSelect("amount_column", "Amount", false, bank.preview.columns)}
           </div>
           <div class="hidden gap-4 group-has-[input[value=split]:checked]:grid sm:grid-cols-3">
@@ -214,7 +216,7 @@
             {@render columnSelect("credit_column", "Paid in (credit)", true, bank.preview.columns)}
           </div>
         </fieldset>
-        <div class="grid gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <label>
             <span class="field-label">Date format</span>
             <select class="input w-full" name="date_format" value={mapping.date_format ?? ""}>
@@ -288,7 +290,9 @@
               <tr class={[row.status !== "new" && "text-muted"]}>
                 <td class="whitespace-nowrap tabular-nums">{formatDate(row.date)}</td>
                 <td>
-                  <span class="block font-medium">{row.payee}</span>
+                  <span class="block max-w-80 font-medium [overflow-wrap:anywhere]">
+                    {row.payee}
+                  </span>
                   {#if row.memo}<span class="block text-xs text-muted">{row.memo}</span>{/if}
                 </td>
                 <td>

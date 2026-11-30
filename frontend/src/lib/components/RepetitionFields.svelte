@@ -69,7 +69,7 @@
 
   <fieldset class="flex flex-col gap-4 border-t border-line pt-5">
     <legend class="float-left w-full text-base font-semibold">Schedule</legend>
-    <div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
       <div>
         <span aria-hidden="true" class="field-label">Repeats</span>
         <div class="flex items-center gap-2">

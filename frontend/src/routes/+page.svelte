@@ -99,7 +99,7 @@
       />
     </figure>
 
-    <section aria-label="Features" class="grid gap-4 sm:grid-cols-2">
+    <section aria-label="Features" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {#each features as feature (feature.title)}
         <Card class="flex gap-4">
           <span

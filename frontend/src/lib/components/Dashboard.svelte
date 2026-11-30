@@ -105,10 +105,12 @@
         <span class="text-sm font-medium text-accent-fg">Review</span>
       </a>
     {/if}
-    <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+    <dl class="grid grid-cols-2 gap-3 [overflow-wrap:anywhere] md:grid-cols-4">
       <div class="card p-3">
         <dt class="text-xs font-medium text-muted">Spending</dt>
-        <dd class="mt-1 text-xl font-bold"><Amount amount={data.spending} {currency} /></dd>
+        <dd class="mt-1 text-xl font-bold">
+          <Amount amount={data.spending} class="whitespace-normal" {currency} />
+        </dd>
         <dd class="mt-1 text-xs text-muted">
           {compareToLastMonth(data.spending, data.lastSpending, lastName, money)}
         </dd>
@@ -116,7 +118,7 @@
       <div class="card p-3">
         <dt class="text-xs font-medium text-muted">Income</dt>
         <dd class="mt-1 text-xl font-bold">
-          <Amount amount={data.income} class="amount-income" {currency} />
+          <Amount amount={data.income} class="amount-income whitespace-normal" {currency} />
         </dd>
         <dd class="mt-1 text-xs text-muted">
           {compareToLastMonth(data.income, data.lastIncome, lastName, money)}
@@ -130,11 +132,13 @@
       </div>
       <div class="card p-3">
         <dt class="text-xs font-medium text-muted">Balance, all time</dt>
-        <dd class="mt-1 text-xl font-bold"><Amount amount={data.balance} {currency} /></dd>
+        <dd class="mt-1 text-xl font-bold">
+          <Amount amount={data.balance} class="whitespace-normal" {currency} />
+        </dd>
       </div>
     </dl>
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card aria-labelledby="where-heading">
         <h2 id="where-heading">Where it went</h2>
         {#if shares.length === 0}

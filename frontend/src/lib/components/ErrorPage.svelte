@@ -15,8 +15,7 @@
   <h1 class="text-2xl font-bold">{heading}</h1>
   {#if page.error?.message}
     <p>{page.error.message}</p>
-  {/if}
-  {#if !notFound}
+  {:else if !notFound}
     <p class="text-muted">Please try again in a moment.</p>
   {/if}
   <p class="text-sm text-muted">Error {page.status}</p>

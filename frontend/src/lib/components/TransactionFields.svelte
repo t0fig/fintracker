@@ -66,7 +66,7 @@
   };
 </script>
 
-<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+<div class="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
   <label>
     <span class="field-label">Amount</span>
     <!-- svelte-ignore a11y_autofocus -->

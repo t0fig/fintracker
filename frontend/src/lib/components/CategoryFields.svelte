@@ -41,7 +41,7 @@
   };
 </script>
 
-<div class="grid gap-x-5 gap-y-4 sm:grid-cols-2">
+<div class="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2">
   <label class="sm:col-span-2">
     <span class="field-label">Name</span>
     <span class="flex items-center gap-3">
