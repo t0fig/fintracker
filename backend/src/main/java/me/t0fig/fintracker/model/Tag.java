@@ -44,7 +44,11 @@ public class Tag {
   }
 
   public TagDTO toDTO() {
-    return new TagDTO(id, name);
+    return new TagDTO(id, name, null);
+  }
+
+  public TagDTO toDTO(long transactionCount) {
+    return new TagDTO(id, name, transactionCount);
   }
 
   @Override

@@ -704,6 +704,42 @@
           }
         },
         "tags" : [ "tag-controller" ]
+      },
+      "put" : {
+        "operationId" : "tagRename",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "in" : "query",
+          "name" : "merge",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TagDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "tag-controller" ]
       }
     },
     "/api/v1/transactions" : {
@@ -1743,6 +1779,11 @@
             "type" : "string",
             "maxLength" : 255,
             "minLength" : 0
+          },
+          "transaction_count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "readOnly" : true
           }
         },
         "required" : [ "name" ]

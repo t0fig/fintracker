@@ -4,6 +4,7 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -13,6 +14,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.repository.TagRepository;
+import me.t0fig.fintracker.repository.TagUsage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -76,6 +78,34 @@ public class TagService {
     Tag tag = getByIdAndAccount(id, account);
     for (Transaction transaction : List.copyOf(tag.getTransactions())) {
       transaction.getTags().remove(tag);
+    }
+    account.removeTag(tag);
+  }
+
+  @Transactional(readOnly = true)
+  public Map<Long, Long> transactionCounts(Account account) {
+    return tagRepository.countTransactions(account).stream()
+        .collect(Collectors.toMap(TagUsage::getId, TagUsage::getCount));
+  }
+
+  public void rename(Long id, String name, boolean merge, Account account) {
+    Tag tag = getByIdAndAccount(id, account);
+    String newName = name.strip();
+    if (tag.getName().equals(newName)) {
+      return;
+    }
+    Optional<Tag> other = tagRepository.findByNameAndAccount(newName, account);
+    if (other.isEmpty()) {
+      tag.setName(newName);
+      return;
+    }
+    if (!merge) {
+      throw new InvalidInputException(String.format("Tag with name %s already exists!", newName));
+    }
+    Tag target = other.get();
+    for (Transaction transaction : List.copyOf(tag.getTransactions())) {
+      transaction.getTags().remove(tag);
+      transaction.getTags().add(target);
     }
     account.removeTag(tag);
   }

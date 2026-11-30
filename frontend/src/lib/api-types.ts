@@ -220,7 +220,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["tagGet"];
-        put?: never;
+        put: operations["tagRename"];
         post?: never;
         delete: operations["tagDelete"];
         options?: never;
@@ -564,6 +564,8 @@ export interface components {
             /** Format: int64 */
             id?: number;
             name: string;
+            /** Format: int64 */
+            readonly transaction_count?: number | null;
         };
         TransactionDTO: {
             amount?: number;
@@ -1141,6 +1143,32 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TagDTO"];
                 };
+            };
+        };
+    };
+    tagRename: {
+        parameters: {
+            query?: {
+                merge?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TagDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

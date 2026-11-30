@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -50,13 +51,40 @@ class TagControllerTest {
   void listingReturnsIdAndName() throws Exception {
     Tag tag = new Tag("food");
     tag.setId(3L);
-    when(tagService.getAllByAccount(account)).thenReturn(List.of(tag));
+    Tag unused = new Tag("old");
+    unused.setId(4L);
+    when(tagService.getAllByAccount(account)).thenReturn(List.of(tag, unused));
+    when(tagService.transactionCounts(account)).thenReturn(java.util.Map.of(3L, 12L));
 
     mockMvc
         .perform(get("/api/v1/tags").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(3))
-        .andExpect(jsonPath("$[0].name").value("food"));
+        .andExpect(jsonPath("$[0].name").value("food"))
+        .andExpect(jsonPath("$[0].transaction_count").value(12))
+        .andExpect(jsonPath("$[1].transaction_count").value(0));
+  }
+
+  @Test
+  void renamingPassesTheNameAndWhetherToMerge() throws Exception {
+    mockMvc
+        .perform(
+            put("/api/v1/tags/3")
+                .contentType("application/json")
+                .content("{\"name\":\"groceries\"}")
+                .with(bearer()))
+        .andExpect(status().isNoContent());
+    mockMvc
+        .perform(
+            put("/api/v1/tags/3")
+                .param("merge", "true")
+                .contentType("application/json")
+                .content("{\"name\":\"food\"}")
+                .with(bearer()))
+        .andExpect(status().isNoContent());
+
+    verify(tagService).rename(3L, "groceries", false, account);
+    verify(tagService).rename(3L, "food", true, account);
   }
 
   @Test
@@ -66,6 +94,7 @@ class TagControllerTest {
     mockMvc.perform(get("/api/v1/tags").with(bearer())).andExpect(status().isOk());
 
     verify(tagService).getAllByAccount(account);
+    verify(tagService).transactionCounts(account);
   }
 
   @Test

@@ -3,7 +3,8 @@ package me.t0fig.fintracker.controller;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
-import me.t0fig.fintracker.model.Tag;
+import java.util.Map;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.TagDTO;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.UserService;
@@ -14,8 +15,10 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,10 +37,23 @@ public class TagController {
 
   @GetMapping
   public ResponseEntity<List<TagDTO>> getAll(Authentication auth) {
+    Account account = userService.getCurrentAccountOfUser(auth);
+    Map<Long, Long> counts = tagService.transactionCounts(account);
     return ResponseEntity.ok(
-        tagService.getAllByAccount(userService.getCurrentAccountOfUser(auth)).stream()
-            .map(Tag::toDTO)
+        tagService.getAllByAccount(account).stream()
+            .map(tag -> tag.toDTO(counts.getOrDefault(tag.getId(), 0L)))
             .toList());
+  }
+
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PutMapping("/{id}")
+  public ResponseEntity<Void> rename(
+      Authentication auth,
+      @PathVariable Long id,
+      @RequestParam(defaultValue = "false") boolean merge,
+      @Valid @RequestBody TagDTO tagDTO) {
+    tagService.rename(id, tagDTO.name(), merge, userService.getCurrentAccountOfUser(auth));
+    return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/{id}")
