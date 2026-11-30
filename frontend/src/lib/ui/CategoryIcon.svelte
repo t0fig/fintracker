@@ -9,7 +9,7 @@
 </script>
 
 <span
-  aria-label={category?.name ?? "Uncategorised"}
+  aria-label={category?.name ?? "Uncategorized"}
   class={["category-icon", size === "sm" && "category-icon-sm"]}
   data-color={category?.color ?? "slate"}
   role="img"

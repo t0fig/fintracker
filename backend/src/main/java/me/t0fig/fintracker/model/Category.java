@@ -27,7 +27,7 @@ import me.t0fig.fintracker.model.dto.CategoryDTO;
 public class Category {
 
   public static final int MAX_ICON_LENGTH = 16;
-  public static final String UNCATEGORISED = "Uncategorised";
+  public static final String UNCATEGORISED = "Uncategorized";
   private static final String IMPORTED_GROUP = "Imported";
   private static final String IMPORTED_ICON = "📥";
 

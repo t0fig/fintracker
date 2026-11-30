@@ -18,13 +18,13 @@
 </script>
 
 <svelte:head>
-  <title>New account · Fintracker</title>
+  <title>Add account · Fintracker</title>
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader
     description="A separate ledger with its own categories, tags and recurring transactions. You switch to it once it exists."
-    title="New account"
+    title="Add account"
   />
   <Alerts form={form && "errors" in form ? { ...form, errors: [] } : form} />
   <Card>
@@ -37,7 +37,7 @@
       <div class="flex justify-end gap-3">
         <Button href="/">Cancel</Button>
         <Button aria-busy={creating.pending} disabled={creating.pending} variant="primary">
-          {creating.pending ? "Creating..." : "Create and switch"}
+          {creating.pending ? "Adding..." : "Add and switch"}
         </Button>
       </div>
     </form>

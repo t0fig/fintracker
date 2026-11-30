@@ -17,7 +17,7 @@
     {
       icon: Tags,
       title: "Categories that add up",
-      text: "One category per transaction, grouped and coloured, plus tags for everything that cuts across."
+      text: "One category per transaction, grouped and colored, plus tags for everything that cuts across."
     },
     {
       icon: Repeat,

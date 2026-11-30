@@ -94,10 +94,10 @@ class ReportRenderingTest {
   @Test
   void theSummaryVariablesReachTheTemplate() {
     assertThat(html.get())
-        .contains("01.03.2026 - 31.03.2026")
+        .contains("Mar 1, 2026 - Mar 31, 2026")
         .contains(">1000.00<")
         .contains(">995.50<")
-        .contains("coffee, 09.03.2026, 4.50");
+        .contains("coffee, Mar 9, 2026, 4.50");
   }
 
   @Test
@@ -109,7 +109,7 @@ class ReportRenderingTest {
 
   @Test
   void eachTransactionRowIsRendered() {
-    assertThat(html.get()).contains("coffee").contains("Expense").contains("food, work");
+    assertThat(html.get()).contains("coffee").contains("<td>Spending</td>").contains("food, work");
   }
 
   @Test

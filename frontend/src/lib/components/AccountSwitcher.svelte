@@ -49,7 +49,7 @@
     </a>
     <a class="menu-item" href={resolve("/accounts/new")}>
       <Plus aria-hidden="true" size={16} />
-      New account
+      Add account
     </a>
   </Menu>
 {/if}

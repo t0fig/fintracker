@@ -57,11 +57,11 @@
   {#if perMonth.income || perMonth.spending}
     <dl aria-label="Each month, about" class="grid grid-cols-2 gap-3">
       <div class="card p-3">
-        <dt class="text-xs font-medium text-muted">Going out each month, about</dt>
+        <dt class="text-xs font-medium text-muted">Spending each month, about</dt>
         <dd class="mt-1 text-xl font-bold"><Amount amount={perMonth.spending} {currency} /></dd>
       </div>
       <div class="card p-3">
-        <dt class="text-xs font-medium text-muted">Coming in each month, about</dt>
+        <dt class="text-xs font-medium text-muted">Income each month, about</dt>
         <dd class="mt-1 text-xl font-bold">
           <Amount amount={perMonth.income} class="amount-income" {currency} />
         </dd>

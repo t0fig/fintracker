@@ -103,7 +103,7 @@ describe("scheduleSentence", () => {
         },
         today
       )
-    ).toBe("Every month, starting Tue 1 Dec, with no end date.");
+    ).toBe("Every month, starting Tue Dec 1, with no end date.");
     expect(
       scheduleSentence(
         {

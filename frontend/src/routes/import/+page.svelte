@@ -61,8 +61,8 @@
 
   const columnSelects = [
     { name: "date_column", label: "Date", optional: false },
-    { name: "payee_column", label: "Payee", optional: false },
-    { name: "memo_column", label: "Memo", optional: true }
+    { name: "payee_column", label: "Name", optional: false },
+    { name: "memo_column", label: "Note", optional: true }
   ] as const;
 </script>
 
@@ -189,8 +189,8 @@
             {@render columnSelect("amount_column", "Amount", false, bank.preview.columns)}
           </div>
           <div class="hidden gap-4 group-has-[input[value=split]:checked]:grid sm:grid-cols-3">
-            {@render columnSelect("debit_column", "Money out", true, bank.preview.columns)}
-            {@render columnSelect("credit_column", "Money in", true, bank.preview.columns)}
+            {@render columnSelect("debit_column", "Paid out (debit)", true, bank.preview.columns)}
+            {@render columnSelect("credit_column", "Paid in (credit)", true, bank.preview.columns)}
           </div>
         </fieldset>
         <div class="grid gap-4 sm:grid-cols-3">
@@ -254,7 +254,7 @@
           <thead class="sticky top-0 bg-surface">
             <tr>
               <th scope="col">Date</th>
-              <th scope="col">Payee</th>
+              <th scope="col">Name</th>
               <th scope="col">Category</th>
               <th class="text-right" scope="col">Amount</th>
               <th scope="col">Status</th>

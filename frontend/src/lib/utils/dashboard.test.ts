@@ -26,7 +26,7 @@ describe("categoryShares", () => {
       ).map((line) => [line.name, line.filter, line.share])
     ).toEqual([
       ["C1", "1", 0.75],
-      ["Uncategorised", "none", 0.25]
+      ["Uncategorized", "none", 0.25]
     ]);
   });
 

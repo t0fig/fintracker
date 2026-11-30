@@ -16,6 +16,6 @@ describe("endsLabel", () => {
     expect(endsLabel({ ending_type: "never" })).toBe("Never");
     expect(endsLabel({ ending_type: "count", count: 1 })).toBe("After 1 time");
     expect(endsLabel({ ending_type: "count", count: 3 })).toBe("After 3 times");
-    expect(endsLabel({ ending_type: "date", ending_date: "2026-12-31" })).toBe("On 31.12.2026");
+    expect(endsLabel({ ending_type: "date", ending_date: "2026-12-31" })).toBe("On Dec 31, 2026");
   });
 });

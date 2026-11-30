@@ -66,7 +66,7 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 
 export const resultMessage = (result: BankResult): string => {
   const parts = [`Imported ${plural(result.imported ?? 0, "transaction", "transactions")}`];
-  if (result.categorised) parts.push(`${result.categorised} categorised from your history`);
+  if (result.categorised) parts.push(`${result.categorised} categorized from your history`);
   if (result.duplicates)
     parts.push(`skipped ${plural(result.duplicates, "duplicate", "duplicates")}`);
   if (result.zero) parts.push(`skipped ${plural(result.zero, "zero amount", "zero amounts")}`);

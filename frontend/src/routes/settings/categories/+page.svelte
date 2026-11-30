@@ -41,7 +41,7 @@
         <Button href="{resolve('/settings/categories')}?reorder=1">
           <ArrowUpDown aria-hidden="true" size={16} /> Reorder
         </Button>
-        <Button href={resolve("/settings/categories/new")} variant="primary">New category</Button>
+        <Button href={resolve("/settings/categories/new")} variant="primary">Add category</Button>
       {/if}
     {/snippet}
   </PageHeader>
@@ -55,7 +55,7 @@
   {#if groups.length === 0}
     <Card>
       <EmptyState
-        description="Transactions without a category count as Uncategorised."
+        description="Transactions without a category count as Uncategorized."
         icon={Shapes}
         title="No categories"
       />

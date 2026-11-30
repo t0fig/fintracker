@@ -60,7 +60,7 @@
       <h2>Get started</h2>
       <p class="mt-1 text-muted">Three steps to a month you can read at a glance.</p>
       <ol class="mt-4 grid gap-3 sm:grid-cols-3">
-        {#each [{ href: resolve("/transactions/add"), icon: Plus, title: "Add a transaction", text: "Payee, amount and a category." }, { href: resolve("/import"), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: resolve("/settings/categories"), icon: Shapes, title: "Review categories", text: "Rename, recolour or add your own." }] as step, index (step.href)}
+        {#each [{ href: resolve("/transactions/add"), icon: Plus, title: "Add a transaction", text: "Amount, name and a category." }, { href: resolve("/import"), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: resolve("/settings/categories"), icon: Shapes, title: "Review categories", text: "Rename, recolor or add your own." }] as step, index (step.href)}
           <li>
             <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
             <a

@@ -174,7 +174,7 @@ class ReportServiceTest {
                     null,
                     null)
                 .getVariable("time_period"))
-        .isEqualTo("01.01.2026 - 31.01.2026");
+        .isEqualTo("Jan 1, 2026 - Jan 31, 2026");
   }
 
   @Test
@@ -187,7 +187,7 @@ class ReportServiceTest {
     assertThat(
             generate(List.of(), LocalDate.of(2026, 1, 1), null, null, null, null, null)
                 .getVariable("time_period"))
-        .isEqualTo("since 01.01.2026");
+        .isEqualTo("since Jan 1, 2026");
   }
 
   @Test
@@ -195,7 +195,7 @@ class ReportServiceTest {
     assertThat(
             generate(List.of(), null, LocalDate.of(2026, 1, 31), null, null, null, null)
                 .getVariable("time_period"))
-        .isEqualTo("until 31.01.2026");
+        .isEqualTo("until Jan 31, 2026");
   }
 
   @Test
@@ -237,7 +237,7 @@ class ReportServiceTest {
                 transaction("c", TransactionType.EXPENSE, 100.0, LocalDate.of(2026, 1, 2))));
 
     assertThat(context.getVariable("days_by_amount"))
-        .isEqualTo("02.01.2026 (spent 100.00), 01.01.2026 (spent 15.00)");
+        .isEqualTo("Jan 2, 2026 (spent 100.00), Jan 1, 2026 (spent 15.00)");
   }
 
   @Test
@@ -248,7 +248,7 @@ class ReportServiceTest {
                 transaction("salary", TransactionType.INCOME, 2000.0, LocalDate.of(2026, 1, 1)),
                 transaction("coffee", TransactionType.EXPENSE, 4.5, LocalDate.of(2026, 1, 1))));
 
-    assertThat(context.getVariable("days_by_amount")).isEqualTo("01.01.2026 (spent 4.50)");
+    assertThat(context.getVariable("days_by_amount")).isEqualTo("Jan 1, 2026 (spent 4.50)");
   }
 
   @Test
@@ -280,7 +280,7 @@ class ReportServiceTest {
 
     assertThat(context.getVariable("transactions").toString())
         .contains("coffee")
-        .contains("09.03.2026")
+        .contains("Mar 9, 2026")
         .contains("food, work");
   }
 
@@ -337,7 +337,7 @@ class ReportServiceTest {
         .containsExactly(
             new ReportService.CategoryShare("Rent", Money.money(120), "60%"),
             new ReportService.CategoryShare("Groceries", Money.money(50), "25%"),
-            new ReportService.CategoryShare("Uncategorised", Money.money(30), "15%"));
+            new ReportService.CategoryShare("Uncategorized", Money.money(30), "15%"));
   }
 
   @Test
@@ -357,7 +357,7 @@ class ReportServiceTest {
 
     ArgumentCaptor<Context> captor = ArgumentCaptor.forClass(Context.class);
     verify(templateEngine).process(eq("report.html"), captor.capture());
-    assertThat(captor.getValue().getVariable("categories")).isEqualTo("Groceries, Uncategorised");
+    assertThat(captor.getValue().getVariable("categories")).isEqualTo("Groceries, Uncategorized");
     assertThat(captor.getValue().getVariable("search")).isEqualTo("rewe");
   }
 }

@@ -99,7 +99,7 @@
     />
   </div>
   <label>
-    <span class="field-label">Payee</span>
+    <span class="field-label">Name</span>
     <input
       aria-describedby={error("payee") ? `${id}-payee` : undefined}
       aria-invalid={Boolean(error("payee"))}
@@ -110,6 +110,7 @@
       maxlength={MAX_TEXT}
       name="payee"
       oninput={learnFromPayee}
+      placeholder={type === "income" ? "e.g. Employer" : "e.g. Whole Foods"}
       required
       type="text"
     />
@@ -132,7 +133,7 @@
         name="category_id"
         onchange={() => (categoryFromPayee = false)}
       >
-        <option value="">Uncategorised</option>
+        <option value="">Uncategorized</option>
         {#each groups as group (group.name)}
           <optgroup label={group.name}>
             {#each group.categories as category (category.id)}
@@ -164,7 +165,7 @@
     <FieldMessage id="{id}-tags" message={error("tags")} />
   </div>
   <label class="sm:col-span-2">
-    <span class="field-label">Memo</span>
+    <span class="field-label">Note</span>
     <textarea
       aria-describedby={error("memo") ? `${id}-memo` : undefined}
       aria-invalid={Boolean(error("memo"))}

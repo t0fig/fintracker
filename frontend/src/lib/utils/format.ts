@@ -1,6 +1,6 @@
 import type { TransactionType } from "#lib/api.ts";
 
-const LOCALE = "en-GB";
+export const LOCALE = "en-US";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 const money = new Map<string, Intl.NumberFormat>();

@@ -3,7 +3,7 @@ import { formatDate } from "#lib/utils/dates.ts";
 
 export const TYPE_LABELS: Record<TransactionType, string> = {
   income: "Income",
-  expense: "Expense"
+  expense: "Spending"
 };
 
 export const KIND_LABELS: Record<CategoryKind, string> = {

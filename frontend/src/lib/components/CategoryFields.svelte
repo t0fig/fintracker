@@ -131,7 +131,7 @@
     {/if}
   </div>
   <fieldset class="sm:col-span-2">
-    <legend class="field-label">Colour</legend>
+    <legend class="field-label">Color</legend>
     <div class="flex flex-wrap gap-2">
       {#each CATEGORY_COLORS as option (option)}
         <label

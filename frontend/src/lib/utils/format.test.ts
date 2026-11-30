@@ -33,13 +33,13 @@ describe("formatDay", () => {
     expect(formatDay("2026-11-26", today)).toBe("Yesterday");
   });
 
-  it("shows weekday, day and month within the year", () => {
-    expect(formatDay("2026-11-24", today)).toBe("Tue 24 Nov");
-    expect(formatDay("2026-01-01", today)).toBe("Thu 1 Jan");
+  it("shows weekday, month and day within the year", () => {
+    expect(formatDay("2026-11-24", today)).toBe("Tue Nov 24");
+    expect(formatDay("2026-01-01", today)).toBe("Thu Jan 1");
   });
 
   it("adds the year for another year", () => {
-    expect(formatDay("2025-12-31", today)).toBe("Wed 31 Dec 2025");
+    expect(formatDay("2025-12-31", today)).toBe("Wed Dec 31, 2025");
   });
 
   it("does not shift a day across a daylight saving change", () => {

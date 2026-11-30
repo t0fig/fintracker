@@ -115,7 +115,7 @@
 
   const categoryValue = $derived.by(() => {
     const names = data.filter.category_id.map((id) =>
-      id === "none" ? "Uncategorised" : (categoryById.get(Number(id))?.name ?? "Unknown")
+      id === "none" ? "Uncategorized" : (categoryById.get(Number(id))?.name ?? "Unknown")
     );
     return names.length > 1 ? `${names.length} selected` : names[0];
   });
@@ -208,8 +208,8 @@
       <input name="return_to" type="hidden" value={returnTo} />
       <p class="min-w-0 flex-1">
         Set <strong>{data.similar.category}</strong> on {data.similar.count === 1
-          ? "the other uncategorised transaction"
-          : `the ${data.similar.count} other uncategorised transactions`} from
+          ? "the other uncategorized transaction"
+          : `the ${data.similar.count} other uncategorized transactions`} from
         <strong>{data.similar.payee}</strong>?
       </p>
       <Button aria-busy={similarForm.pending} disabled={similarForm.pending} variant="primary">
@@ -293,13 +293,13 @@
       class="flex w-full flex-wrap gap-x-4 gap-y-1 text-sm sm:w-auto"
     >
       <div class="flex gap-1.5">
-        <dt class="text-muted">In</dt>
+        <dt class="text-muted">Income</dt>
         <dd class="font-semibold">
           <Amount amount={data.income} class="amount-income" {currency} />
         </dd>
       </div>
       <div class="flex gap-1.5">
-        <dt class="text-muted">Out</dt>
+        <dt class="text-muted">Spending</dt>
         <dd class="font-semibold"><Amount amount={data.spending} {currency} /></dd>
       </div>
       <div class="flex gap-1.5">
@@ -322,12 +322,12 @@
         <input {name} type="hidden" {value} />
       {/each}
       <Search aria-hidden="true" class="absolute top-2.5 left-3 text-muted" size={16} />
-      <label class="sr-only" for="transaction-search">Search payee or memo</label>
+      <label class="sr-only" for="transaction-search">Search names and notes</label>
       <input
         class="input w-full py-1.5 pl-9"
         id="transaction-search"
         name="q"
-        placeholder="Search payee or memo"
+        placeholder="Search names and notes"
         type="search"
         value={data.filter.q}
       />
@@ -352,7 +352,7 @@
                 type="checkbox"
                 value="none"
               />
-              Uncategorised
+              Uncategorized
             </label>
             {#each groupCategories(data.categories) as group (group.name)}
               <p class="mt-1 text-xs text-muted">{group.name}</p>
@@ -476,7 +476,7 @@
                       row.amount,
                       currency,
                       row.type
-                    )}, {category?.name ?? 'uncategorised'}, edit"
+                    )}, {category?.name ?? 'uncategorized'}, edit"
                     class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                     href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
                     onclick={openDialog}
@@ -533,7 +533,7 @@
         <span class="sr-only">Category for the selected transactions</span>
         <select class="input w-52" name="category_id" required>
           <option disabled selected value="">Set category...</option>
-          <option value="none">Uncategorised</option>
+          <option value="none">Uncategorized</option>
           {#each groupCategories(data.categories) as group (group.name)}
             <optgroup label={group.name}>
               {#each group.categories as category (category.id)}

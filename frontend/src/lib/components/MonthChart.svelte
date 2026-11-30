@@ -12,7 +12,7 @@
   const peak = $derived(Math.max(1, ...months.flatMap((m) => [m.income, m.spending])));
   const height = (value: number) => Math.max(value > 0 ? 2 : 0, (value / peak) * HEIGHT);
   const label = (month: string) =>
-    new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(
+    new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
       Date.parse(`${month}-01T00:00:00Z`)
     );
 </script>

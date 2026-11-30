@@ -196,7 +196,7 @@ describe("categorySchema", () => {
 
   it("rejects a colour outside the palette and an empty icon", () => {
     expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold", icon: " " })))).toEqual([
-      ["color", "Please choose a colour!"],
+      ["color", "Please choose a color!"],
       ["icon", "Icon is required!"]
     ]);
   });

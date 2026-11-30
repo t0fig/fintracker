@@ -7,6 +7,7 @@ import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Function;
@@ -28,7 +29,8 @@ import org.thymeleaf.context.Context;
 public class ReportService {
 
   static final int MAX_ROWS = 5000;
-  private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+  private static final DateTimeFormatter DISPLAY_DATE =
+      DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
   private static final String NONE = "none";
 
   private final TemplateEngine templateEngine;
@@ -162,7 +164,7 @@ public class ReportService {
   }
 
   private static String label(TransactionType type) {
-    return type == TransactionType.INCOME ? "Income" : "Expense";
+    return type == TransactionType.INCOME ? "Income" : "Spending";
   }
 
   private static String categoryName(Transaction transaction) {

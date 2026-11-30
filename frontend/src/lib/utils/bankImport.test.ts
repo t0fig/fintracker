@@ -69,7 +69,7 @@ describe("resultMessage", () => {
       "Imported 1 transaction."
     );
     expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
-      "Imported 12 transactions, 5 categorised from your history, skipped 2 duplicates, skipped 1 zero amount."
+      "Imported 12 transactions, 5 categorized from your history, skipped 2 duplicates, skipped 1 zero amount."
     );
   });
 });

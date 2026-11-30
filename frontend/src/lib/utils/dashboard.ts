@@ -24,7 +24,7 @@ export const categoryShares = (
     const category = row.category_id === null ? undefined : byId.get(row.category_id);
     return {
       key: String(row.category_id ?? "none"),
-      name: row.category_id === null ? "Uncategorised" : (category?.name ?? "Unknown"),
+      name: row.category_id === null ? "Uncategorized" : (category?.name ?? "Unknown"),
       category,
       filter: row.category_id === null ? "none" : String(row.category_id),
       amount: row.amount,

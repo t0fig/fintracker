@@ -15,11 +15,11 @@
 </script>
 
 <svelte:head>
-  <title>New category · Fintracker</title>
+  <title>Add category · Fintracker</title>
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
-  <PageHeader title="New category" />
+  <PageHeader title="Add category" />
   <Alerts form={form?.errors?.length ? { ...form, errors: [] } : form} />
   <Card>
     <form class="flex flex-col gap-5" method="post" use:enhance={adding.enhance}>
