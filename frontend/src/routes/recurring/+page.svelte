@@ -4,7 +4,6 @@
   import { page } from "$app/state";
   import { Repeat } from "@lucide/svelte";
   import type { Repetition } from "#lib/api.ts";
-  import Alerts from "#lib/components/Alerts.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
@@ -13,17 +12,10 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { formatDay } from "#lib/utils/format.ts";
   import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
-  import { savedNotice } from "#lib/utils/notice.svelte.ts";
   import { byNextDate, monthlyTotals } from "#lib/utils/recurring.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
 
   let { data }: { data: PageData } = $props();
-
-  const notice = savedNotice({
-    added: "Recurring transaction added.",
-    modified: "Recurring transaction saved.",
-    deleted: "Recurring transaction deleted."
-  });
 
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
@@ -53,7 +45,6 @@
       <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">Add</Button>
     {/snippet}
   </PageHeader>
-  <Alerts form={notice.current} />
 
   {#if perMonth.income || perMonth.spending}
     <dl aria-label="Each month, about" class="grid grid-cols-2 gap-3">

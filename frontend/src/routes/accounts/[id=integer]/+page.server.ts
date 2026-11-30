@@ -2,7 +2,8 @@ import { isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { accountSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken, safeReturnPath } from "#lib/utils/session.ts";
-import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { invalid, loadOrFail, submit, unconfirmed } from "#lib/utils/actions.ts";
+import { withParams } from "#lib/utils/flash.ts";
 import { getAccount, removeAccount, renameAccount } from "#lib/utils/accountRequests.ts";
 
 const backTo = (url: URL) => safeReturnPath(url.searchParams.get("from")) ?? "/";
@@ -26,17 +27,19 @@ export const actions = {
       "Account saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, backTo(event.url));
+    redirect(303, withParams(backTo(event.url), { saved: "account-modified" }));
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
+    const unasked = unconfirmed(form);
+    if (unasked) return unasked;
     const outcome = await submit(
       form,
       () => removeAccount(event.params.id, accessToken),
       "Account deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/");
+    redirect(303, "/?saved=account-deleted");
   }
 } satisfies Actions;

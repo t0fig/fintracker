@@ -13,24 +13,6 @@ const ROUTES: [RegExp, DialogKind][] = [
 export const dialogKind = (path: string): DialogKind | undefined =>
   ROUTES.find(([pattern]) => pattern.test(path))?.[1];
 
-export const SAVED_MESSAGES: Record<DialogKind, Record<string, string>> = {
-  transaction: {
-    added: "Transaction added.",
-    modified: "Transaction saved.",
-    deleted: "Transaction deleted.",
-    categorised: "Category updated."
-  },
-  recurring: {
-    added: "Recurring transaction added.",
-    modified: "Recurring transaction saved.",
-    deleted: "Recurring transaction deleted."
-  },
-  category: { added: "Category added.", modified: "Category saved.", deleted: "Category deleted." },
-  account: { added: "Account added.", modified: "Account saved.", deleted: "Account deleted." }
-};
-
-export const TRANSACTION_SAVED = SAVED_MESSAGES.transaction;
-
 export const openDialog = async (event: MouseEvent & { currentTarget: HTMLAnchorElement }) => {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
     return;

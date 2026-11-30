@@ -8,6 +8,7 @@
   import TabBar from "#lib/components/TabBar.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import DialogHost from "#lib/components/DialogHost.svelte";
+  import ToastRegion from "#lib/components/ToastRegion.svelte";
   import UserMenu from "#lib/components/UserMenu.svelte";
   import Button from "#lib/ui/Button.svelte";
 
@@ -66,5 +67,6 @@
   {#if signedIn}
     <TabBar />
     <DialogHost />
+    <ToastRegion />
   {/if}
 </div>

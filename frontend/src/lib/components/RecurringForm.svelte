@@ -17,7 +17,6 @@
   import Alerts from "#lib/components/Alerts.svelte";
   import FormFooter from "#lib/components/FormFooter.svelte";
   import RepetitionFields from "#lib/components/RepetitionFields.svelte";
-  import Button from "#lib/ui/Button.svelte";
   import { repetitionFromValues } from "#lib/utils/builders.ts";
   import { createForm, dialogForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
 
@@ -72,24 +71,24 @@
     />
     <FormFooter
       cancelHref={resolve("/recurring")}
+      deletion={data.repetition
+        ? {
+            formId: `${id}-delete`,
+            question: `Delete ${data.repetition.transaction.payee}? Transactions it already added stay.`,
+            pending: removing.pending,
+            asked: Boolean(shown && "confirmDelete" in shown)
+          }
+        : undefined}
       inDialog={Boolean(onDone)}
       label={editing ? "Save" : "Add"}
       {onCancel}
       pending={saving.pending}
       pendingLabel={editing ? "Saving..." : "Adding..."}
-    >
-      {#snippet start()}
-        {#if data.repetition}
-          <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
-        {/if}
-      {/snippet}
-    </FormFooter>
+    />
   </form>
   {#if data.repetition}
     <form
       action="{action ?? ''}?/remove"
-      data-confirm="Delete the recurring transaction {data.repetition.transaction
-        .payee}? Transactions it already added stay."
       hidden
       id="{id}-delete"
       method="post"

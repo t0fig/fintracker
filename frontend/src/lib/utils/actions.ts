@@ -49,6 +49,9 @@ export const submit = async (form: FormData, call: () => Promise<Response>, succ
   return { successMsg };
 };
 
+export const unconfirmed = (form: FormData) =>
+  form.get("confirmed") === "1" ? undefined : fail(409, { confirmDelete: true as const });
+
 export const failLoad = (cause: unknown): never => {
   if (cause instanceof ApiError && cause.status === 404) {
     error(404, cause.message);

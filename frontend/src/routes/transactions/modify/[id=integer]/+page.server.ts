@@ -2,7 +2,8 @@ import { isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { failed, invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { encodeUndo } from "#lib/utils/undo.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import {
   getPayees,
@@ -47,12 +48,18 @@ export const actions = {
   remove: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
+    let token: string;
+    try {
+      token = encodeUndo(await getTransaction(event.params.id, accessToken));
+    } catch (cause) {
+      return failed(form, cause);
+    }
     const outcome = await submit(
       form,
       () => removeTransaction(event.params.id, accessToken),
       "Transaction deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/transactions?saved=deleted");
+    redirect(303, `/transactions?saved=deleted&undo=${token}`);
   }
 } satisfies Actions;

@@ -33,27 +33,33 @@ export const fieldError = (errors: Errors, field: string): string | undefined =>
 
 export const createForm = (
   options: {
-    confirm?: string;
     reset?: boolean;
     onSuccess?: () => void;
     messagesId?: string;
+    focusMessages?: boolean;
     onResult?: (result: ActionResult) => boolean;
   } = {}
 ) => {
   let pending = $state(false);
 
-  const enhance: SubmitFunction = ({ cancel, formElement }) => {
-    const question = formElement.dataset.confirm ?? options.confirm;
-    if (question && !window.confirm(question)) {
-      cancel();
-      return;
-    }
+  const enhance: SubmitFunction = ({ submitter }) => {
     pending = true;
+    const submitterLabel = submitter?.getAttribute("aria-label");
     return async ({ result, update }) => {
       const handled = options.onResult?.(result) ?? false;
       if (!handled) await update({ reset: result.type === "success" && options.reset !== false });
       pending = false;
       if (result.type === "success") options.onSuccess?.();
+      if (options.focusMessages === false) {
+        await tick();
+        if (!submitterLabel || document.activeElement !== document.body) return;
+        document
+          .querySelector<HTMLElement>(`[aria-label="${CSS.escape(submitterLabel)}"]`)
+          ?.focus();
+        return;
+      }
+      if (result.type === "redirect") return;
+      if (result.type === "success" && !(result.data?.errorMsg || result.data?.errors)) return;
       await tick();
       document.getElementById(options.messagesId ?? MESSAGES_ID)?.focus();
     };

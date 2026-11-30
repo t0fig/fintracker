@@ -1,50 +1,35 @@
 import { fail, isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
-import type { Category } from "#lib/api.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { failed, failLoad, invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
 import { ApiError } from "#lib/utils/apiError.ts";
+import { buildTransaction } from "#lib/utils/builders.ts";
 import {
   apiQuery,
   filterQuery,
-  listReturn,
   MAX_LIMIT,
   PAGE_STEP,
   readFilter,
   readId,
   readLimit
 } from "#lib/utils/filters.ts";
+import { withParams } from "#lib/utils/flash.ts";
 import { readPeriod, todayIso } from "#lib/utils/period.ts";
+import { uncategorisedLike } from "#lib/utils/prompts.ts";
 import { categoriseSchema, similarSchema } from "#lib/utils/schemas.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import {
+  addTransaction,
   categoriseTransactions,
   getIncome,
   getSpending,
   getTransaction,
   getTransactions
 } from "#lib/utils/transactionRequests.ts";
+import { decodeUndo } from "#lib/utils/undo.ts";
 
-const uncategorisedLike = (payee: string, type: string, size: number) =>
-  new URLSearchParams({ payee, type, category_id: "none", size: String(size) });
-
-const similarPrompt = async (id: number, categories: Category[], accessToken: string) => {
-  try {
-    const transaction = await getTransaction(String(id), accessToken);
-    const category = categories.find((c) => c.id === transaction.category_id);
-    if (!category) return undefined;
-    const { total } = await getTransactions(
-      uncategorisedLike(transaction.payee, transaction.type, 1),
-      accessToken
-    );
-    return total > 0
-      ? { id, payee: transaction.payee, category: category.name, count: total }
-      : undefined;
-  } catch {
-    return undefined;
-  }
-};
+const KEPT = ["select", "similar", "undo", "saved"] as const;
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
@@ -52,12 +37,14 @@ export const load: PageServerLoad = async (event) => {
   const filter = readFilter(params);
   const limit = readLimit(params);
   const selecting = params.get("select") === "1";
-  const similarId = readId(params.get("similar"));
   const canonical = filterQuery(filter);
   if (limit > PAGE_STEP) canonical.set("limit", String(limit));
-  if (selecting) canonical.set("select", "1");
-  if (similarId) canonical.set("similar", String(similarId));
-  if (params.has("saved")) canonical.set("saved", String(params.get("saved")));
+  for (const name of KEPT) {
+    const value = params.get(name);
+    if (name === "select" ? value === "1" : name === "similar" ? readId(value) : value) {
+      canonical.set(name, String(value));
+    }
+  }
   if (event.url.search && canonical.toString() !== params.toString()) {
     redirect(303, `${event.url.pathname}${canonical.size ? `?${canonical}` : ""}`);
   }
@@ -69,8 +56,7 @@ export const load: PageServerLoad = async (event) => {
   const [tags, categories] = await loadOrFail(() =>
     Promise.all([getTags(accessToken), getCategories(accessToken)])
   );
-  const similar = similarId ? await similarPrompt(similarId, categories, accessToken) : undefined;
-  const base = { tags, categories, filter, period, today, limit, selecting, similar };
+  const base = { tags, categories, filter, period, today, limit, selecting };
   try {
     const listQuery = new URLSearchParams(query);
     listQuery.set("size", String(limit));
@@ -107,7 +93,7 @@ export const actions = {
       "Category updated."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, listReturn(form.get("return_to"), "categorised"));
+    redirect(303, withParams(form.get("return_to"), { saved: "categorised" }));
   },
   similar: async (event) => {
     const accessToken = getAccessToken(event);
@@ -128,7 +114,7 @@ export const actions = {
       return failed(form, cause);
     }
     if (categoryId === null || ids.length === 0) {
-      return fail(400, { errorMsg: "There is nothing left to categorise." });
+      return fail(400, { errorMsg: "There is nothing left to categorize." });
     }
     const outcome = await submit(
       form,
@@ -136,6 +122,28 @@ export const actions = {
       "Category updated."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, listReturn(form.get("return_to"), "categorised"));
+    redirect(303, withParams(form.get("return_to"), { saved: "categorised" }));
+  },
+  undo: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const deleted = decodeUndo(String(form.get("token") ?? ""));
+    if (!deleted) return fail(400, { errorMsg: "That transaction can no longer be restored." });
+    const outcome = await submit(
+      form,
+      () =>
+        addTransaction(
+          buildTransaction({
+            ...deleted,
+            category_id: deleted.category_id ?? undefined,
+            tags: deleted.tags ?? [],
+            memo: deleted.memo ?? ""
+          }),
+          accessToken
+        ),
+      "Transaction restored."
+    );
+    if (isActionFailure(outcome)) return outcome;
+    redirect(303, withParams(form.get("return_to"), { saved: "restored" }));
   }
 } satisfies Actions;

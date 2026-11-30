@@ -10,7 +10,6 @@
   import Alerts from "#lib/components/Alerts.svelte";
   import CategoryFields from "#lib/components/CategoryFields.svelte";
   import FormFooter from "#lib/components/FormFooter.svelte";
-  import Button from "#lib/ui/Button.svelte";
   import { createForm, dialogForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
 
   type Result =
@@ -59,24 +58,24 @@
     />
     <FormFooter
       cancelHref={resolve("/settings/categories")}
+      deletion={data.category
+        ? {
+            formId: `${id}-delete`,
+            question: `Delete ${data.category.name}? Its transactions become uncategorized.`,
+            pending: removing.pending,
+            asked: Boolean(shown && "confirmDelete" in shown)
+          }
+        : undefined}
       inDialog={Boolean(onDone)}
       label={editing ? "Save" : "Add category"}
       {onCancel}
       pending={saving.pending}
       pendingLabel={editing ? "Saving..." : "Adding..."}
-    >
-      {#snippet start()}
-        {#if data.category}
-          <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
-        {/if}
-      {/snippet}
-    </FormFooter>
+    />
   </form>
   {#if data.category}
     <form
       action="{action ?? ''}?/remove"
-      data-confirm="Delete the category {data.category
-        .name}? Its transactions become uncategorized."
       hidden
       id="{id}-delete"
       method="post"

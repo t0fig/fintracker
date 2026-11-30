@@ -2,7 +2,7 @@ import { isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { categorySchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { invalid, loadOrFail, submit, unconfirmed } from "#lib/utils/actions.ts";
 import {
   getCategories,
   getCategory,
@@ -38,6 +38,8 @@ export const actions = {
   remove: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
+    const unasked = unconfirmed(form);
+    if (unasked) return unasked;
     const outcome = await submit(
       form,
       () => removeCategory(event.params.id, accessToken),

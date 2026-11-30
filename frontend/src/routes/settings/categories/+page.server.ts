@@ -1,3 +1,4 @@
+import { isActionFailure } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { failed, loadOrFail, submit } from "#lib/utils/actions.ts";
@@ -36,6 +37,7 @@ export const actions = {
       return failed(form, cause);
     }
     const updates = moveCategory(categories, Number(form.get("id")), direction);
-    return submit(form, () => applyCategoryUpdates(updates, accessToken), "Category moved.");
+    const outcome = await submit(form, () => applyCategoryUpdates(updates, accessToken), "");
+    return isActionFailure(outcome) ? outcome : { moved: true };
   }
 } satisfies Actions;

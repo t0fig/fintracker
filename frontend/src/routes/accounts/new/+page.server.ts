@@ -30,6 +30,6 @@ export const actions = {
     } catch (cause) {
       return failed(form, cause);
     }
-    redirect(303, "/");
+    redirect(303, "/?saved=account-added");
   }
 } satisfies Actions;

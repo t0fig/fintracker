@@ -2,20 +2,19 @@
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import Alerts from "#lib/components/Alerts.svelte";
+  import ConfirmDelete from "#lib/components/ConfirmDelete.svelte";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import { MAX_TEXT } from "#lib/api.ts";
-  import { Tags, X } from "@lucide/svelte";
+  import { Tags } from "@lucide/svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import EmptyState from "#lib/ui/EmptyState.svelte";
-  import IconButton from "#lib/ui/IconButton.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { createForm, fieldError } from "#lib/utils/forms.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const adding = createForm();
-  const removing = createForm();
   const nameError = $derived(fieldError(form?.errors, "name"));
 </script>
 
@@ -39,20 +38,15 @@
       {#each data.tags as tag (tag.id)}
         <li class="flex items-center justify-between rounded-card px-3 py-2 font-medium">
           {tag.name}
-          <form
+          <ConfirmDelete
             action="?/remove"
-            data-confirm="Delete the tag {tag.name}? It is removed from every transaction."
-            method="post"
-            use:enhance={removing.enhance}
-          >
-            <input name="id" type="hidden" value={tag.id} />
-            <IconButton
-              disabled={removing.pending}
-              icon={X}
-              label="Delete tag {tag.name}"
-              size="sm"
-            />
-          </form>
+            asked={Boolean(
+              form && "confirmDelete" in form && form.confirmDelete === String(tag.id)
+            )}
+            fields={{ id: tag.id }}
+            label="Delete tag {tag.name}"
+            question="Remove {tag.name} from every transaction?"
+          />
         </li>
       {/each}
     </ul>

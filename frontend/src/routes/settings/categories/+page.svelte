@@ -14,19 +14,13 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
-  import { savedNotice } from "#lib/utils/notice.svelte.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  const notice = savedNotice({
-    added: "Category added.",
-    modified: "Category saved.",
-    deleted: "Category deleted."
-  });
   const groups = $derived(groupCategories(data.categories));
   const currency = $derived(page.data.currentAccount?.currency ?? "USD");
-  const moving = createForm();
+  const moving = createForm({ focusMessages: false });
 </script>
 
 <svelte:head>
@@ -53,7 +47,7 @@
       ? "Move categories up or down within their group. Pickers show them in this order."
       : "Spending this month is shown next to each expense category."}
   </p>
-  <Alerts form={form ?? notice.current} />
+  <Alerts {form} />
 
   {#if groups.length === 0}
     <Card>

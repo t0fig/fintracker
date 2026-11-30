@@ -33,29 +33,19 @@
   import Menu from "#lib/ui/Menu.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
-  import { openTransactionDialog, TRANSACTION_SAVED } from "#lib/utils/dialog.ts";
+  import { openTransactionDialog } from "#lib/utils/dialog.ts";
   import { filterEntries, filterQuery, PAGE_STEP, type Filter } from "#lib/utils/filters.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import { groupByDay } from "#lib/utils/ledger.ts";
   import { ALL_TIME, monthLabel, shiftMonth } from "#lib/utils/period.ts";
-  import { savedNotice } from "#lib/utils/notice.svelte.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  const notice = savedNotice(TRANSACTION_SAVED);
-  const messages = $derived(
-    data.filterError ? { errorMsg: data.filterError } : (form ?? notice.current)
-  );
+  const messages = $derived(data.filterError ? { errorMsg: data.filterError } : form);
 
   const returnTo = $derived(page.url.pathname + page.url.search);
-  const notNowHref = $derived.by(() => {
-    const url = new URL(page.url.href);
-    url.searchParams.delete("similar");
-    return url.pathname + url.search;
-  });
-  const similarForm = createForm();
   const bulkForm = createForm();
   let selectedCount = $state(0);
   let bulkList: HTMLElement | undefined = $state();
@@ -145,9 +135,9 @@
   <PageHeader title="Transactions">
     {#snippet actions()}
       {#if data.selecting}
-        <Button href={href(data.filter)}>Done</Button>
+        <Button class="min-w-24" href={href(data.filter)}>Done</Button>
       {:else}
-        <Button href={href(data.filter, { select: "1" })}>
+        <Button class="min-w-24" href={href(data.filter, { select: "1" })}>
           <ListChecks aria-hidden="true" size={16} /> Select
         </Button>
       {/if}
@@ -196,28 +186,6 @@
     {/snippet}
   </PageHeader>
   <Alerts form={messages} />
-
-  {#if data.similar && !data.selecting}
-    <form
-      action="?/similar"
-      class="card flex flex-wrap items-center gap-3 p-3"
-      method="post"
-      use:enhance={similarForm.enhance}
-    >
-      <input name="id" type="hidden" value={data.similar.id} />
-      <input name="return_to" type="hidden" value={returnTo} />
-      <p class="min-w-0 flex-1">
-        Set <strong>{data.similar.category}</strong> on {data.similar.count === 1
-          ? "the other uncategorized transaction"
-          : `the ${data.similar.count} other uncategorized transactions`} from
-        <strong>{data.similar.payee}</strong>?
-      </p>
-      <Button aria-busy={similarForm.pending} disabled={similarForm.pending} variant="primary">
-        Apply
-      </Button>
-      <Button href={notNowHref}>Not now</Button>
-    </form>
-  {/if}
 
   <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
     {#if data.period.kind === "month"}

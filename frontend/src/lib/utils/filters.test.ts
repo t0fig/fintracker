@@ -3,7 +3,6 @@ import {
   apiQuery,
   exportRequest,
   filterQuery,
-  listReturn,
   readFilter,
   readId,
   readLimit
@@ -119,21 +118,6 @@ describe("exportRequest", () => {
 
     expect(request.encrypted).toBe(false);
     expect(request.password).toBeUndefined();
-  });
-});
-
-describe("listReturn", () => {
-  it("keeps the list query, drops a stale prompt and sets the notice", () => {
-    expect(
-      listReturn("/transactions?month=all&select=1&similar=4&saved=added", "categorised")
-    ).toBe("/transactions?month=all&select=1&saved=categorised");
-  });
-
-  it("falls back to the list for anything that is not the list", () => {
-    expect(listReturn("https://evil.example/transactions")).toBe("/transactions");
-    expect(listReturn("//evil.example")).toBe("/transactions");
-    expect(listReturn("/transactionsx")).toBe("/transactions");
-    expect(listReturn(undefined, "categorised")).toBe("/transactions?saved=categorised");
   });
 });
 

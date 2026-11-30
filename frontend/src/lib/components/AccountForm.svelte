@@ -10,7 +10,6 @@
   import AccountFields from "#lib/components/AccountFields.svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import FormFooter from "#lib/components/FormFooter.svelte";
-  import Button from "#lib/ui/Button.svelte";
   import { createForm, dialogForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
 
   type Result =
@@ -76,24 +75,24 @@
     {/if}
     <FormFooter
       cancelHref={data.from ?? "/"}
+      deletion={data.account && !only
+        ? {
+            formId: `${id}-delete`,
+            question: `Delete ${data.account.name} with all of its transactions? This cannot be undone.`,
+            pending: removing.pending,
+            asked: Boolean(shown && "confirmDelete" in shown)
+          }
+        : undefined}
       inDialog={Boolean(onDone)}
       label={editing ? "Save" : "Add and switch"}
       {onCancel}
       pending={saving.pending}
       pendingLabel={editing ? "Saving..." : "Adding..."}
-    >
-      {#snippet start()}
-        {#if data.account && !only}
-          <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
-        {/if}
-      {/snippet}
-    </FormFooter>
+    />
   </form>
   {#if data.account && !only}
     <form
       action="{action ?? ''}?/remove"
-      data-confirm="Delete the account {data.account
-        .name} with all of its transactions? This cannot be undone."
       hidden
       id="{id}-delete"
       method="post"

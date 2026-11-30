@@ -1,3 +1,4 @@
+import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { nameSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
@@ -21,6 +22,7 @@ export const actions = {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
     const id = String(form.get("id"));
+    if (form.get("confirmed") !== "1") return fail(409, { confirmDelete: id });
     return submit(form, () => removeTag(id, accessToken), "Tag deleted.");
   }
 } satisfies Actions;

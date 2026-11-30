@@ -129,7 +129,6 @@
   {#if data.transaction}
     <form
       action="{action ?? ''}?/remove"
-      data-confirm="Delete the transaction {data.transaction.payee}?"
       hidden
       id="{id}-delete"
       method="post"
