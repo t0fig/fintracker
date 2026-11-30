@@ -3,6 +3,7 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import Menu from "#lib/ui/Menu.svelte";
+  import { openDialog } from "#lib/utils/dialog.ts";
 
   const current = $derived(page.data.currentAccount);
   const accounts = $derived(page.data.accounts ?? []);
@@ -43,11 +44,12 @@
       href="{resolve('/accounts/[id=integer]', {
         id: String(current.id)
       })}?from={encodeURIComponent(returnTo)}"
+      onclick={openDialog}
     >
       <Settings2 aria-hidden="true" size={16} />
       Edit {current.name}
     </a>
-    <a class="menu-item" href={resolve("/accounts/new")}>
+    <a class="menu-item" href={resolve("/accounts/new")} onclick={openDialog}>
       <Plus aria-hidden="true" size={16} />
       Add account
     </a>

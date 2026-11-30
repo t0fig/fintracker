@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Category } from "#lib/api.ts";
-import { groupCategories, moveCategory } from "#lib/utils/categories.ts";
+import {
+  fitsType,
+  groupCategories,
+  inlineCategoryRequest,
+  moveCategory
+} from "#lib/utils/categories.ts";
 
 const category = (
   id: number,
@@ -70,5 +75,40 @@ describe("moveCategory", () => {
       [6, 0],
       [5, 1]
     ]);
+  });
+});
+
+describe("inlineCategoryRequest", () => {
+  const posted = (entries: Record<string, string>) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(entries)) form.append(key, value);
+    return form;
+  };
+
+  it("does nothing unless the new category option is chosen", () => {
+    expect(
+      inlineCategoryRequest(posted({ category_id: "4", new_category: "Pets" }))
+    ).toBeUndefined();
+  });
+
+  it("builds a category of the transaction's type in Other", () => {
+    expect(
+      inlineCategoryRequest(posted({ category_id: "new", new_category: " Pets ", type: "income" }))
+    ).toEqual({
+      request: { name: "Pets", group: "Other", kind: "income", color: "slate", icon: "🏷️" }
+    });
+  });
+
+  it("needs a name of at most 255 characters", () => {
+    expect(inlineCategoryRequest(posted({ category_id: "new", new_category: "  " }))).toEqual({
+      error: "Name the new category!"
+    });
+    expect(
+      inlineCategoryRequest(posted({ category_id: "new", new_category: "x".repeat(256) }))
+    ).toEqual({ error: "Category names are at most 255 characters!" });
+  });
+
+  it("keeps fitsType for transfer categories", () => {
+    expect(fitsType(category(9, "Transfers", "Other", 0, "transfer"), "income")).toBe(true);
   });
 });

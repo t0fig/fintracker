@@ -15,6 +15,7 @@
   import { groupCategories } from "#lib/utils/categories.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
   import { savedNotice } from "#lib/utils/notice.svelte.ts";
+  import { openDialog } from "#lib/utils/dialog.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -41,7 +42,9 @@
         <Button href="{resolve('/settings/categories')}?reorder=1">
           <ArrowUpDown aria-hidden="true" size={16} /> Reorder
         </Button>
-        <Button href={resolve("/settings/categories/new")} variant="primary">Add category</Button>
+        <Button href={resolve("/settings/categories/new")} onclick={openDialog} variant="primary">
+          Add category
+        </Button>
       {/if}
     {/snippet}
   </PageHeader>
@@ -104,6 +107,7 @@
                 aria-label="Edit {category.name}"
                 class="flex min-h-12 items-center gap-3 px-4 py-1.5 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 href={resolve("/settings/categories/[id=integer]", { id: String(category.id) })}
+                onclick={openDialog}
               >
                 <CategoryIcon {category} size="sm" />
                 <span class="flex-1 font-medium">{category.name}</span>

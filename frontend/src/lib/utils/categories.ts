@@ -1,3 +1,4 @@
+import { MAX_TEXT } from "#lib/api.ts";
 import type { Category, CategoryColor, CategoryRequest, TransactionType } from "#lib/api.ts";
 
 export const CATEGORY_COLORS = [
@@ -65,6 +66,20 @@ export const CATEGORY_ICONS = [
 ] as const;
 
 export type CategoryGroup = { name: string; categories: Category[] };
+
+export const NEW_CATEGORY = "new";
+
+export const inlineCategoryRequest = (
+  form: FormData
+): { request: CategoryRequest } | { error: string } | undefined => {
+  if (form.get("category_id") !== NEW_CATEGORY) return undefined;
+  const name = String(form.get("new_category") ?? "").trim();
+  if (!name) return { error: "Name the new category!" };
+  if (name.length > MAX_TEXT)
+    return { error: `Category names are at most ${MAX_TEXT} characters!` };
+  const kind = form.get("type") === "income" ? "income" : "expense";
+  return { request: { name, group: "Other", kind, color: "slate", icon: "🏷️" } };
+};
 
 const byPosition = (a: Category, b: Category) => a.position - b.position || a.id - b.id;
 

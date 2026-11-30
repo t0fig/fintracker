@@ -28,6 +28,7 @@
   import Button from "#lib/ui/Button.svelte";
   import { transactionFromValues } from "#lib/utils/builders.ts";
   import { createForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
+  import { openDialog } from "#lib/utils/dialog.ts";
   import { todayIso } from "#lib/utils/period.ts";
 
   let {
@@ -102,6 +103,7 @@
         <Button
           aria-label="Make recurring"
           href="{resolve('/recurring/add')}?from={data.transaction.id}"
+          onclick={openDialog}
           title="Make recurring"
           variant="ghost"
         >

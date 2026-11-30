@@ -12,6 +12,7 @@ import {
 } from "#lib/utils/transactionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { createInlineCategory } from "#lib/utils/inlineCategory.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
@@ -30,6 +31,8 @@ export const actions = {
   save: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
+    const inlineFailure = await createInlineCategory(form, accessToken);
+    if (inlineFailure) return inlineFailure;
     const result = transactionSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
     const outcome = await submit(

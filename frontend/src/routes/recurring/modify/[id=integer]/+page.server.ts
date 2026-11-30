@@ -11,6 +11,7 @@ import {
 } from "#lib/utils/repetitionRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { createInlineCategory } from "#lib/utils/inlineCategory.ts";
 import { getPayees } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
@@ -30,6 +31,8 @@ export const actions = {
   save: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
+    const inlineFailure = await createInlineCategory(form, accessToken);
+    if (inlineFailure) return inlineFailure;
     const result = repetitionSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
     const outcome = await submit(

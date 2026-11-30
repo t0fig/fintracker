@@ -66,6 +66,7 @@
             <a
               class="flex h-full gap-3 rounded-card border border-line p-3 hover:bg-subtle"
               href={step.href}
+              onclick={openTransactionDialog}
             >
               <span
                 class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-fg"
@@ -170,7 +171,12 @@
         <h2 class="px-4 pt-4 pb-2" id="upcoming-heading">Coming up</h2>
         {#if data.upcoming.length === 0}
           <p class="px-4 pb-4 text-muted">
-            Nothing scheduled. <a class="text-accent-fg underline" href={resolve("/recurring/add")}>
+            Nothing scheduled.
+            <a
+              class="text-accent-fg underline"
+              href={resolve("/recurring/add")}
+              onclick={openTransactionDialog}
+            >
               Add a recurring transaction
             </a>
           </p>
@@ -184,6 +190,7 @@
                     : ''}, edit"
                   class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
                   href={resolve("/recurring/modify/[id=integer]", { id: String(row.id) })}
+                  onclick={openTransactionDialog}
                 >
                   <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
                   <span class="min-w-0 flex-1">

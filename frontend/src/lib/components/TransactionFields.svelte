@@ -1,7 +1,7 @@
 <script lang="ts">
   import { MAX_TEXT, type Category, type Payee } from "#lib/api.ts";
   import type { TransactionDraft } from "#lib/utils/builders.ts";
-  import { fitsType, groupCategories } from "#lib/utils/categories.ts";
+  import { fitsType, groupCategories, NEW_CATEGORY } from "#lib/utils/categories.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import { findPayee, payeeNames } from "#lib/utils/payees.ts";
@@ -121,8 +121,10 @@
     </datalist>
     <FieldMessage id="{id}-payee" message={error("payee")} />
   </label>
-  <label>
-    <span class="field-label">{categoryFromPayee ? "Category, as last time" : "Category"}</span>
+  <div class="group">
+    <label class="field-label" for="{id}-category-select">
+      {categoryFromPayee ? "Category, as last time" : "Category"}
+    </label>
     <span class="flex items-center gap-2">
       <CategoryIcon category={selected} size="sm" />
       <select
@@ -130,6 +132,7 @@
         aria-invalid={Boolean(error("category_id"))}
         bind:value={categoryId}
         class="input w-full min-w-0"
+        id="{id}-category-select"
         name="category_id"
         onchange={() => (categoryFromPayee = false)}
       >
@@ -141,10 +144,21 @@
             {/each}
           </optgroup>
         {/each}
+        <option value={NEW_CATEGORY}>+ Add a category...</option>
       </select>
     </span>
+    <label class="mt-2 hidden group-has-[option[value=new]:checked]:block">
+      <span class="sr-only">Name of the new category</span>
+      <input
+        class="input w-full"
+        maxlength={MAX_TEXT}
+        name="new_category"
+        placeholder="New category name"
+        type="text"
+      />
+    </label>
     <FieldMessage id="{id}-category" message={error("category_id")} />
-  </label>
+  </div>
   {#if withDate}
     <label>
       <span class="field-label">Date</span>

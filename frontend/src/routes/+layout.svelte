@@ -7,7 +7,7 @@
   import Sidebar from "#lib/components/Sidebar.svelte";
   import TabBar from "#lib/components/TabBar.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
-  import TransactionDialog from "#lib/components/TransactionDialog.svelte";
+  import DialogHost from "#lib/components/DialogHost.svelte";
   import UserMenu from "#lib/components/UserMenu.svelte";
   import Button from "#lib/ui/Button.svelte";
 
@@ -65,6 +65,6 @@
   </div>
   {#if signedIn}
     <TabBar />
-    <TransactionDialog />
+    <DialogHost />
   {/if}
 </div>

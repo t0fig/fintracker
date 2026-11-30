@@ -3,6 +3,29 @@ import { tick } from "svelte";
 
 export const MESSAGES_ID = "form-messages";
 
+export const dialogForm = <T>(onDone: () => ((location: string) => void) | undefined) => {
+  let failure: T | undefined = $state();
+  const onResult = (result: ActionResult) => {
+    const done = onDone();
+    if (!done) return false;
+    if (result.type === "redirect") {
+      done(result.location);
+      return true;
+    }
+    if (result.type === "failure") {
+      failure = result.data as T;
+      return true;
+    }
+    return false;
+  };
+  return {
+    get failure() {
+      return failure;
+    },
+    onResult
+  };
+};
+
 type Errors = { field: string; message: string }[] | undefined;
 
 export const fieldError = (errors: Errors, field: string): string | undefined =>

@@ -5,7 +5,9 @@ declare namespace App {
   interface PageState {
     dialog?: {
       href: string;
-      data: import("#lib/components/TransactionForm.svelte").TransactionFormData;
+      kind: import("#lib/utils/dialog.ts").DialogKind;
+      depth: number;
+      data: Record<string, unknown>;
     };
   }
 }

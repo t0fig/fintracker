@@ -8,11 +8,11 @@
 </script>
 
 <svelte:head>
-  <title>New transaction · Fintracker</title>
+  <title>Add a transaction · Fintracker</title>
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
-  <PageHeader title="New transaction" />
+  <PageHeader title="Add a transaction" />
   <Card>
     <TransactionForm {data} {form} />
   </Card>

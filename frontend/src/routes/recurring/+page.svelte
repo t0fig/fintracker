@@ -15,6 +15,7 @@
   import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
   import { savedNotice } from "#lib/utils/notice.svelte.ts";
   import { byNextDate, monthlyTotals } from "#lib/utils/recurring.ts";
+  import { openDialog } from "#lib/utils/dialog.ts";
 
   let { data }: { data: PageData } = $props();
 
@@ -49,7 +50,7 @@
     title="Recurring"
   >
     {#snippet actions()}
-      <Button href={resolve("/recurring/add")} variant="primary">Add</Button>
+      <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">Add</Button>
     {/snippet}
   </PageHeader>
   <Alerts form={notice.current} />
@@ -91,6 +92,7 @@
                 !row.next_date && "opacity-70"
               ]}
               href={resolve("/recurring/modify/[id=integer]", { id: String(row.id) })}
+              onclick={openDialog}
             >
               <CategoryIcon {category} />
               <span class="min-w-0 flex-1">
@@ -118,7 +120,7 @@
         title="Nothing recurring yet"
       >
         {#snippet action()}
-          <Button href={resolve("/recurring/add")} variant="primary">
+          <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">
             Add a recurring transaction
           </Button>
         {/snippet}
