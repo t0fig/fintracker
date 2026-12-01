@@ -323,6 +323,66 @@
         "tags" : [ "csv-import-export-controller" ]
       }
     },
+    "/api/v1/dashboard" : {
+      "get" : {
+        "operationId" : "dashboardGet",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "start",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "end",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "compare_start",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "compare_end",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "months",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 6
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DashboardDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "dashboard-controller" ]
+      }
+    },
     "/api/v1/imports/bank" : {
       "post" : {
         "operationId" : "importImportStatement",
@@ -1673,6 +1733,48 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "DashboardDTO" : {
+        "type" : "object",
+        "properties" : {
+          "balance" : {
+            "type" : "number"
+          },
+          "compare_income" : {
+            "type" : "number"
+          },
+          "compare_spending" : {
+            "type" : "number"
+          },
+          "income" : {
+            "type" : "number"
+          },
+          "monthly_totals" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MonthTotalDTO"
+            }
+          },
+          "recent" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TransactionDTO"
+            }
+          },
+          "spending" : {
+            "type" : "number"
+          },
+          "spending_by_category" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CategoryTotalDTO"
+            }
+          },
+          "uncategorised_count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
       },
       "MonthTotalDTO" : {
         "type" : "object",
