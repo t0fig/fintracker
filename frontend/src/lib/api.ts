@@ -2,8 +2,8 @@ import type { components } from "#lib/api-types.ts";
 
 type Schemas = components["schemas"];
 
-type Complete<T> = T extends readonly unknown[]
-  ? T
+type Complete<T> = T extends readonly (infer U)[]
+  ? Complete<U>[]
   : T extends object
     ? { [K in keyof T]-?: Complete<T[K]> }
     : T;
@@ -30,3 +30,4 @@ export type Category = Complete<Schemas["CategoryDTO"]>;
 export type CategoryTotal = Complete<Schemas["CategoryTotalDTO"]>;
 export type MonthTotal = Complete<Schemas["MonthTotalDTO"]>;
 export type Payee = Complete<Schemas["PayeeDTO"]>;
+export type Dashboard = Complete<Schemas["DashboardDTO"]>;
