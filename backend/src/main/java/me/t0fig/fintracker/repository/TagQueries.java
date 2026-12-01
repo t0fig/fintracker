@@ -1,0 +1,95 @@
+package me.t0fig.fintracker.repository;
+
+import static me.t0fig.fintracker.jooq.Sequences.TAGS_SEQ;
+import static me.t0fig.fintracker.jooq.Tables.TAGS;
+import static me.t0fig.fintracker.jooq.Tables.TAG_TRANSACTION;
+import static org.jooq.impl.DSL.count;
+import static org.jooq.impl.DSL.select;
+import static org.jooq.impl.DSL.val;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Tag;
+import org.jooq.DSLContext;
+import org.jooq.Field;
+import org.jooq.Record2;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class TagQueries {
+
+  private final DSLContext db;
+
+  public TagQueries(DSLContext db) {
+    this.db = db;
+  }
+
+  public List<Tag> all(Account account) {
+    return db.select(TAGS.ID, TAGS.NAME)
+        .from(TAGS)
+        .where(TAGS.ACCOUNT_ID.eq(account.getId()))
+        .orderBy(TAGS.ID)
+        .fetch(TagQueries::toTag);
+  }
+
+  public Optional<Tag> byId(Long id, Account account) {
+    return db.select(TAGS.ID, TAGS.NAME)
+        .from(TAGS)
+        .where(TAGS.ID.eq(id))
+        .and(TAGS.ACCOUNT_ID.eq(account.getId()))
+        .fetchOptional(TagQueries::toTag);
+  }
+
+  public Optional<Tag> byName(String name, Account account) {
+    return db.select(TAGS.ID, TAGS.NAME)
+        .from(TAGS)
+        .where(TAGS.NAME.eq(name))
+        .and(TAGS.ACCOUNT_ID.eq(account.getId()))
+        .fetchOptional(TagQueries::toTag);
+  }
+
+  public Map<Long, Long> transactionCounts(Account account) {
+    Field<Long> uses = count(TAG_TRANSACTION.TRANSACTION_ID).cast(Long.class);
+    return db.select(TAGS.ID, uses)
+        .from(TAGS)
+        .leftJoin(TAG_TRANSACTION)
+        .on(TAG_TRANSACTION.TAG_ID.eq(TAGS.ID))
+        .where(TAGS.ACCOUNT_ID.eq(account.getId()))
+        .groupBy(TAGS.ID)
+        .fetchMap(TAGS.ID, uses);
+  }
+
+  public Long insert(String name, Account account) {
+    return db.insertInto(TAGS, TAGS.ID, TAGS.NAME, TAGS.ACCOUNT_ID)
+        .values(TAGS_SEQ.nextval(), val(name), val(account.getId()))
+        .returning(TAGS.ID)
+        .fetchSingle(TAGS.ID);
+  }
+
+  public void rename(Long id, String name) {
+    db.update(TAGS).set(TAGS.NAME, name).where(TAGS.ID.eq(id)).execute();
+  }
+
+  public void moveTransactions(Long from, Long to) {
+    db.insertInto(TAG_TRANSACTION, TAG_TRANSACTION.TAG_ID, TAG_TRANSACTION.TRANSACTION_ID)
+        .select(
+            select(val(to), TAG_TRANSACTION.TRANSACTION_ID)
+                .from(TAG_TRANSACTION)
+                .where(TAG_TRANSACTION.TAG_ID.eq(from)))
+        .onConflictDoNothing()
+        .execute();
+  }
+
+  public void delete(Long id) {
+    db.deleteFrom(TAG_TRANSACTION).where(TAG_TRANSACTION.TAG_ID.eq(id)).execute();
+    db.deleteFrom(TAGS).where(TAGS.ID.eq(id)).execute();
+  }
+
+  private static Tag toTag(Record2<Long, String> record) {
+    Tag tag = new Tag(record.value2());
+    tag.setId(record.value1());
+    return tag;
+  }
+}

@@ -16,7 +16,7 @@ import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.RepetitionRepository;
-import me.t0fig.fintracker.repository.TagRepository;
+import me.t0fig.fintracker.repository.TagQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
@@ -29,7 +29,7 @@ class UserDeletionIT extends AbstractPostgresIT {
   private static final AtomicInteger SEQ = new AtomicInteger();
 
   @Autowired private UserRepository userRepository;
-  @Autowired private TagRepository tagRepository;
+  @Autowired private TagQueries tagQueries;
   @Autowired private RepetitionRepository repetitionRepository;
   @Autowired private UserService userService;
   @Autowired private TransactionService transactionService;
@@ -61,7 +61,7 @@ class UserDeletionIT extends AbstractPostgresIT {
     User user = persisted("user-" + suffix);
     Account account = user.getAccounts().getFirst();
     transactionService.add(account, transaction("tx-" + suffix, "tag-" + suffix));
-    long tagId = tagRepository.findByNameAndAccount("tag-" + suffix, account).orElseThrow().getId();
+    long tagId = tagQueries.byName("tag-" + suffix, account).orElseThrow().getId();
 
     Repetition repetition =
         new Repetition(

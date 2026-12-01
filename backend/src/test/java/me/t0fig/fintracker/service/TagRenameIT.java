@@ -132,4 +132,43 @@ class TagRenameIT extends AbstractPostgresIT {
     assertThatThrownBy(() -> tagService.rename(theirs, "mine", false, account()))
         .isInstanceOf(NotFoundException.class);
   }
+
+  @Test
+  void aDuplicateNameIsRejected() {
+    Long id = tagService.add("food", account());
+
+    assertThatThrownBy(() -> tagService.add("food", account()))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Tag with name food already exists!");
+    assertThat(tagService.getByIdAndAccount(id, account()).getName()).isEqualTo("food");
+  }
+
+  @Test
+  void deletingATagDetachesItAndKeepsItsTransactions() {
+    add("a", "food", "work");
+
+    tagService.deleteByIdAndAccount(tagId("food"), account());
+
+    assertThat(tagsOf("a")).containsExactly("work");
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("work", 1L));
+  }
+
+  @Test
+  void anotherAccountsTagCannotBeDeleted() {
+    add("a", "food");
+    Long theirs = tagId("food");
+    freshAccount();
+
+    assertThatThrownBy(() -> tagService.deleteByIdAndAccount(theirs, account()))
+        .isInstanceOf(NotFoundException.class);
+  }
+
+  @Test
+  void aTagAddedHereCanBeUsedByANewTransaction() {
+    tagService.add("food", account());
+
+    add("a", "food");
+
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("food", 1L));
+  }
 }

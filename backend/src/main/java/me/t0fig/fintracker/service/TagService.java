@@ -12,9 +12,8 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
-import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.repository.TagQueries;
 import me.t0fig.fintracker.repository.TagRepository;
-import me.t0fig.fintracker.repository.TagUsage;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,31 +21,31 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class TagService {
 
+  private final TagQueries tagQueries;
   private final TagRepository tagRepository;
 
-  public TagService(TagRepository tagRepository) {
+  public TagService(TagQueries tagQueries, TagRepository tagRepository) {
+    this.tagQueries = tagQueries;
     this.tagRepository = tagRepository;
   }
 
   @Transactional(readOnly = true)
   public List<Tag> getAllByAccount(Account account) {
-    return tagRepository.findAllByAccount(account);
+    return tagQueries.all(account);
   }
 
   @Transactional(readOnly = true)
   public Tag getByIdAndAccount(Long id, Account account) {
-    return tagRepository
-        .findByIdAndAccount(id, account)
+    return tagQueries
+        .byId(id, account)
         .orElseThrow(() -> new NotFoundException(String.format("Tag with id %d not found!", id)));
   }
 
   public Long add(String name, Account account) {
-    if (tagRepository.existsByNameAndAccount(name, account)) {
+    if (tagQueries.byName(name, account).isPresent()) {
       throw new InvalidInputException(String.format("Tag with name %s already exists!", name));
     }
-    Tag tag = new Tag(name);
-    account.addTag(tag);
-    return tagRepository.save(tag).getId();
+    return tagQueries.insert(name, account);
   }
 
   public Set<Tag> resolve(Account account, Collection<Tag> requested) {
@@ -75,17 +74,12 @@ public class TagService {
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    Tag tag = getByIdAndAccount(id, account);
-    for (Transaction transaction : List.copyOf(tag.getTransactions())) {
-      transaction.getTags().remove(tag);
-    }
-    account.removeTag(tag);
+    tagQueries.delete(getByIdAndAccount(id, account).getId());
   }
 
   @Transactional(readOnly = true)
   public Map<Long, Long> transactionCounts(Account account) {
-    return tagRepository.countTransactions(account).stream()
-        .collect(Collectors.toMap(TagUsage::getId, TagUsage::getCount));
+    return tagQueries.transactionCounts(account);
   }
 
   public void rename(Long id, String name, boolean merge, Account account) {
@@ -94,19 +88,15 @@ public class TagService {
     if (tag.getName().equals(newName)) {
       return;
     }
-    Optional<Tag> other = tagRepository.findByNameAndAccount(newName, account);
+    Optional<Tag> other = tagQueries.byName(newName, account);
     if (other.isEmpty()) {
-      tag.setName(newName);
+      tagQueries.rename(tag.getId(), newName);
       return;
     }
     if (!merge) {
       throw new InvalidInputException(String.format("Tag with name %s already exists!", newName));
     }
-    Tag target = other.get();
-    for (Transaction transaction : List.copyOf(tag.getTransactions())) {
-      transaction.getTags().remove(tag);
-      transaction.getTags().add(target);
-    }
-    account.removeTag(tag);
+    tagQueries.moveTransactions(tag.getId(), other.get().getId());
+    tagQueries.delete(tag.getId());
   }
 }

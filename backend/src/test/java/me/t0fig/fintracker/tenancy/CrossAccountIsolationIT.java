@@ -22,7 +22,7 @@ import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.CategoryRepository;
 import me.t0fig.fintracker.repository.RepetitionRepository;
-import me.t0fig.fintracker.repository.TagRepository;
+import me.t0fig.fintracker.repository.TagQueries;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.AccountService;
@@ -42,7 +42,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
   @Autowired private UserRepository userRepository;
   @Autowired private AccountRepository accountRepository;
   @Autowired private TransactionRepository transactionRepository;
-  @Autowired private TagRepository tagRepository;
+  @Autowired private TagQueries tagQueries;
   @Autowired private RepetitionRepository repetitionRepository;
   @Autowired private CategoryRepository categoryRepository;
   @Autowired private CategoryService categoryService;
@@ -158,7 +158,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
     assertThatThrownBy(() -> tagService.deleteByIdAndAccount(bob.tagId(), alice.account()))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(tagRepository.findByIdAndAccount(bob.tagId(), bob.account())).isPresent();
+    assertThat(tagQueries.byId(bob.tagId(), bob.account())).isPresent();
   }
 
   @Test
