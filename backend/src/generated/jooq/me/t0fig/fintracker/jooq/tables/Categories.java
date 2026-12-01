@@ -13,6 +13,7 @@ import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
 import me.t0fig.fintracker.jooq.tables.Transactions.TransactionsPath;
 import me.t0fig.fintracker.jooq.tables.records.CategoriesRecord;
+import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
 
 import org.jooq.Check;
@@ -89,7 +90,7 @@ public class Categories extends TableImpl<CategoriesRecord> {
     /**
      * The column <code>categories.color</code>.
      */
-    public final TableField<CategoriesRecord, String> COLOR = createField(DSL.name("color"), SQLDataType.VARCHAR(255).nullable(false), this, "");
+    public final TableField<CategoriesRecord, CategoryColor> COLOR = createField(DSL.name("color"), SQLDataType.VARCHAR(255).nullable(false), this, "", new EnumConverter<String, CategoryColor>(String.class, CategoryColor.class));
 
     /**
      * The column <code>categories.icon</code>.

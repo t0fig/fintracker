@@ -55,8 +55,9 @@ class JooqCodegenIT extends AbstractPostgresIT {
                         .withForcedTypes(
                             enumType(
                                 "me.t0fig.fintracker.model.TransactionType", "transactions\\.type"),
+                            enumType("me.t0fig.fintracker.model.CategoryKind", "categories\\.kind"),
                             enumType(
-                                "me.t0fig.fintracker.model.CategoryKind", "categories\\.kind")))
+                                "me.t0fig.fintracker.model.CategoryColor", "categories\\.color")))
                 .withGenerate(
                     new Generate()
                         .withJavaTimeTypes(true)

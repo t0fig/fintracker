@@ -5,7 +5,8 @@ import java.time.YearMonth;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Dashboard;
-import me.t0fig.fintracker.repository.DashboardRepository;
+import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +17,10 @@ public class DashboardService {
 
   static final int RECENT = 5;
 
-  private final DashboardRepository dashboardRepository;
+  private final TransactionQueries transactionQueries;
 
-  public DashboardService(DashboardRepository dashboardRepository) {
-    this.dashboardRepository = dashboardRepository;
+  public DashboardService(TransactionQueries transactionQueries) {
+    this.transactionQueries = transactionQueries;
   }
 
   public Dashboard dashboard(
@@ -36,8 +37,8 @@ public class DashboardService {
       throw new InvalidInputException(
           String.format("Months must be between 1 and %d!", TransactionService.MAX_MONTHS));
     }
-    DashboardRepository.Totals totals =
-        dashboardRepository.totals(account, start, end, compareStart, compareEnd);
+    TransactionQueries.PeriodTotals totals =
+        transactionQueries.periodTotals(account, start, end, compareStart, compareEnd);
     return new Dashboard(
         totals.balance(),
         totals.income(),
@@ -45,8 +46,8 @@ public class DashboardService {
         totals.compareIncome(),
         totals.compareSpending(),
         totals.uncategorised(),
-        dashboardRepository.spendingByCategory(account, start, end),
-        dashboardRepository.monthlyTotals(account, YearMonth.from(end), months),
-        dashboardRepository.recent(account, RECENT));
+        transactionQueries.spendingByCategory(account, TransactionFilter.between(start, end)),
+        transactionQueries.monthlyTotals(account, YearMonth.from(end), months),
+        transactionQueries.page(account, TransactionFilter.NONE, 0, RECENT).transactions());
   }
 }

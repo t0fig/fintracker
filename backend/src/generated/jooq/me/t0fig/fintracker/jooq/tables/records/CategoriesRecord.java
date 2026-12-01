@@ -5,6 +5,7 @@ package me.t0fig.fintracker.jooq.tables.records;
 
 
 import me.t0fig.fintracker.jooq.tables.Categories;
+import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
 
 import org.jooq.Record1;
@@ -92,15 +93,15 @@ public class CategoriesRecord extends UpdatableRecordImpl<CategoriesRecord> {
     /**
      * Setter for <code>categories.color</code>.
      */
-    public void setColor(String value) {
+    public void setColor(CategoryColor value) {
         set(5, value);
     }
 
     /**
      * Getter for <code>categories.color</code>.
      */
-    public String getColor() {
-        return (String) get(5);
+    public CategoryColor getColor() {
+        return (CategoryColor) get(5);
     }
 
     /**
@@ -154,7 +155,7 @@ public class CategoriesRecord extends UpdatableRecordImpl<CategoriesRecord> {
     /**
      * Create a detached, initialised CategoriesRecord
      */
-    public CategoriesRecord(Long id, Long accountId, String name, String groupName, CategoryKind kind, String color, String icon, Integer position) {
+    public CategoriesRecord(Long id, Long accountId, String name, String groupName, CategoryKind kind, CategoryColor color, String icon, Integer position) {
         super(Categories.CATEGORIES);
 
         setId(id);
