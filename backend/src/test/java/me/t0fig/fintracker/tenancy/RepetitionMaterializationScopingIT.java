@@ -4,26 +4,28 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Map;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
-import me.t0fig.fintracker.repository.RepetitionRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.RepetitionService;
+import me.t0fig.fintracker.service.TransactionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
-  @Autowired private RepetitionRepository repetitionRepository;
-  @Autowired private TransactionRepository transactionRepository;
+  @Autowired private RepetitionQueries repetitionQueries;
+  @Autowired private TransactionService transactionService;
   @Autowired private RepetitionService repetitionService;
 
   private static Repetition monthly(String who) {
@@ -54,14 +56,14 @@ class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
   void addingARepetitionMaterializesOnlyThatRepetition() {
     Account bob = accountOf("bob-add");
     Repetition bobs = monthly("bob-add");
-    bobs.setAccount(bob);
-    repetitionRepository.save(bobs);
+    bobs.setAccountId(bob.getId());
+    repetitionQueries.insert(bobs, Map.of());
     Account alice = accountOf("alice-add");
 
     repetitionService.add(alice, monthly("alice-add"));
 
-    assertThat(transactionRepository.findAllByAccount(bob)).isEmpty();
-    assertThat(transactionRepository.findAllByAccount(alice))
+    assertThat(transactionService.list(bob, TransactionFilter.NONE)).isEmpty();
+    assertThat(transactionService.list(alice, TransactionFilter.NONE))
         .hasSize(4)
         .allSatisfy(t -> assertThat(t.getPayee()).isEqualTo("rent-alice-add"));
   }

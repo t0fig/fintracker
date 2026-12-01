@@ -1,18 +1,20 @@
 package me.t0fig.fintracker.service;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
-import me.t0fig.fintracker.model.TransactionFilter;
-import me.t0fig.fintracker.repository.RepetitionRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
-import me.t0fig.fintracker.repository.TransactionSpecifications;
+import me.t0fig.fintracker.repository.RepetitionQueries;
+import me.t0fig.fintracker.repository.TransactionQueries;
+import me.t0fig.fintracker.repository.TransactionWriter;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,67 +22,76 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class RepetitionService {
 
-  private final RepetitionRepository repetitionRepository;
-  private final TransactionRepository transactionRepository;
+  private final RepetitionQueries repetitionQueries;
+  private final TransactionQueries transactionQueries;
+  private final TransactionWriter transactionWriter;
   private final TagService tagService;
   private final CategoryService categoryService;
+  private final Validator validator;
   private final Clock clock;
 
   public RepetitionService(
-      RepetitionRepository repetitionRepository,
-      TransactionRepository transactionRepository,
+      RepetitionQueries repetitionQueries,
+      TransactionQueries transactionQueries,
+      TransactionWriter transactionWriter,
       TagService tagService,
       CategoryService categoryService,
+      Validator validator,
       Clock clock) {
-    this.clock = clock;
-    this.repetitionRepository = repetitionRepository;
-    this.transactionRepository = transactionRepository;
+    this.repetitionQueries = repetitionQueries;
+    this.transactionQueries = transactionQueries;
+    this.transactionWriter = transactionWriter;
     this.tagService = tagService;
     this.categoryService = categoryService;
+    this.validator = validator;
+    this.clock = clock;
   }
 
   @Transactional(readOnly = true)
   public List<Repetition> getRepetitions(Account account) {
-    return repetitionRepository.findAllByAccount(account);
+    return repetitionQueries.all(account);
   }
 
   @Transactional(readOnly = true)
   public Repetition getByIdAndAccount(Long id, Account account) {
-    return repetitionRepository
-        .findByIdAndAccount(id, account)
+    return repetitionQueries
+        .byId(id, account)
         .orElseThrow(
             () -> new NotFoundException(String.format("Repetition with id %d not found!", id)));
   }
 
   public Long add(Account account, Repetition repetition) {
     Transaction template = repetition.getTransaction();
+    validate(template);
     categoryService.resolve(account, template);
-    template.setTags(tagService.resolve(account, template.getTags()));
-    account.addRepetition(repetition);
-    Repetition saved = repetitionRepository.save(repetition);
-    materialize(saved);
-    return saved.getId();
+    repetition.setAccountId(account.getId());
+    Long id =
+        repetitionQueries.insert(
+            repetition, tagService.resolve(account.getId(), template.getTags()));
+    materializeById(id);
+    return id;
   }
 
   public void updateByIdAndAccount(Long id, Account account, Repetition changes) {
-    Repetition repetition = getByIdAndAccount(id, account);
-    repetition.setStartDate(changes.getStartDate());
-    repetition.setRepetitionFrequency(changes.getRepetitionFrequency());
-    repetition.setRepetitionEnd(changes.getRepetitionEnd());
-    Transaction template = repetition.getTransaction();
-    categoryService.resolve(account, changes.getTransaction());
-    template.applyFrom(changes.getTransaction());
-    template.setCategory(changes.getTransaction().getCategory());
-    template.setTags(tagService.resolve(account, changes.getTransaction().getTags()));
-    materialize(repetition);
+    Repetition stored = getByIdAndAccount(id, account);
+    Transaction template = changes.getTransaction();
+    validate(template);
+    categoryService.resolve(account, template);
+    repetitionQueries.update(
+        stored, changes, tagService.resolve(account.getId(), template.getTags()));
+    materializeById(id);
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    account.removeRepetition(getByIdAndAccount(id, account));
+    repetitionQueries.delete(getByIdAndAccount(id, account).getId());
+  }
+
+  public void deleteAllFor(Account account) {
+    repetitionQueries.deleteAllFor(account.getId());
   }
 
   public void materializeById(Long id) {
-    repetitionRepository.findById(id).ifPresent(this::materialize);
+    repetitionQueries.byId(id).ifPresent(this::materialize);
   }
 
   private void materialize(Repetition repetition) {
@@ -92,23 +103,23 @@ public class RepetitionService {
     if (dates.isEmpty()) {
       return;
     }
-    Set<String> recorded = recordedKeys(repetition.getAccount(), dates);
-    for (LocalDate date : dates) {
-      Transaction occurrence = repetition.getTransaction().occurrenceOn(date);
-      if (!recorded.contains(occurrence.matchKey())) {
-        repetition.getAccount().addTransaction(occurrence);
-        transactionRepository.save(occurrence);
-      }
-      repetition.setLastOccurrenceDate(date);
-    }
+    Set<String> recorded =
+        transactionQueries.matchKeys(repetition.getAccountId(), dates.getFirst(), dates.getLast());
+    List<Transaction> occurrences =
+        dates.stream()
+            .map(date -> repetition.getTransaction().occurrenceOn(date))
+            .filter(occurrence -> !recorded.contains(occurrence.matchKey()))
+            .toList();
+    Map<String, Long> tagIds =
+        tagService.resolve(repetition.getAccountId(), repetition.getTransaction().getTags());
+    transactionWriter.insertAll(repetition.getAccountId(), occurrences, tagIds);
+    repetitionQueries.recordOccurrence(repetition, dates.getLast());
   }
 
-  private Set<String> recordedKeys(Account account, List<LocalDate> dates) {
-    TransactionFilter window = TransactionFilter.between(dates.getFirst(), dates.getLast());
-    return transactionRepository
-        .findAll(TransactionSpecifications.filtered(account, window))
-        .stream()
-        .map(Transaction::matchKey)
-        .collect(Collectors.toSet());
+  private void validate(Transaction template) {
+    Set<ConstraintViolation<Transaction>> violations = validator.validate(template);
+    if (!violations.isEmpty()) {
+      throw new ConstraintViolationException(violations);
+    }
   }
 }

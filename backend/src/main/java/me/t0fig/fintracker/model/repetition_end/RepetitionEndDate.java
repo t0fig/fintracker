@@ -1,22 +1,28 @@
 package me.t0fig.fintracker.model.repetition_end;
 
-import jakarta.persistence.Entity;
 import java.time.LocalDate;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.Getter;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
-@Entity
-@Data
-@NoArgsConstructor
+@Getter
 @EqualsAndHashCode(callSuper = false)
 public class RepetitionEndDate extends RepetitionEnd {
 
-  private LocalDate endDate;
+  private final LocalDate endDate;
 
   public RepetitionEndDate(LocalDate endDate) {
     this.endDate = endDate;
+  }
+
+  @Override
+  public String type() {
+    return "date";
+  }
+
+  @Override
+  public LocalDate endDate() {
+    return endDate;
   }
 
   @Override

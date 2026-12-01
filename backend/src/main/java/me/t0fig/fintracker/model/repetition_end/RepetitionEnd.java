@@ -1,25 +1,31 @@
 package me.t0fig.fintracker.model.repetition_end;
 
-import jakarta.persistence.DiscriminatorColumn;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Inheritance;
-import jakarta.persistence.InheritanceType;
 import java.time.LocalDate;
-import lombok.NoArgsConstructor;
+import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
-@Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-@DiscriminatorColumn(name = "type")
-@NoArgsConstructor
 public abstract class RepetitionEnd {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.AUTO)
-  private Integer id;
+  public static RepetitionEnd of(String type, LocalDate date, Integer count) {
+    return switch (type) {
+      case "never" -> new RepetitionEndNever();
+      case "date" -> new RepetitionEndDate(date);
+      case "count" -> new RepetitionEndAfterXTimes(count);
+      default ->
+          throw new InvalidInputException(
+              String.format("Invalid repetition end type with value %s is provided!", type));
+    };
+  }
+
+  public abstract String type();
+
+  public LocalDate endDate() {
+    return null;
+  }
+
+  public Integer count() {
+    return null;
+  }
 
   public abstract boolean allows(int index, LocalDate date);
 

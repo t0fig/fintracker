@@ -6,15 +6,6 @@ package me.t0fig.fintracker.jooq;
 
 import me.t0fig.fintracker.jooq.tables.Accounts;
 import me.t0fig.fintracker.jooq.tables.Categories;
-import me.t0fig.fintracker.jooq.tables.RepetitionEnd;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndAfterxtimes;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndDate;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndNever;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequency;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyDays;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyMonths;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyWeeks;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyYears;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
 import me.t0fig.fintracker.jooq.tables.TagTransaction;
 import me.t0fig.fintracker.jooq.tables.Tags;
@@ -37,51 +28,6 @@ public class Tables {
      * The table <code>categories</code>.
      */
     public static final Categories CATEGORIES = Categories.CATEGORIES;
-
-    /**
-     * The table <code>repetition_end</code>.
-     */
-    public static final RepetitionEnd REPETITION_END = RepetitionEnd.REPETITION_END;
-
-    /**
-     * The table <code>repetition_end_afterxtimes</code>.
-     */
-    public static final RepetitionEndAfterxtimes REPETITION_END_AFTERXTIMES = RepetitionEndAfterxtimes.REPETITION_END_AFTERXTIMES;
-
-    /**
-     * The table <code>repetition_end_date</code>.
-     */
-    public static final RepetitionEndDate REPETITION_END_DATE = RepetitionEndDate.REPETITION_END_DATE;
-
-    /**
-     * The table <code>repetition_end_never</code>.
-     */
-    public static final RepetitionEndNever REPETITION_END_NEVER = RepetitionEndNever.REPETITION_END_NEVER;
-
-    /**
-     * The table <code>repetition_frequency</code>.
-     */
-    public static final RepetitionFrequency REPETITION_FREQUENCY = RepetitionFrequency.REPETITION_FREQUENCY;
-
-    /**
-     * The table <code>repetition_frequency_days</code>.
-     */
-    public static final RepetitionFrequencyDays REPETITION_FREQUENCY_DAYS = RepetitionFrequencyDays.REPETITION_FREQUENCY_DAYS;
-
-    /**
-     * The table <code>repetition_frequency_months</code>.
-     */
-    public static final RepetitionFrequencyMonths REPETITION_FREQUENCY_MONTHS = RepetitionFrequencyMonths.REPETITION_FREQUENCY_MONTHS;
-
-    /**
-     * The table <code>repetition_frequency_weeks</code>.
-     */
-    public static final RepetitionFrequencyWeeks REPETITION_FREQUENCY_WEEKS = RepetitionFrequencyWeeks.REPETITION_FREQUENCY_WEEKS;
-
-    /**
-     * The table <code>repetition_frequency_years</code>.
-     */
-    public static final RepetitionFrequencyYears REPETITION_FREQUENCY_YEARS = RepetitionFrequencyYears.REPETITION_FREQUENCY_YEARS;
 
     /**
      * The table <code>repetitions</code>.

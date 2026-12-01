@@ -6,18 +6,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import jakarta.validation.ConstraintViolationException;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.User;
-import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-// CSV import has no request DTO, so column limits are enforced on the entities
-// at commit. One bad row rejects the file.
+// CSV import has no request DTO, so column limits are checked on the entities before any row
+// is written. One bad row rejects the file.
 class EntityValidationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
-  @Autowired private TransactionRepository transactionRepository;
+  @Autowired private TransactionService transactionService;
   @Autowired private CSVImportExportService csvService;
 
   @Test
@@ -33,12 +33,29 @@ class EntityValidationIT extends AbstractPostgresIT {
             + "x".repeat(256)
             + ",EXPENSE,2.00,,,02.11.2026\n";
 
-    // Checked at commit, so Spring wraps it.
     assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
-        .rootCause()
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Transaction name (payee) must be at most 255 characters!");
-    assertThat(transactionRepository.findAllByAccount(account)).isEmpty();
+    assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
+  }
+
+  @Test
+  void anOversizedTagRejectsTheWholeImport() {
+    Account account =
+        userRepository
+            .save(new User("entity-validation-3", "kc-entity-validation-3"))
+            .getAccounts()
+            .getFirst();
+    String csv =
+        "Name,Category,Amount,Tags,Description,Date\n"
+            + "Fine,EXPENSE,1.00,"
+            + "t".repeat(256)
+            + ",,01.11.2026\n";
+
+    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+        .isInstanceOf(ConstraintViolationException.class)
+        .hasMessageContaining("Tag name must be at most 255 characters!");
+    assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
   }
 
   @Test
@@ -56,9 +73,8 @@ class EntityValidationIT extends AbstractPostgresIT {
       String csv = "Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n";
 
       assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
-          .rootCause()
           .hasMessageContaining(row[1]);
     }
-    assertThat(transactionRepository.findAllByAccount(account)).isEmpty();
+    assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
   }
 }

@@ -1,24 +1,28 @@
 package me.t0fig.fintracker.model.repetition_end;
 
-import jakarta.persistence.Entity;
-import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
-import lombok.NoArgsConstructor;
+import lombok.Getter;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 
-@Entity
-@Data
-@NoArgsConstructor
+@Getter
 @EqualsAndHashCode(callSuper = false)
 public class RepetitionEndAfterXTimes extends RepetitionEnd {
 
-  @Positive(message = "Repetition count must be at least 1!")
-  private int times;
+  private final int times;
 
   public RepetitionEndAfterXTimes(int times) {
     this.times = times;
+  }
+
+  @Override
+  public String type() {
+    return "count";
+  }
+
+  @Override
+  public Integer count() {
+    return times;
   }
 
   @Override

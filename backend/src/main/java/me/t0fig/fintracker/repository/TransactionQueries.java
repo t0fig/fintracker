@@ -22,10 +22,13 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import me.t0fig.fintracker.model.Account;
@@ -67,7 +70,7 @@ public class TransactionQueries {
                   .where(TAG_TRANSACTION.TRANSACTION_ID.eq(TRANSACTIONS.ID))
                   .orderBy(TAGS.NAME))
           .convertFrom(tags -> tags.map(Record1::value1));
-  private static final List<SelectField<?>> ROW =
+  static final List<SelectField<?>> ROW =
       List.of(
           TRANSACTIONS.ID,
           TRANSACTIONS.PAYEE,
@@ -153,6 +156,54 @@ public class TransactionQueries {
         .where(filtered(account, filter))
         .orderBy(NEWEST_FIRST)
         .fetch(TransactionQueries::toTransaction);
+  }
+
+  public Optional<Transaction> byId(Long id, Account account) {
+    return byIds(account, List.of(id)).stream().findFirst();
+  }
+
+  public List<Transaction> byIds(Account account, Collection<Long> ids) {
+    return db.select(ROW)
+        .from(TRANSACTIONS)
+        .leftJoin(CATEGORIES)
+        .on(CATEGORIES.ID.eq(TRANSACTIONS.CATEGORY_ID))
+        .where(TRANSACTIONS.ACCOUNT_ID.eq(account.getId()))
+        .and(TRANSACTIONS.ID.in(ids))
+        .fetch(TransactionQueries::toTransaction);
+  }
+
+  public Set<String> matchKeys(Long accountId, LocalDate from, LocalDate to) {
+    return db.select(TRANSACTIONS.DATE, TRANSACTIONS.PAYEE, TRANSACTIONS.AMOUNT, TRANSACTIONS.TYPE)
+        .from(TRANSACTIONS)
+        .where(TRANSACTIONS.ACCOUNT_ID.eq(accountId))
+        .and(TRANSACTIONS.DATE.between(from, to))
+        .fetchSet(record ->
+            Transaction.matchKey(
+                record.value1(), record.value2(), record.value3(), record.value4()));
+  }
+
+  public Map<String, Long> learnedCategories(Account account, Collection<String> lowerCasePayees) {
+    Field<String> payee = lower(TRANSACTIONS.PAYEE).as("payee");
+    Field<Integer> rank =
+        rowNumber()
+            .over()
+            .partitionBy(lower(TRANSACTIONS.PAYEE), TRANSACTIONS.TYPE)
+            .orderBy(NEWEST_FIRST)
+            .as("rank");
+    var ranked =
+        select(payee, TRANSACTIONS.TYPE, TRANSACTIONS.CATEGORY_ID, rank)
+            .from(TRANSACTIONS)
+            .where(TRANSACTIONS.ACCOUNT_ID.eq(account.getId()))
+            .and(TRANSACTIONS.CATEGORY_ID.isNotNull())
+            .and(lower(TRANSACTIONS.PAYEE).in(lowerCasePayees))
+            .asTable("ranked");
+    return db.select(
+            ranked.field(payee),
+            ranked.field(TRANSACTIONS.TYPE),
+            ranked.field(TRANSACTIONS.CATEGORY_ID))
+        .from(ranked)
+        .where(ranked.field(rank).eq(1))
+        .fetchMap(record -> record.value1() + "|" + record.value2(), record -> record.value3());
   }
 
   public BigDecimal countedTotal(Account account, TransactionFilter filter) {

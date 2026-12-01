@@ -7,6 +7,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,9 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
   private final AccountRepository accountRepository;
+  private final RepetitionQueries repetitionQueries;
 
-  public AccountService(AccountRepository accountRepository) {
+  public AccountService(AccountRepository accountRepository, RepetitionQueries repetitionQueries) {
     this.accountRepository = accountRepository;
+    this.repetitionQueries = repetitionQueries;
   }
 
   @Transactional(readOnly = true)
@@ -83,6 +86,7 @@ public class AccountService {
               .orElseThrow(() -> new InvalidInputException("You cannot delete your only account!"));
       user.setCurrentAccount(next);
     }
+    repetitionQueries.deleteAllFor(account.getId());
     user.removeAccount(account);
   }
 }

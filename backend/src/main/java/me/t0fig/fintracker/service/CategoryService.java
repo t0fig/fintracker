@@ -12,7 +12,6 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.CategoryQueries;
-import me.t0fig.fintracker.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,11 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class CategoryService {
 
   private final CategoryQueries categoryQueries;
-  private final CategoryRepository categoryRepository;
 
-  public CategoryService(CategoryQueries categoryQueries, CategoryRepository categoryRepository) {
+  public CategoryService(CategoryQueries categoryQueries) {
     this.categoryQueries = categoryQueries;
-    this.categoryRepository = categoryRepository;
   }
 
   @Transactional(readOnly = true)
@@ -80,7 +77,7 @@ public class CategoryService {
     if (transactions.stream().allMatch(transaction -> transaction.getCategory() == null)) {
       return;
     }
-    List<Category> existing = categoryRepository.findAllByAccountOrderByPositionAscIdAsc(account);
+    List<Category> existing = categoryQueries.all(account);
     Map<Long, Category> byId =
         existing.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
     Map<String, Category> byName =
@@ -105,18 +102,16 @@ public class CategoryService {
   }
 
   public void categoriseAll(Account account, List<Transaction> transactions, Long categoryId) {
-    Category category =
-        categoryId == null
-            ? null
-            : categoryRepository
-                .findByIdAndAccount(categoryId, account)
-                .orElseThrow(() ->
-                    new InvalidInputException(
-                        String.format("Category with id %d not found!", categoryId)));
-    if (category != null) {
-      transactions.forEach(transaction -> requireFits(category, transaction));
+    if (categoryId == null) {
+      return;
     }
-    transactions.forEach(transaction -> transaction.setCategory(category));
+    Category category =
+        categoryQueries
+            .byId(categoryId, account)
+            .orElseThrow(() ->
+                new InvalidInputException(
+                    String.format("Category with id %d not found!", categoryId)));
+    transactions.forEach(transaction -> requireFits(category, transaction));
   }
 
   private static void requireFits(Category category, Transaction transaction) {
@@ -130,9 +125,8 @@ public class CategoryService {
 
   private Category created(Account account, String name, TransactionType kind) {
     Category category = Category.imported(name, kind);
-    category.setPosition(categoryRepository.nextPosition(account));
-    account.addCategory(category);
-    return categoryRepository.save(category);
+    category.setId(categoryQueries.insert(account, category));
+    return category;
   }
 
   private void rejectDuplicateName(String name, Account account) {

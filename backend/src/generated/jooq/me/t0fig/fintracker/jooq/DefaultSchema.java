@@ -9,15 +9,6 @@ import java.util.List;
 
 import me.t0fig.fintracker.jooq.tables.Accounts;
 import me.t0fig.fintracker.jooq.tables.Categories;
-import me.t0fig.fintracker.jooq.tables.RepetitionEnd;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndAfterxtimes;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndDate;
-import me.t0fig.fintracker.jooq.tables.RepetitionEndNever;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequency;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyDays;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyMonths;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyWeeks;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequencyYears;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
 import me.t0fig.fintracker.jooq.tables.TagTransaction;
 import me.t0fig.fintracker.jooq.tables.Tags;
@@ -53,51 +44,6 @@ public class DefaultSchema extends SchemaImpl {
      * The table <code>categories</code>.
      */
     public final Categories CATEGORIES = Categories.CATEGORIES;
-
-    /**
-     * The table <code>repetition_end</code>.
-     */
-    public final RepetitionEnd REPETITION_END = RepetitionEnd.REPETITION_END;
-
-    /**
-     * The table <code>repetition_end_afterxtimes</code>.
-     */
-    public final RepetitionEndAfterxtimes REPETITION_END_AFTERXTIMES = RepetitionEndAfterxtimes.REPETITION_END_AFTERXTIMES;
-
-    /**
-     * The table <code>repetition_end_date</code>.
-     */
-    public final RepetitionEndDate REPETITION_END_DATE = RepetitionEndDate.REPETITION_END_DATE;
-
-    /**
-     * The table <code>repetition_end_never</code>.
-     */
-    public final RepetitionEndNever REPETITION_END_NEVER = RepetitionEndNever.REPETITION_END_NEVER;
-
-    /**
-     * The table <code>repetition_frequency</code>.
-     */
-    public final RepetitionFrequency REPETITION_FREQUENCY = RepetitionFrequency.REPETITION_FREQUENCY;
-
-    /**
-     * The table <code>repetition_frequency_days</code>.
-     */
-    public final RepetitionFrequencyDays REPETITION_FREQUENCY_DAYS = RepetitionFrequencyDays.REPETITION_FREQUENCY_DAYS;
-
-    /**
-     * The table <code>repetition_frequency_months</code>.
-     */
-    public final RepetitionFrequencyMonths REPETITION_FREQUENCY_MONTHS = RepetitionFrequencyMonths.REPETITION_FREQUENCY_MONTHS;
-
-    /**
-     * The table <code>repetition_frequency_weeks</code>.
-     */
-    public final RepetitionFrequencyWeeks REPETITION_FREQUENCY_WEEKS = RepetitionFrequencyWeeks.REPETITION_FREQUENCY_WEEKS;
-
-    /**
-     * The table <code>repetition_frequency_years</code>.
-     */
-    public final RepetitionFrequencyYears REPETITION_FREQUENCY_YEARS = RepetitionFrequencyYears.REPETITION_FREQUENCY_YEARS;
 
     /**
      * The table <code>repetitions</code>.
@@ -142,8 +88,6 @@ public class DefaultSchema extends SchemaImpl {
         return Arrays.asList(
             Sequences.ACCOUNTS_SEQ,
             Sequences.CATEGORIES_SEQ,
-            Sequences.REPETITION_END_SEQ,
-            Sequences.REPETITION_FREQUENCY_SEQ,
             Sequences.REPETITIONS_SEQ,
             Sequences.TAGS_SEQ,
             Sequences.TRANSACTIONS_SEQ,
@@ -156,15 +100,6 @@ public class DefaultSchema extends SchemaImpl {
         return Arrays.asList(
             Accounts.ACCOUNTS,
             Categories.CATEGORIES,
-            RepetitionEnd.REPETITION_END,
-            RepetitionEndAfterxtimes.REPETITION_END_AFTERXTIMES,
-            RepetitionEndDate.REPETITION_END_DATE,
-            RepetitionEndNever.REPETITION_END_NEVER,
-            RepetitionFrequency.REPETITION_FREQUENCY,
-            RepetitionFrequencyDays.REPETITION_FREQUENCY_DAYS,
-            RepetitionFrequencyMonths.REPETITION_FREQUENCY_MONTHS,
-            RepetitionFrequencyWeeks.REPETITION_FREQUENCY_WEEKS,
-            RepetitionFrequencyYears.REPETITION_FREQUENCY_YEARS,
             Repetitions.REPETITIONS,
             TagTransaction.TAG_TRANSACTION,
             Tags.TAGS,

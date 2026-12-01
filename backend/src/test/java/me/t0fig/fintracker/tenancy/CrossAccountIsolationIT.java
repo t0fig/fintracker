@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.exception.InvalidInputException;
@@ -20,10 +21,10 @@ import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.CategoryRepository;
-import me.t0fig.fintracker.repository.RepetitionRepository;
+import me.t0fig.fintracker.repository.CategoryQueries;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.TagQueries;
-import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.CategoryService;
@@ -41,10 +42,10 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
   @Autowired private AccountRepository accountRepository;
-  @Autowired private TransactionRepository transactionRepository;
+  @Autowired private TransactionQueries transactionQueries;
   @Autowired private TagQueries tagQueries;
-  @Autowired private RepetitionRepository repetitionRepository;
-  @Autowired private CategoryRepository categoryRepository;
+  @Autowired private RepetitionQueries repetitionQueries;
+  @Autowired private CategoryQueries categoryQueries;
   @Autowired private CategoryService categoryService;
   @Autowired private AccountService accountService;
   @Autowired private TransactionService transactionService;
@@ -91,8 +92,8 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
         new Repetition(
             LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
     repetition.setTransaction(transaction("rep-" + suffix));
-    repetition.setAccount(account);
-    Long repetitionId = repetitionRepository.save(repetition).getId();
+    repetition.setAccountId(account.getId());
+    Long repetitionId = repetitionQueries.insert(repetition, Map.of());
     Long groceriesId =
         account.getCategories().stream()
             .filter(category -> category.getName().equals("Groceries"))
@@ -127,7 +128,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
                 bob.transactionId(), alice.account(), transaction("hijacked")))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
+    assertThat(transactionQueries.byId(bob.transactionId(), bob.account()))
         .get()
         .extracting(Transaction::getPayee)
         .asString()
@@ -141,8 +142,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
                 bob.transactionId(), alice.account()))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(transactionRepository.findByIdAndAccount(bob.transactionId(), bob.account()))
-        .isPresent();
+    assertThat(transactionQueries.byId(bob.transactionId(), bob.account())).isPresent();
   }
 
   @Test
@@ -204,8 +204,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
             () -> repetitionService.deleteByIdAndAccount(bob.repetitionId(), alice.account()))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(repetitionRepository.findByIdAndAccount(bob.repetitionId(), bob.account()))
-        .isPresent();
+    assertThat(repetitionQueries.byId(bob.repetitionId(), bob.account())).isPresent();
   }
 
   @Test
@@ -242,7 +241,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
             repetitionService.updateByIdAndAccount(bob.repetitionId(), alice.account(), changes))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(repetitionRepository.findByIdAndAccount(bob.repetitionId(), bob.account()))
+    assertThat(repetitionQueries.byId(bob.repetitionId(), bob.account()))
         .get()
         .extracting(Repetition::getStartDate)
         .isEqualTo(LocalDate.of(2026, 1, 1));
@@ -269,7 +268,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
             () -> categoryService.deleteByIdAndAccount(bob.groceriesId(), alice.account()))
         .isInstanceOf(NotFoundException.class);
 
-    assertThat(categoryRepository.findByIdAndAccount(bob.groceriesId(), bob.account()))
+    assertThat(categoryQueries.byId(bob.groceriesId(), bob.account()))
         .get()
         .extracting(Category::getName)
         .isEqualTo("Groceries");

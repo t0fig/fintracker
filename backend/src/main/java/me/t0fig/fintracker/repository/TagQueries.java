@@ -7,6 +7,7 @@ import static org.jooq.impl.DSL.count;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.val;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -85,6 +86,22 @@ public class TagQueries {
   public void delete(Long id) {
     db.deleteFrom(TAG_TRANSACTION).where(TAG_TRANSACTION.TAG_ID.eq(id)).execute();
     db.deleteFrom(TAGS).where(TAGS.ID.eq(id)).execute();
+  }
+
+  public Map<String, Long> resolve(Long accountId, Collection<String> names) {
+    if (names.isEmpty()) {
+      return Map.of();
+    }
+    var insert = db.insertInto(TAGS, TAGS.ID, TAGS.NAME, TAGS.ACCOUNT_ID);
+    for (String name : names) {
+      insert = insert.values(TAGS_SEQ.nextval(), val(name), val(accountId));
+    }
+    insert.onConflictDoNothing().execute();
+    return db.select(TAGS.NAME, TAGS.ID)
+        .from(TAGS)
+        .where(TAGS.ACCOUNT_ID.eq(accountId))
+        .and(TAGS.NAME.in(names))
+        .fetchMap(TAGS.NAME, TAGS.ID);
   }
 
   private static Tag toTag(Record2<Long, String> record) {

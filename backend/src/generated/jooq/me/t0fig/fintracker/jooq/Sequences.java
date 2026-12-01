@@ -27,16 +27,6 @@ public class Sequences {
     public static final Sequence<Long> CATEGORIES_SEQ = Internal.createSequence("categories_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
 
     /**
-     * The sequence <code>repetition_end_seq</code>
-     */
-    public static final Sequence<Long> REPETITION_END_SEQ = Internal.createSequence("repetition_end_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
-
-    /**
-     * The sequence <code>repetition_frequency_seq</code>
-     */
-    public static final Sequence<Long> REPETITION_FREQUENCY_SEQ = Internal.createSequence("repetition_frequency_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
-
-    /**
      * The sequence <code>repetitions_seq</code>
      */
     public static final Sequence<Long> REPETITIONS_SEQ = Internal.createSequence("repetitions_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);

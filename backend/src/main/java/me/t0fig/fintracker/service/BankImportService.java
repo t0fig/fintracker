@@ -2,7 +2,6 @@ package me.t0fig.fintracker.service;
 
 import java.time.LocalDate;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -15,9 +14,7 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
-import me.t0fig.fintracker.repository.TransactionRepository;
-import me.t0fig.fintracker.repository.TransactionSpecifications;
-import org.springframework.data.domain.Sort;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,15 +22,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class BankImportService {
 
-  private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
-
   private final TransactionService transactionService;
-  private final TransactionRepository transactionRepository;
+  private final TransactionQueries transactionQueries;
 
   public BankImportService(
-      TransactionService transactionService, TransactionRepository transactionRepository) {
+      TransactionService transactionService, TransactionQueries transactionQueries) {
     this.transactionService = transactionService;
-    this.transactionRepository = transactionRepository;
+    this.transactionQueries = transactionQueries;
   }
 
   public record Result(int imported, int duplicates, int zero, int categorised) {
@@ -95,14 +90,7 @@ public class BankImportService {
 
   private Map<String, Long> learnedCategories(Account account, List<BankRow> rows) {
     Set<String> payees = rows.stream().map(row -> normal(row.payee())).collect(Collectors.toSet());
-    Map<String, Long> learned = new HashMap<>();
-    for (Transaction earlier :
-        transactionRepository.findAll(
-            TransactionSpecifications.categorisedPayees(account, payees), NEWEST_FIRST)) {
-      learned.putIfAbsent(
-          normal(earlier.getPayee()) + "|" + earlier.getType(), earlier.getCategory().getId());
-    }
-    return learned;
+    return transactionQueries.learnedCategories(account, payees);
   }
 
   private static Transaction toTransaction(PlannedRow planned) {

@@ -2,13 +2,19 @@ package me.t0fig.fintracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.Money;
@@ -19,20 +25,19 @@ import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionQueries;
-import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.TransactionWriter;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+// Delegation and checks; what reaches Postgres is covered by UpdatePathsIT and TransactionQueryIT.
 @ExtendWith(MockitoExtension.class)
 class TransactionServiceTest {
 
-  @Mock private TransactionRepository transactionRepository;
   @Mock private TransactionQueries transactionQueries;
+  @Mock private TransactionWriter transactionWriter;
   @Mock private TagService tagService;
   @Mock private CategoryService categoryService;
 
@@ -43,8 +48,13 @@ class TransactionServiceTest {
   void setUp() {
     service =
         new TransactionService(
-            transactionRepository, transactionQueries, tagService, categoryService);
+            transactionQueries,
+            transactionWriter,
+            tagService,
+            categoryService,
+            Validation.buildDefaultValidatorFactory().getValidator());
     account = new Account("main");
+    account.setId(3L);
   }
 
   private static Transaction transaction(
@@ -82,14 +92,35 @@ class TransactionServiceTest {
   void getByIdAndAccountDelegatesToTheScopedQuery() {
     Transaction expected =
         transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
-    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(expected));
+    when(transactionQueries.byId(1L, account)).thenReturn(Optional.of(expected));
 
     assertThat(service.getByIdAndAccount(1L, account)).isSameAs(expected);
   }
 
   @Test
+  void addingATransactionWritesItWithItsResolvedTags() {
+    Transaction incoming =
+        transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
+    when(tagService.resolve(3L, incoming.getTags())).thenReturn(Map.of("food", 8L));
+    when(transactionWriter.insert(3L, incoming, Map.of("food", 8L))).thenReturn(5L);
+
+    assertThat(service.add(account, incoming)).isEqualTo(5L);
+    verify(categoryService).resolve(account, incoming);
+  }
+
+  @Test
+  void anInvalidTransactionIsRefusedBeforeAnythingIsWritten() {
+    Transaction blank = transaction(" ", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
+
+    assertThatThrownBy(() -> service.addAll(account, List.of(blank)))
+        .isInstanceOf(ConstraintViolationException.class)
+        .hasMessageContaining("Transaction name (payee) is not provided!");
+    verify(transactionWriter, never()).insertAll(any(), any(), any());
+  }
+
+  @Test
   void updatingAnUnknownTransactionIsReportedAsNotFound() {
-    when(transactionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
+    when(transactionQueries.byId(99L, account)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() ->
             service.updateByIdAndAccount(
@@ -98,55 +129,15 @@ class TransactionServiceTest {
                 transaction("x", TransactionType.EXPENSE, 1.0, LocalDate.of(2026, 1, 1))))
         .isInstanceOf(NotFoundException.class)
         .hasMessageContaining("99");
-  }
-
-  @Test
-  void addingATransactionResolvesItsTagsAndAttachesItToTheAccount() {
-    Transaction incoming =
-        transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1), "food");
-    Tag food = new Tag("food");
-    when(tagService.resolve(account, incoming.getTags()))
-        .thenReturn(new LinkedHashSet<>(List.of(food)));
-    when(transactionRepository.save(incoming)).thenReturn(incoming);
-
-    service.add(account, incoming);
-
-    assertThat(incoming.getTags()).containsExactly(food);
-    assertThat(account.getTransactions()).containsExactly(incoming);
-  }
-
-  @Test
-  void updatingAppliesTheChangesToTheStoredTransaction() {
-    Transaction stored = transaction("old", TransactionType.EXPENSE, 1.0, LocalDate.of(2026, 1, 1));
-    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));
-    Transaction changes = transaction("new", TransactionType.INCOME, 2.0, LocalDate.of(2026, 2, 2));
-
-    service.updateByIdAndAccount(1L, account, changes);
-
-    assertThat(stored.getPayee()).isEqualTo("new");
-    assertThat(stored.getType()).isEqualTo(TransactionType.INCOME);
-    assertThat(stored.getAmount()).isEqualTo(Money.money(2.0));
-    assertThat(stored.getDate()).isEqualTo(LocalDate.of(2026, 2, 2));
-    Mockito.verify(transactionRepository, Mockito.never()).save(ArgumentMatchers.any());
-  }
-
-  @Test
-  void deletingATransactionRemovesItFromTheAccount() {
-    Transaction stored = transaction("a", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
-    stored.setId(1L);
-    account.addTransaction(stored);
-    when(transactionRepository.findByIdAndAccount(1L, account)).thenReturn(Optional.of(stored));
-
-    service.deleteTransactionByIdAndAccount(1L, account);
-
-    assertThat(account.getTransactions()).doesNotContain(stored);
+    verify(transactionWriter, never()).update(any(), any(), any());
   }
 
   @Test
   void deletingAnUnknownTransactionIsReportedAsNotFound() {
-    when(transactionRepository.findByIdAndAccount(99L, account)).thenReturn(Optional.empty());
+    when(transactionQueries.byId(99L, account)).thenReturn(Optional.empty());
 
     assertThatThrownBy(() -> service.deleteTransactionByIdAndAccount(99L, account))
         .isInstanceOf(NotFoundException.class);
+    verify(transactionWriter, never()).delete(any());
   }
 }

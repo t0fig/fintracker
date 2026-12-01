@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
@@ -15,7 +16,7 @@ import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
-import me.t0fig.fintracker.repository.RepetitionRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.TagQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.TransactionService;
@@ -30,12 +31,12 @@ class UserDeletionIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
   @Autowired private TagQueries tagQueries;
-  @Autowired private RepetitionRepository repetitionRepository;
+  @Autowired private RepetitionQueries repetitionQueries;
   @Autowired private UserService userService;
   @Autowired private TransactionService transactionService;
   @Autowired private JdbcTemplate jdbc;
 
-  private record Tenant(User user, long accountId, long tagId) {}
+  private record Tenant(User user, long accountId, long tagId, String template) {}
 
   private User persisted(String username) {
     return userRepository.save(new User(username, "kc-" + SEQ.incrementAndGet()));
@@ -67,13 +68,13 @@ class UserDeletionIT extends AbstractPostgresIT {
         new Repetition(
             LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
     repetition.setTransaction(transaction("rep-" + suffix));
-    repetition.setAccount(account);
-    repetitionRepository.save(repetition);
+    repetition.setAccountId(account.getId());
+    repetitionQueries.insert(repetition, Map.of());
 
-    return new Tenant(user, account.getId(), tagId);
+    return new Tenant(user, account.getId(), tagId, "rep-" + suffix);
   }
 
-  private int count(String sql, long id) {
+  private int count(String sql, Object id) {
     return jdbc.queryForObject(sql, Integer.class, id);
   }
 
@@ -83,7 +84,8 @@ class UserDeletionIT extends AbstractPostgresIT {
         count("select count(*) from transactions where account_id = ?", tenant.accountId()),
         count("select count(*) from tags where account_id = ?", tenant.accountId()),
         count("select count(*) from tag_transaction where tag_id = ?", tenant.tagId()),
-        count("select count(*) from repetitions where account_id = ?", tenant.accountId()));
+        count("select count(*) from repetitions where account_id = ?", tenant.accountId()),
+        count("select count(*) from transactions where payee = ?", tenant.template()));
   }
 
   @Test

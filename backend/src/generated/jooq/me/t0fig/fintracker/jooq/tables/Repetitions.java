@@ -13,11 +13,10 @@ import me.t0fig.fintracker.jooq.DefaultSchema;
 import me.t0fig.fintracker.jooq.Indexes;
 import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
-import me.t0fig.fintracker.jooq.tables.RepetitionEnd.RepetitionEndPath;
-import me.t0fig.fintracker.jooq.tables.RepetitionFrequency.RepetitionFrequencyPath;
 import me.t0fig.fintracker.jooq.tables.Transactions.TransactionsPath;
 import me.t0fig.fintracker.jooq.tables.records.RepetitionsRecord;
 
+import org.jooq.Check;
 import org.jooq.Condition;
 import org.jooq.Field;
 import org.jooq.ForeignKey;
@@ -89,19 +88,34 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
     public final TableField<RepetitionsRecord, Long> TRANSACTION_ID = createField(DSL.name("transaction_id"), SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
-     * The column <code>repetitions.repetition_end_id</code>.
-     */
-    public final TableField<RepetitionsRecord, Integer> REPETITION_END_ID = createField(DSL.name("repetition_end_id"), SQLDataType.INTEGER.nullable(false), this, "");
-
-    /**
-     * The column <code>repetitions.repetition_frequency_id</code>.
-     */
-    public final TableField<RepetitionsRecord, Integer> REPETITION_FREQUENCY_ID = createField(DSL.name("repetition_frequency_id"), SQLDataType.INTEGER.nullable(false), this, "");
-
-    /**
      * The column <code>repetitions.version</code>.
      */
     public final TableField<RepetitionsRecord, Long> VERSION = createField(DSL.name("version"), SQLDataType.BIGINT.nullable(false).defaultValue(DSL.field(DSL.raw("0"), SQLDataType.BIGINT)), this, "");
+
+    /**
+     * The column <code>repetitions.frequency_unit</code>.
+     */
+    public final TableField<RepetitionsRecord, String> FREQUENCY_UNIT = createField(DSL.name("frequency_unit"), SQLDataType.VARCHAR(16).nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.frequency_value</code>.
+     */
+    public final TableField<RepetitionsRecord, Integer> FREQUENCY_VALUE = createField(DSL.name("frequency_value"), SQLDataType.INTEGER.nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.end_type</code>.
+     */
+    public final TableField<RepetitionsRecord, String> END_TYPE = createField(DSL.name("end_type"), SQLDataType.VARCHAR(16).nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.end_date</code>.
+     */
+    public final TableField<RepetitionsRecord, LocalDate> END_DATE = createField(DSL.name("end_date"), SQLDataType.LOCALDATE, this, "");
+
+    /**
+     * The column <code>repetitions.end_count</code>.
+     */
+    public final TableField<RepetitionsRecord, Integer> END_COUNT = createField(DSL.name("end_count"), SQLDataType.INTEGER, this, "");
 
     private Repetitions(Name alias, Table<RepetitionsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -182,12 +196,12 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
 
     @Override
     public List<UniqueKey<RepetitionsRecord>> getUniqueKeys() {
-        return Arrays.asList(Keys.REPETITION_REPETITION_END_ID_KEY, Keys.REPETITION_REPETITION_FREQUENCY_ID_KEY, Keys.REPETITION_TRANSACTION_ID_KEY);
+        return Arrays.asList(Keys.REPETITION_TRANSACTION_ID_KEY);
     }
 
     @Override
     public List<ForeignKey<RepetitionsRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.REPETITIONS__FK_REPETITION_ACCOUNT, Keys.REPETITIONS__FK_REPETITION_END, Keys.REPETITIONS__FK_REPETITION_FREQUENCY, Keys.REPETITIONS__FK_REPETITION_TRANSACTION);
+        return Arrays.asList(Keys.REPETITIONS__FK_REPETITION_ACCOUNT, Keys.REPETITIONS__FK_REPETITION_TRANSACTION);
     }
 
     private transient AccountsPath _accounts;
@@ -202,31 +216,6 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
         return _accounts;
     }
 
-    private transient RepetitionEndPath _repetitionEnd;
-
-    /**
-     * Get the implicit join path to the <code>repetition_end</code> table.
-     */
-    public RepetitionEndPath repetitionEnd() {
-        if (_repetitionEnd == null)
-            _repetitionEnd = new RepetitionEndPath(this, Keys.REPETITIONS__FK_REPETITION_END, null);
-
-        return _repetitionEnd;
-    }
-
-    private transient RepetitionFrequencyPath _repetitionFrequency;
-
-    /**
-     * Get the implicit join path to the <code>repetition_frequency</code>
-     * table.
-     */
-    public RepetitionFrequencyPath repetitionFrequency() {
-        if (_repetitionFrequency == null)
-            _repetitionFrequency = new RepetitionFrequencyPath(this, Keys.REPETITIONS__FK_REPETITION_FREQUENCY, null);
-
-        return _repetitionFrequency;
-    }
-
     private transient TransactionsPath _transactions;
 
     /**
@@ -237,6 +226,15 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
             _transactions = new TransactionsPath(this, Keys.REPETITIONS__FK_REPETITION_TRANSACTION, null);
 
         return _transactions;
+    }
+
+    @Override
+    public List<Check<RepetitionsRecord>> getChecks() {
+        return Arrays.asList(
+            Internal.createCheck(this, DSL.name("ck_repetitions_end"), "(((((end_type)::text = 'never'::text) AND (end_date IS NULL) AND (end_count IS NULL)) OR (((end_type)::text = 'date'::text) AND (end_date IS NOT NULL) AND (end_count IS NULL)) OR (((end_type)::text = 'count'::text) AND (end_count > 0) AND (end_date IS NULL))))", true),
+            Internal.createCheck(this, DSL.name("ck_repetitions_frequency_unit"), "(((frequency_unit)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("ck_repetitions_frequency_value"), "((frequency_value > 0))", true)
+        );
     }
 
     @Override

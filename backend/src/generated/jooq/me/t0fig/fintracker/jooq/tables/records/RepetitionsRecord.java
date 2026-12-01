@@ -91,45 +91,87 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
     }
 
     /**
-     * Setter for <code>repetitions.repetition_end_id</code>.
-     */
-    public void setRepetitionEndId(Integer value) {
-        set(5, value);
-    }
-
-    /**
-     * Getter for <code>repetitions.repetition_end_id</code>.
-     */
-    public Integer getRepetitionEndId() {
-        return (Integer) get(5);
-    }
-
-    /**
-     * Setter for <code>repetitions.repetition_frequency_id</code>.
-     */
-    public void setRepetitionFrequencyId(Integer value) {
-        set(6, value);
-    }
-
-    /**
-     * Getter for <code>repetitions.repetition_frequency_id</code>.
-     */
-    public Integer getRepetitionFrequencyId() {
-        return (Integer) get(6);
-    }
-
-    /**
      * Setter for <code>repetitions.version</code>.
      */
     public void setVersion(Long value) {
-        set(7, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>repetitions.version</code>.
      */
     public Long getVersion() {
-        return (Long) get(7);
+        return (Long) get(5);
+    }
+
+    /**
+     * Setter for <code>repetitions.frequency_unit</code>.
+     */
+    public void setFrequencyUnit(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.frequency_unit</code>.
+     */
+    public String getFrequencyUnit() {
+        return (String) get(6);
+    }
+
+    /**
+     * Setter for <code>repetitions.frequency_value</code>.
+     */
+    public void setFrequencyValue(Integer value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.frequency_value</code>.
+     */
+    public Integer getFrequencyValue() {
+        return (Integer) get(7);
+    }
+
+    /**
+     * Setter for <code>repetitions.end_type</code>.
+     */
+    public void setEndType(String value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.end_type</code>.
+     */
+    public String getEndType() {
+        return (String) get(8);
+    }
+
+    /**
+     * Setter for <code>repetitions.end_date</code>.
+     */
+    public void setEndDate(LocalDate value) {
+        set(9, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.end_date</code>.
+     */
+    public LocalDate getEndDate() {
+        return (LocalDate) get(9);
+    }
+
+    /**
+     * Setter for <code>repetitions.end_count</code>.
+     */
+    public void setEndCount(Integer value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.end_count</code>.
+     */
+    public Integer getEndCount() {
+        return (Integer) get(10);
     }
 
     // -------------------------------------------------------------------------
@@ -155,7 +197,7 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
     /**
      * Create a detached, initialised RepetitionsRecord
      */
-    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long transactionId, Integer repetitionEndId, Integer repetitionFrequencyId, Long version) {
+    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long transactionId, Long version, String frequencyUnit, Integer frequencyValue, String endType, LocalDate endDate, Integer endCount) {
         super(Repetitions.REPETITIONS);
 
         setId(id);
@@ -163,9 +205,12 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
         setLastOccurrenceDate(lastOccurrenceDate);
         setAccountId(accountId);
         setTransactionId(transactionId);
-        setRepetitionEndId(repetitionEndId);
-        setRepetitionFrequencyId(repetitionFrequencyId);
         setVersion(version);
+        setFrequencyUnit(frequencyUnit);
+        setFrequencyValue(frequencyValue);
+        setEndType(endType);
+        setEndDate(endDate);
+        setEndCount(endCount);
         resetTouchedOnNotNull();
     }
 }

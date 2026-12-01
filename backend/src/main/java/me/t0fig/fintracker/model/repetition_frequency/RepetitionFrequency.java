@@ -1,32 +1,18 @@
 package me.t0fig.fintracker.model.repetition_frequency;
 
-import jakarta.persistence.DiscriminatorColumn;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Inheritance;
-import jakarta.persistence.InheritanceType;
-import jakarta.validation.constraints.Positive;
 import java.time.LocalDate;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+import me.t0fig.fintracker.exception.InvalidInputException;
 
-@Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-@DiscriminatorColumn(name = "type")
-@NoArgsConstructor
-@Data
+@Getter
+@EqualsAndHashCode
+@ToString
 public abstract class RepetitionFrequency {
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.AUTO)
-  private Integer id;
-
-  @Positive(message = "Repetition frequency value must be at least 1!")
-  private Integer value;
-
-  private String frequency;
+  private final int value;
+  private final String frequency;
 
   protected RepetitionFrequency(int value, String frequency) {
     this.value = value;
@@ -39,6 +25,18 @@ public abstract class RepetitionFrequency {
       case WEEKS -> new RepetitionFrequencyWeeks(quantity);
       case MONTHS -> new RepetitionFrequencyMonths(quantity);
       case YEARS -> new RepetitionFrequencyYears(quantity);
+    };
+  }
+
+  public static RepetitionFrequency of(String unit, int value) {
+    return switch (unit) {
+      case "daily" -> new RepetitionFrequencyDays(value);
+      case "weekly" -> new RepetitionFrequencyWeeks(value);
+      case "monthly" -> new RepetitionFrequencyMonths(value);
+      case "yearly" -> new RepetitionFrequencyYears(value);
+      default ->
+          throw new InvalidInputException(
+              String.format("Invalid repetition frequency type with value %s is provided!", unit));
     };
   }
 

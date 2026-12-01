@@ -2,16 +2,16 @@ package me.t0fig.fintracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import me.t0fig.fintracker.model.Account;
+import java.util.Map;
+import java.util.Set;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.repository.TagQueries;
-import me.t0fig.fintracker.repository.TagRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -22,36 +22,29 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TagServiceTest {
 
   @Mock private TagQueries tagQueries;
-  @Mock private TagRepository tagRepository;
 
   private TagService service;
-  private Account account;
 
   @BeforeEach
   void setUp() {
-    service = new TagService(tagQueries, tagRepository);
-    account = new Account("main");
+    service = new TagService(tagQueries);
   }
 
   @Test
-  void resolvingReusesKnownTagsAndCreatesUnknownOnesInOrder() {
-    Tag food = new Tag("food");
-    food.setId(5L);
-    when(tagRepository.findAllByAccountAndNameIn(eq(account), any())).thenReturn(List.of(food));
-    when(tagRepository.save(any(Tag.class))).thenAnswer(invocation -> invocation.getArgument(0));
+  void resolvingSkipsBlankNamesAndDuplicates() {
+    when(tagQueries.resolve(7L, Set.of("weekly", "food")))
+        .thenReturn(Map.of("weekly", 1L, "food", 2L));
 
     var resolved =
-        service.resolve(account, List.of(new Tag("weekly"), new Tag("food"), new Tag(" ")));
+        service.resolve(
+            7L, List.of(new Tag("weekly"), new Tag("food"), new Tag(" "), new Tag("food")));
 
-    assertThat(resolved).extracting(Tag::getName).containsExactly("weekly", "food");
-    assertThat(resolved).contains(food);
-    assertThat(account.getTags()).extracting(Tag::getName).containsExactly("weekly");
-    verify(tagRepository).findAllByAccountAndNameIn(eq(account), any());
+    assertThat(resolved).containsOnlyKeys("weekly", "food");
   }
 
   @Test
   void resolvingNoNamesQueriesNothing() {
-    assertThat(service.resolve(account, List.of())).isEmpty();
-    verify(tagRepository, never()).findAllByAccountAndNameIn(any(), any());
+    assertThat(service.resolve(7L, List.of(new Tag(" ")))).isEmpty();
+    verify(tagQueries, never()).resolve(anyLong(), any());
   }
 }

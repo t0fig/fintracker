@@ -4,6 +4,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,14 +23,17 @@ public class UserService {
   private final UserRepository userRepository;
   private final AccountRepository accountRepository;
   private final UserProvisioner userProvisioner;
+  private final RepetitionQueries repetitionQueries;
 
   public UserService(
       UserRepository userRepository,
       AccountRepository accountRepository,
-      UserProvisioner userProvisioner) {
+      UserProvisioner userProvisioner,
+      RepetitionQueries repetitionQueries) {
     this.userRepository = userRepository;
     this.accountRepository = accountRepository;
     this.userProvisioner = userProvisioner;
+    this.repetitionQueries = repetitionQueries;
   }
 
   public User getUser(Authentication auth) {
@@ -69,6 +73,7 @@ public class UserService {
   }
 
   public void deleteUser(User user) {
+    user.getAccounts().forEach(account -> repetitionQueries.deleteAllFor(account.getId()));
     userRepository.deleteById(user.getId());
   }
 }

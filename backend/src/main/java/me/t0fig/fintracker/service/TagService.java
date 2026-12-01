@@ -6,14 +6,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.repository.TagQueries;
-import me.t0fig.fintracker.repository.TagRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,11 +20,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class TagService {
 
   private final TagQueries tagQueries;
-  private final TagRepository tagRepository;
 
-  public TagService(TagQueries tagQueries, TagRepository tagRepository) {
+  public TagService(TagQueries tagQueries) {
     this.tagQueries = tagQueries;
-    this.tagRepository = tagRepository;
   }
 
   @Transactional(readOnly = true)
@@ -48,29 +44,13 @@ public class TagService {
     return tagQueries.insert(name, account);
   }
 
-  public Set<Tag> resolve(Account account, Collection<Tag> requested) {
+  public Map<String, Long> resolve(Long accountId, Collection<Tag> requested) {
     Set<String> names =
         requested.stream()
             .map(Tag::getName)
             .filter(name -> name != null && !name.isBlank())
             .collect(Collectors.toCollection(LinkedHashSet::new));
-    if (names.isEmpty()) {
-      return new LinkedHashSet<>();
-    }
-    Map<String, Tag> existing =
-        tagRepository.findAllByAccountAndNameIn(account, names).stream()
-            .collect(Collectors.toMap(Tag::getName, Function.identity()));
-    Set<Tag> tags = new LinkedHashSet<>();
-    for (String name : names) {
-      Tag tag = existing.get(name);
-      if (tag == null) {
-        tag = new Tag(name);
-        account.addTag(tag);
-        tag = tagRepository.save(tag);
-      }
-      tags.add(tag);
-    }
-    return tags;
+    return names.isEmpty() ? Map.of() : tagQueries.resolve(accountId, names);
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {

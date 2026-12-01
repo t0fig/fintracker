@@ -12,6 +12,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,12 +35,14 @@ class UserServiceTest {
   @Mock private UserRepository userRepository;
   @Mock private AccountRepository accountRepository;
   @Mock private UserProvisioner userProvisioner;
+  @Mock private RepetitionQueries repetitionQueries;
 
   private UserService service;
 
   @BeforeEach
   void setUp() {
-    service = new UserService(userRepository, accountRepository, userProvisioner);
+    service =
+        new UserService(userRepository, accountRepository, userProvisioner, repetitionQueries);
   }
 
   private static JwtAuthenticationToken token(String subject, String preferredUsername) {

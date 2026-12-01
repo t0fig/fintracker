@@ -24,7 +24,7 @@ import me.t0fig.fintracker.model.dto.AccountDTO;
 @Table(name = "accounts")
 @Data
 @NoArgsConstructor
-@ToString(exclude = {"owner", "tags", "categories", "repetitions", "transactions"})
+@ToString(exclude = {"owner", "tags", "categories", "transactions"})
 public class Account {
 
   public static final String DEFAULT_CURRENCY = "USD";
@@ -49,9 +49,6 @@ public class Account {
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
   @OrderBy("position, id")
   private List<Category> categories = new ArrayList<>();
-
-  @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
-  private List<Repetition> repetitions = new ArrayList<>();
 
   @OneToMany(mappedBy = "account", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<Transaction> transactions = new ArrayList<>();
@@ -79,26 +76,6 @@ public class Account {
   public void removeCategory(Category category) {
     categories.remove(category);
     category.setAccount(null);
-  }
-
-  public void addRepetition(Repetition repetition) {
-    repetitions.add(repetition);
-    repetition.setAccount(this);
-  }
-
-  public void removeRepetition(Repetition repetition) {
-    repetitions.remove(repetition);
-    repetition.setAccount(null);
-  }
-
-  public void addTransaction(Transaction transaction) {
-    transactions.add(transaction);
-    transaction.setAccount(this);
-  }
-
-  public void removeTransaction(Transaction transaction) {
-    transactions.remove(transaction);
-    transaction.setAccount(null);
   }
 
   public AccountDTO toDTO() {

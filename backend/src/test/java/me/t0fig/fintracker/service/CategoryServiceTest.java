@@ -3,6 +3,7 @@ package me.t0fig.fintracker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -18,7 +19,6 @@ import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.CategoryQueries;
-import me.t0fig.fintracker.repository.CategoryRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -30,7 +30,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class CategoryServiceTest {
 
   @Mock private CategoryQueries categoryQueries;
-  @Mock private CategoryRepository categoryRepository;
 
   private CategoryService service;
   private Account account;
@@ -38,7 +37,7 @@ class CategoryServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CategoryService(categoryQueries, categoryRepository);
+    service = new CategoryService(categoryQueries);
     account = new Account("main");
     groceries = category("Groceries", TransactionType.EXPENSE);
     groceries.setId(5L);
@@ -59,8 +58,7 @@ class CategoryServiceTest {
   }
 
   private void givenCategories(Category... categories) {
-    when(categoryRepository.findAllByAccountOrderByPositionAscIdAsc(account))
-        .thenReturn(List.of(categories));
+    when(categoryQueries.all(account)).thenReturn(List.of(categories));
   }
 
   private static Transaction named(TransactionType type, String category) {
@@ -72,8 +70,7 @@ class CategoryServiceTest {
   @Test
   void anImportedNameUsesTheExistingCategoryOrCreatesOneOnceWithTheRowsType() {
     givenCategories(groceries);
-    when(categoryRepository.nextPosition(account)).thenReturn(14);
-    when(categoryRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    when(categoryQueries.insert(eq(account), any())).thenReturn(14L);
     Transaction rewe = named(TransactionType.EXPENSE, "Groceries");
     Transaction bonus = named(TransactionType.INCOME, "Bonus");
     Transaction secondBonus = named(TransactionType.INCOME, "Bonus");
@@ -82,11 +79,10 @@ class CategoryServiceTest {
 
     assertThat(rewe.getCategory()).isSameAs(groceries);
     assertThat(bonus.getCategory()).isSameAs(secondBonus.getCategory());
+    assertThat(bonus.getCategory().getId()).isEqualTo(14L);
     assertThat(bonus.getCategory().getKind()).isEqualTo(CategoryKind.INCOME);
     assertThat(bonus.getCategory().getGroupName()).isEqualTo("Imported");
-    assertThat(bonus.getCategory().getAccount()).isSameAs(account);
-    assertThat(bonus.getCategory().getPosition()).isEqualTo(14);
-    verify(categoryRepository, times(1)).save(any());
+    verify(categoryQueries, times(1)).insert(eq(account), any());
   }
 
   @Test

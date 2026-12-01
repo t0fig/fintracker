@@ -14,6 +14,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.RepetitionQueries;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,13 +25,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AccountServiceTest {
 
   @Mock private AccountRepository accountRepository;
+  @Mock private RepetitionQueries repetitionQueries;
 
   private AccountService service;
   private User user;
 
   @BeforeEach
   void setUp() {
-    service = new AccountService(accountRepository);
+    service = new AccountService(accountRepository, repetitionQueries);
     user = new User("jane", "kc-jane");
   }
 
