@@ -19,6 +19,7 @@
     checkSummary,
     DATE_FORMATS,
     SEPARATORS,
+    uncategorisedNote,
     type BankMapping
   } from "#lib/utils/bankImport.ts";
   import { formatDate } from "#lib/utils/dates.ts";
@@ -43,6 +44,7 @@
   const uncategorisedNew = $derived(
     imported ? (imported.imported ?? 0) - (imported.categorised ?? 0) : 0
   );
+  const currentStep = $derived(imported ? "done" : step);
 
   let sizeErrors: Record<string, string | undefined> = $state({});
 
@@ -68,7 +70,8 @@
   const steps = [
     { id: "file", label: "File" },
     { id: "columns", label: "Columns" },
-    { id: "check", label: "Check" }
+    { id: "check", label: "Check" },
+    { id: "done", label: "Done" }
   ] as const;
   const STATUS = {
     new: "New",
@@ -93,7 +96,7 @@
   <ol aria-label="Steps" class="flex flex-wrap gap-2 text-sm">
     {#each steps as item, index (item.id)}
       <li
-        aria-current={item.id === step ? "step" : undefined}
+        aria-current={item.id === currentStep ? "step" : undefined}
         class="flex items-center gap-2 rounded-full border border-line px-3 py-1 text-muted aria-[current]:border-accent aria-[current]:bg-accent-soft aria-[current]:font-semibold aria-[current]:text-accent-fg"
       >
         <span aria-hidden="true">{index + 1}</span>
@@ -104,25 +107,26 @@
 
   <Alerts {form} />
   {#if imported}
-    <Card class="flex flex-wrap items-center gap-3">
-      <p class="min-w-0 flex-1">
-        {uncategorisedNew > 0
-          ? `${uncategorisedNew} of the new transactions have no category yet.`
-          : "Everything new already has a category."}
+    <Card class="flex flex-col gap-3">
+      <h2>Imported</h2>
+      <p>{form && "summary" in form ? form.summary : ""}</p>
+      <p class="text-muted">
+        {uncategorisedNote(imported.imported ?? 0, uncategorisedNew)}
       </p>
-      {#if uncategorisedNew > 0}
-        <Button
-          href="{resolve('/transactions')}?month=all&category_id=none&select=1"
-          variant="primary"
-        >
-          Review them
-        </Button>
-      {/if}
-      <Button href={resolve("/transactions")}>See transactions</Button>
+      <div class="flex flex-wrap gap-3">
+        {#if uncategorisedNew > 0}
+          <Button
+            href="{resolve('/transactions')}?month=all&category_id=none&select=1"
+            variant="primary"
+          >
+            Review them
+          </Button>
+        {/if}
+        <Button href={resolve("/transactions")}>See transactions</Button>
+        <Button href={resolve("/import")} variant="ghost">Import another file</Button>
+      </div>
     </Card>
-  {/if}
-
-  {#if step === "file"}
+  {:else if step === "file"}
     <Card aria-labelledby="bank-heading">
       <h2 id="bank-heading">Bank statement</h2>
       <p class="mt-1 text-muted">
@@ -143,7 +147,7 @@
             accept=".csv,text/csv,text/plain"
             aria-describedby={sizeErrors["bank-file"] ? "bank-file-error" : undefined}
             aria-invalid={Boolean(sizeErrors["bank-file"])}
-            class="input w-full"
+            class="input file-input w-full"
             id="bank-file"
             name="file"
             onchange={checkSize}
@@ -203,7 +207,7 @@
             name="amount_mode"
             options={[
               { value: "single", label: "One column, minus for spending" },
-              { value: "split", label: "Separate money out and in" }
+              { value: "split", label: "Two columns, Paid out and Paid in" }
             ]}
           />
           <div
@@ -271,7 +275,32 @@
         <h2 id="check-heading">Check the rows</h2>
         <p class="mt-1 text-muted">{checkSummary(bank.check)} Nothing is added until you import.</p>
       </div>
-      <div class="max-h-[28rem] overflow-auto border-y border-line">
+      <ul class="max-h-[28rem] overflow-auto border-y border-line sm:hidden">
+        {#each rows as row, index (index)}
+          {@const category =
+            row.category_id == null ? undefined : categoryById.get(row.category_id)}
+          <li
+            class={[
+              "flex items-start gap-3 border-b border-line px-4 py-2 last:border-b-0",
+              row.status !== "new" && "text-muted"
+            ]}
+          >
+            <CategoryIcon {category} size="sm" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate font-medium">{row.payee}</span>
+              <span class="block truncate text-xs text-muted">
+                {[
+                  formatDate(row.date),
+                  category?.name ?? "No category yet",
+                  STATUS[row.status ?? "new"]
+                ].join(" · ")}
+              </span>
+            </span>
+            <Amount amount={row.amount ?? 0} {currency} type={row.type} />
+          </li>
+        {/each}
+      </ul>
+      <div class="hidden max-h-[28rem] overflow-auto border-y border-line sm:block">
         <table class="data-table text-left">
           <caption class="sr-only">Rows as they will be imported</caption>
           <thead class="sticky top-0 bg-surface">
@@ -298,7 +327,7 @@
                 <td>
                   <span class="flex items-center gap-2 whitespace-nowrap">
                     <CategoryIcon {category} size="sm" />
-                    {category?.name ?? "None yet"}
+                    {category?.name ?? "No category yet"}
                   </span>
                 </td>
                 <td class="text-right whitespace-nowrap">
@@ -342,7 +371,7 @@
     </Card>
   {/if}
 
-  {#if step === "file"}
+  {#if step === "file" && !imported}
     <Card aria-labelledby="fintracker-heading">
       <h2 id="fintracker-heading">Restore a Fintracker export</h2>
       <p class="mt-1 text-muted">
@@ -362,7 +391,7 @@
             accept=".csv,text/csv"
             aria-describedby={sizeErrors["fintracker-file"] ? "fintracker-file-error" : undefined}
             aria-invalid={Boolean(sizeErrors["fintracker-file"])}
-            class="input w-full"
+            class="input file-input w-full"
             id="fintracker-file"
             name="file"
             onchange={checkSize}
@@ -380,7 +409,7 @@
         {/if}
         <div>
           <Button aria-busy={importing.pending} disabled={importing.pending}>
-            {importing.pending ? "Importing..." : "Import CSV data"}
+            {importing.pending ? "Restoring..." : "Restore"}
           </Button>
         </div>
       </form>

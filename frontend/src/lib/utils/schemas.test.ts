@@ -4,6 +4,7 @@ import {
   categoriseSchema,
   categorySchema,
   nameSchema,
+  parseAmount,
   repetitionSchema,
   transactionSchema
 } from "#lib/utils/schemas.ts";
@@ -26,17 +27,15 @@ describe("nameSchema", () => {
   });
 
   it("rejects an empty or blank name", () => {
-    expect(issues(nameSchema.safeParse(form({ name: "" })))).toEqual([
-      ["name", "Name is required!"]
-    ]);
+    expect(issues(nameSchema.safeParse(form({ name: "" })))).toEqual([["name", "Enter a name."]]);
     expect(issues(nameSchema.safeParse(form({ name: "   " })))).toEqual([
-      ["name", "Name is required!"]
+      ["name", "Enter a name."]
     ]);
   });
 
   it("rejects a name over the API's 255 characters", () => {
     expect(issues(nameSchema.safeParse(form({ name: "x".repeat(256) })))).toEqual([
-      ["name", "Name must be at most 255 characters!"]
+      ["name", "Name can be at most 255 characters."]
     ]);
     expect(nameSchema.safeParse(form({ name: "x".repeat(255) })).success).toBe(true);
   });
@@ -64,32 +63,32 @@ describe("transactionSchema", () => {
 
   it("requires a date instead of letting the API default it to today", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, date: "" })))).toEqual([
-      ["date", "Date is required!"]
+      ["date", "Enter a date."]
     ]);
   });
 
   it("rejects a zero or negative amount", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, amount: "0" })))).toEqual([
-      ["amount", "Amount must be greater than 0!"]
+      ["amount", "Amount must be more than 0."]
     ]);
     expect(transactionSchema.safeParse(form({ ...valid, amount: "-1" })).success).toBe(false);
   });
 
   it("rejects a type other than income or expense", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, type: "0" })))).toEqual([
-      ["type", "Please choose a type!"]
+      ["type", "Choose Spending or Income."]
     ]);
   });
 
   it("requires a payee", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, payee: " " })))).toEqual([
-      ["payee", "Name is required!"]
+      ["payee", "Enter a name."]
     ]);
   });
 
   it("rejects a memo over 255 characters", () => {
     expect(issues(transactionSchema.safeParse(form({ ...valid, memo: "x".repeat(256) })))).toEqual([
-      ["memo", "Note must be at most 255 characters!"]
+      ["memo", "Note can be at most 255 characters."]
     ]);
   });
 });
@@ -114,35 +113,35 @@ describe("repetitionSchema", () => {
 
   it("rejects a zero or fractional interval", () => {
     expect(issues(repetitionSchema.safeParse(form({ ...valid, frequencyValue: "0" })))).toEqual([
-      ["frequencyValue", "Interval must be at least 1!"]
+      ["frequencyValue", "Use 1 or more."]
     ]);
     expect(issues(repetitionSchema.safeParse(form({ ...valid, frequencyValue: "1.5" })))).toEqual([
-      ["frequencyValue", "Interval must be a whole number!"]
+      ["frequencyValue", "Use a whole number."]
     ]);
   });
 
   it("rejects an unknown unit", () => {
     expect(issues(repetitionSchema.safeParse(form({ ...valid, frequencyType: "hourly" })))).toEqual(
-      [["frequencyType", "Please choose a unit!"]]
+      [["frequencyType", "Choose days, weeks, months or years."]]
     );
   });
 
   it("requires a count when ending after a number of times", () => {
     expect(
       issues(repetitionSchema.safeParse(form({ ...valid, endingType: "count", endingCount: "" })))
-    ).toEqual([["endingCount", "Count is required!"]]);
+    ).toEqual([["endingCount", "Enter the number of times."]]);
   });
 
   it("rejects a zero count", () => {
     expect(
       issues(repetitionSchema.safeParse(form({ ...valid, endingType: "count", endingCount: "0" })))
-    ).toEqual([["endingCount", "Count must be at least 1!"]]);
+    ).toEqual([["endingCount", "Use 1 or more."]]);
   });
 
   it("requires an end date when ending on a date", () => {
     expect(
       issues(repetitionSchema.safeParse(form({ ...valid, endingType: "date", endingDate: "" })))
-    ).toEqual([["endingDate", "End date is required!"]]);
+    ).toEqual([["endingDate", "Enter an end date."]]);
   });
 
   it("rejects an end date before the starting date", () => {
@@ -150,7 +149,7 @@ describe("repetitionSchema", () => {
       issues(
         repetitionSchema.safeParse(form({ ...valid, endingType: "date", endingDate: "2026-02-28" }))
       )
-    ).toEqual([["endingDate", "End date must not be before the starting date!"]]);
+    ).toEqual([["endingDate", "The end date is before the starting date."]]);
     expect(
       repetitionSchema.safeParse(form({ ...valid, endingType: "date", endingDate: "2026-03-01" }))
         .success
@@ -159,7 +158,7 @@ describe("repetitionSchema", () => {
 
   it("requires a starting date", () => {
     expect(issues(repetitionSchema.safeParse(form({ ...valid, startDate: "" })))).toEqual([
-      ["startDate", "Starting date is required!"]
+      ["startDate", "Enter a starting date."]
     ]);
   });
 });
@@ -173,10 +172,11 @@ describe("accountSchema", () => {
     expect(empty.success && empty.data.currency).toBeUndefined();
   });
 
-  it("rejects a currency that is not three letters", () => {
+  it("rejects a currency that is not a known code", () => {
     expect(issues(accountSchema.safeParse(form({ name: "TRIP", currency: "EURO" })))).toEqual([
-      ["currency", "Currency must be a 3-letter code like USD!"]
+      ["currency", "Choose a currency from the list."]
     ]);
+    expect(accountSchema.safeParse(form({ name: "TRIP", currency: "XYZ" })).success).toBe(false);
   });
 });
 
@@ -190,15 +190,37 @@ describe("categorySchema", () => {
   it("accepts the transfer kind and nothing else beyond income and expense", () => {
     expect(categorySchema.parse(form({ ...valid, kind: "transfer" })).kind).toBe("transfer");
     expect(issues(categorySchema.safeParse(form({ ...valid, kind: "savings" })))).toEqual([
-      ["kind", "Please choose a kind!"]
+      ["kind", "Choose what it counts as."]
     ]);
   });
 
-  it("rejects a colour outside the palette and an empty icon", () => {
-    expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold", icon: " " })))).toEqual([
-      ["color", "Please choose a color!"],
-      ["icon", "Icon is required!"]
+  it("rejects a colour outside the palette", () => {
+    expect(issues(categorySchema.safeParse(form({ ...valid, color: "gold" })))).toEqual([
+      ["color", "Choose a color."]
     ]);
+  });
+
+  it("files a category without an icon or group under the defaults", () => {
+    expect(categorySchema.parse(form({ ...valid, group: " ", icon: "" }))).toEqual({
+      ...valid,
+      group: "Other",
+      icon: "🏷️"
+    });
+  });
+});
+
+describe("parseAmount", () => {
+  it("reads plain, dollar and US thousands formats", () => {
+    expect(parseAmount("12.5")).toBe(12.5);
+    expect(parseAmount("$ 1,234.50")).toBe(1234.5);
+    expect(parseAmount(".99")).toBe(0.99);
+  });
+
+  it("refuses what it would have to guess or round", () => {
+    expect(parseAmount("12,50")).toEqual({ error: "Use a point for cents, like 12.50." });
+    expect(parseAmount("12.345")).toEqual({ error: "Use at most 2 decimal places." });
+    expect(parseAmount("1e3")).toEqual({ error: "Enter an amount, like 12.50." });
+    expect(parseAmount("1000000000")).toEqual({ error: "Amount must be under 1,000,000,000." });
   });
 });
 
@@ -219,8 +241,8 @@ describe("categoriseSchema", () => {
 
   it("needs a row and a chosen category", () => {
     expect(issues(categoriseSchema.safeParse(posted([], "")))).toEqual([
-      ["ids", "Choose at least one transaction!"],
-      ["category_id", "Please choose a category!"]
+      ["ids", "Choose at least one transaction."],
+      ["category_id", "Choose a category."]
     ]);
   });
 });

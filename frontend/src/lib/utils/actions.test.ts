@@ -88,7 +88,7 @@ describe("submit", () => {
 
     await expect(submit(input, async () => res, "Saved.")).resolves.toMatchObject({
       status: 400,
-      data: { errorMsg: "Name too long!", data: { name: "x".repeat(300) } }
+      data: { errorMsg: "Name too long.", data: { name: "x".repeat(300) } }
     });
   });
 

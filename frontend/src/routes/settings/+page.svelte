@@ -43,7 +43,7 @@
   <title>Settings · Fintracker</title>
 </svelte:head>
 
-<div class="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6">
+<div class="mx-auto flex max-w-4xl flex-col gap-6 px-4 py-6 sm:px-6">
   <PageHeader title="Settings" />
   <nav aria-label="Sections" class="-mt-2 flex gap-2">
     {#each sections as section (section.id)}
@@ -153,7 +153,10 @@
         </h3>
         <ul>
           {#each group.categories as category, index (category.id)}
-            <li class="border-b border-line last:border-b-0">
+            <li
+              class="scroll-mt-24 border-b border-line last:border-b-0"
+              id="category-{category.id}"
+            >
               {#if data.reordering}
                 <div class="flex min-h-12 items-center gap-3 px-4 py-1.5">
                   <CategoryIcon {category} size="sm" />
@@ -166,14 +169,14 @@
                   >
                     <input name="id" type="hidden" value={category.id} />
                     <IconButton
-                      disabled={moving.pending || index === 0}
+                      disabled={index === 0}
                       icon={ChevronUp}
                       label="Move {category.name} up"
                       name="direction"
                       value="up"
                     />
                     <IconButton
-                      disabled={moving.pending || index === group.categories.length - 1}
+                      disabled={index === group.categories.length - 1}
                       icon={ChevronDown}
                       label="Move {category.name} down"
                       name="direction"
@@ -196,9 +199,9 @@
                         <Amount amount={data.spending[category.id]} {currency} />
                       {/if}
                     {:else if category.kind === "income"}
-                      Income
+                      {group.name === "Income" ? "" : "Income"}
                     {:else}
-                      Not counted
+                      Transfer
                     {/if}
                   </span>
                   <ChevronRight aria-hidden="true" class="text-muted" size={16} />

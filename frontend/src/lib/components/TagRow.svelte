@@ -46,7 +46,7 @@
   };
 </script>
 
-<li class="flex min-h-12 flex-wrap items-center gap-2 px-4 py-1.5">
+<li class="relative flex min-h-12 flex-wrap items-center gap-2 px-4 py-1.5">
   {#if mergeName}
     <form action="?/renameTag" class="w-full" method="post" use:enhance={saving.enhance}>
       <input name="id" type="hidden" value={tag.id} />
@@ -62,8 +62,10 @@
           <strong>{tag.name}</strong> to it?
         </p>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page -->
-        <a class="btn btn-secondary btn-sm" href="?">Keep</a>
-        <button class="btn btn-primary btn-sm" disabled={saving.pending}>Merge</button>
+        <a class="btn btn-secondary btn-sm" href="?">Cancel</a>
+        <button class="btn btn-primary btn-sm" disabled={saving.pending}>
+          Merge into {mergeName}
+        </button>
       </div>
     </form>
   {:else if renaming}

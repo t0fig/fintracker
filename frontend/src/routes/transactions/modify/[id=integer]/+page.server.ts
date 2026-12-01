@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from "./$types";
 import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { failed, invalid, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { withParams } from "#lib/utils/flash.ts";
 import { encodeUndo } from "#lib/utils/undo.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import {
@@ -42,8 +43,14 @@ export const actions = {
       "Transaction saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    const similar = result.data.category_id ? `&similar=${event.params.id}` : "";
-    redirect(303, `/transactions?saved=modified${similar}`);
+    redirect(
+      303,
+      withParams(form.get("from"), {
+        saved: "modified",
+        similar: result.data.category_id ? event.params.id : undefined,
+        on: result.data.date
+      })
+    );
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);
@@ -60,6 +67,6 @@ export const actions = {
       "Transaction deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, `/transactions?saved=deleted&undo=${token}`);
+    redirect(303, withParams(form.get("from"), { undo: token }));
   }
 } satisfies Actions;

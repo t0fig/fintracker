@@ -13,7 +13,7 @@ const problem = (detail: string) =>
 describe("parseApiError", () => {
   it("returns the detail of a problem document", () => {
     expect(parseApiError(problem("Tag with name food already exists!"))).toBe(
-      "Tag with name food already exists!"
+      "Tag with name food already exists."
     );
   });
 

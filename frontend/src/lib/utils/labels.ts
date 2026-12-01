@@ -24,13 +24,13 @@ export const repeatsLabel = ({ type, value }: Repetition["frequency"]): string =
   return value === 1 ? `Every ${unit.slice(0, -1)}` : `Every ${value} ${unit}`;
 };
 
-export const endsLabel = (end: Partial<Repetition["ending_condition"]>): string => {
+export const endsPhrase = (end: Partial<Repetition["ending_condition"]>): string => {
   switch (end.ending_type) {
     case "count":
-      return end.count === 1 ? "After 1 time" : `After ${end.count} times`;
+      return end.count === 1 ? "ends after 1 time" : `ends after ${end.count} times`;
     case "date":
-      return `On ${formatDate(end.ending_date ?? undefined)}`;
+      return `ends ${formatDate(end.ending_date ?? undefined)}`;
     default:
-      return "Never";
+      return "";
   }
 };

@@ -38,8 +38,16 @@
     <input {name} type="hidden" {value} />
   {/each}
   {#if asking}
-    <span aria-describedby="{id}-q" class="flex items-center gap-2" role="alertdialog">
-      <span class="text-sm" id="{id}-q">{question}</span>
+    <span
+      aria-describedby="{id}-q"
+      class="absolute inset-0 z-10 flex items-center gap-2 bg-surface px-4"
+      onkeydown={(event) => {
+        if (event.key === "Escape") asking = false;
+      }}
+      role="alertdialog"
+      tabindex="-1"
+    >
+      <span class="min-w-0 flex-1 truncate text-sm" id="{id}-q" title={question}>{question}</span>
       <button
         bind:this={keep}
         class="btn btn-secondary btn-sm"

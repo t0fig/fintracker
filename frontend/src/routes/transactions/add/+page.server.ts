@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from "./$types";
 import { transactionSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submitFor } from "#lib/utils/actions.ts";
+import { withParams } from "#lib/utils/flash.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import { addTransaction, getPayees } from "#lib/utils/transactionRequests.ts";
 import { createInlineCategory } from "#lib/utils/inlineCategory.ts";
@@ -34,7 +35,13 @@ export const actions = {
     );
     if (!("response" in outcome)) return outcome;
     const id = Number(await outcome.response.json().catch(() => 0));
-    const similar = result.data.category_id && id > 0 ? `&similar=${id}` : "";
-    redirect(303, `/transactions?saved=added${similar}`);
+    redirect(
+      303,
+      withParams(form.get("from"), {
+        saved: "added",
+        similar: result.data.category_id && id > 0 ? String(id) : undefined,
+        on: result.data.date
+      })
+    );
   }
 } satisfies Actions;

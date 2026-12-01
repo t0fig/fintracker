@@ -30,10 +30,10 @@
           class="menu-item"
           type="submit"
         >
-          <span class="flex-1 truncate">{account.name}</span>
-          <span class="text-xs text-muted">{account.currency}</span>
+          <span class="min-w-0 flex-1 truncate">{account.name}</span>
+          <span class="shrink-0 text-xs text-muted">{account.currency}</span>
           {#if account.id === current.id}
-            <Check aria-hidden="true" size={16} />
+            <Check aria-hidden="true" class="shrink-0" size={16} />
           {/if}
         </button>
       </form>
@@ -46,8 +46,8 @@
       })}?from={encodeURIComponent(returnTo)}"
       onclick={openDialog}
     >
-      <Settings2 aria-hidden="true" size={16} />
-      Edit {current.name}
+      <Settings2 aria-hidden="true" class="shrink-0" size={16} />
+      <span class="min-w-0 truncate">Edit {current.name}</span>
     </a>
     <a class="menu-item" href={resolve("/accounts/new")} onclick={openDialog}>
       <Plus aria-hidden="true" size={16} />

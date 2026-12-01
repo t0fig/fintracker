@@ -35,7 +35,9 @@
     style:anchor-name="--{id}"
     type="button"
   >
-    {label}{#if value}<span class="font-semibold">: {value}</span>{/if}
+    <span>
+      {label}{#if value}<span class="font-semibold">: {value}</span>{/if}
+    </span>
     <ChevronDown aria-hidden="true" size={14} />
   </button>
   {#if value}

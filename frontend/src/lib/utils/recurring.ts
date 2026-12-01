@@ -76,3 +76,43 @@ export const nextMonthSameDay = (date: string): string => {
   const day = Math.min(Number(date.slice(8, 10)), lastDay);
   return `${month}-${String(day).padStart(2, "0")}`;
 };
+
+const MAX_OCCURRENCES = 10000;
+
+const occurrence = (start: string, type: FrequencyType, step: number): string => {
+  const [year, month, day] = start.split("-").map(Number);
+  if (type === "daily" || type === "weekly") {
+    const days = type === "daily" ? step : step * 7;
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+  }
+  const months = type === "monthly" ? step : step * 12;
+  const target = shiftMonth(start.slice(0, 7), months);
+  const [targetYear, targetMonth] = target.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(targetYear, targetMonth, 0)).getUTCDate();
+  return `${target}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+};
+
+export const pastOccurrences = (draft: RepetitionDraft, today: string): string[] => {
+  const { frequency, start_date: start, ending_condition: ending } = draft;
+  if (!frequency?.type || !frequency.value || !start || start > today) return [];
+  const dates: string[] = [];
+  for (let index = 0; index < MAX_OCCURRENCES; index++) {
+    const date = occurrence(start, frequency.type, index * frequency.value);
+    if (date > today) break;
+    if (ending?.ending_type === "date" && ending.ending_date && date > ending.ending_date) break;
+    if (ending?.ending_type === "count" && ending.count && index >= ending.count) break;
+    dates.push(date);
+  }
+  return dates;
+};
+
+export const backfillNote = (draft: RepetitionDraft, today: string): string => {
+  const dates = pastOccurrences(draft, today);
+  if (dates.length === 0 || (dates.length === 1 && dates[0] === today)) return "";
+  const range =
+    dates.length === 1
+      ? formatDay(dates[0], today)
+      : `${formatDay(dates[0], today)} to ${formatDay(dates[dates.length - 1], today)}`;
+  const count = dates.length === 1 ? "1 transaction" : `${dates.length} transactions`;
+  return `Adding it records ${count} now, ${range}. Any already recorded with the same name, amount and date are skipped.`;
+};

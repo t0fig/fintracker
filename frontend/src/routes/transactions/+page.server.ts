@@ -5,10 +5,11 @@ import { failed, failLoad, invalid, loadOrFail, submit } from "#lib/utils/action
 import { ApiError } from "#lib/utils/apiError.ts";
 import { buildTransaction } from "#lib/utils/builders.ts";
 import {
+  API_PAGE,
   apiQuery,
   filterQuery,
-  MAX_LIMIT,
   PAGE_STEP,
+  pageQueries,
   readFilter,
   readId,
   readLimit
@@ -21,6 +22,7 @@ import { getCategories } from "#lib/utils/categoryRequests.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import {
   addTransaction,
+  categoriseInBatches,
   categoriseTransactions,
   getIncome,
   getSpending,
@@ -29,7 +31,7 @@ import {
 } from "#lib/utils/transactionRequests.ts";
 import { decodeUndo } from "#lib/utils/undo.ts";
 
-const KEPT = ["select", "similar", "undo", "saved"] as const;
+const KEPT = ["select", "similar", "undo", "saved", "on"] as const;
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
@@ -58,13 +60,17 @@ export const load: PageServerLoad = async (event) => {
   );
   const base = { tags, categories, filter, period, today, limit, selecting };
   try {
-    const listQuery = new URLSearchParams(query);
-    listQuery.set("size", String(limit));
-    const [result, income, spending] = await Promise.all([
-      getTransactions(listQuery, accessToken),
+    const [pages, income, spending] = await Promise.all([
+      Promise.all(
+        pageQueries(query, limit).map((pageQuery) => getTransactions(pageQuery, accessToken))
+      ),
       getIncome(accessToken, totalsQuery),
       getSpending(accessToken, totalsQuery)
     ]);
+    const result = {
+      transactions: pages.flatMap((one) => one.transactions).slice(0, limit),
+      total: pages[0]?.total ?? 0
+    };
     return { ...base, ...result, income, spending, filterError: undefined };
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 400) {
@@ -89,7 +95,7 @@ export const actions = {
     if (!result.success) return invalid(form, result.error.issues);
     const outcome = await submit(
       form,
-      () => categoriseTransactions(result.data.ids, result.data.category_id, accessToken),
+      () => categoriseInBatches(result.data.ids, result.data.category_id, accessToken),
       "Category updated."
     );
     if (isActionFailure(outcome)) return outcome;
@@ -106,7 +112,7 @@ export const actions = {
       const transaction = await getTransaction(String(result.data.id), accessToken);
       categoryId = transaction.category_id;
       const { transactions } = await getTransactions(
-        uncategorisedLike(transaction.payee, transaction.type, MAX_LIMIT),
+        uncategorisedLike(transaction.payee, transaction.type, API_PAGE),
         accessToken
       );
       ids = transactions.map((t) => t.id);

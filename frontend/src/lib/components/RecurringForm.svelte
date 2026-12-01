@@ -57,18 +57,25 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
-  {#if shown?.errors?.length}
-    <p class="alert" role="alert">Check the highlighted fields.</p>
+  {#if !onDone}
+    <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
   {/if}
   <form action={target} class="flex flex-col gap-5" method="post" use:enhance={saving.enhance}>
     <RepetitionFields
       categories={data.categories}
+      {editing}
       errors={shown?.errors}
       initial={shown?.data ? repetitionFromValues(shown.data) : (data.repetition ?? data.initial)}
       payees={data.payees}
       tagSuggestions={data.tags.map((tag) => tag.name)}
     />
+    {#if onDone}
+      <Alerts
+        form={shown?.errors?.length ? { ...shown, errors: [] } : shown}
+        id={messagesId}
+        inline
+      />
+    {/if}
     <FormFooter
       cancelHref={resolve("/recurring")}
       deletion={data.repetition
@@ -80,7 +87,7 @@
           }
         : undefined}
       inDialog={Boolean(onDone)}
-      label={editing ? "Save" : "Add"}
+      label={editing ? "Save" : "Add recurring"}
       {onCancel}
       pending={saving.pending}
       pendingLabel={editing ? "Saving..." : "Adding..."}

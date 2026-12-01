@@ -1,7 +1,7 @@
 import { fail, isActionFailure, redirect } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { failed, invalid, loadOrFail, submit, unconfirmed } from "#lib/utils/actions.ts";
+import { failed, invalid, loadOrFail, submit, submitFor, unconfirmed } from "#lib/utils/actions.ts";
 import { parseApiError } from "#lib/utils/apiError.ts";
 import { moveCategory } from "#lib/utils/categories.ts";
 import { applyCategoryUpdates, getCategories } from "#lib/utils/categoryRequests.ts";
@@ -46,15 +46,24 @@ export const actions = {
     }
     const updates = moveCategory(categories, Number(form.get("id")), direction);
     const outcome = await submit(form, () => applyCategoryUpdates(updates, accessToken), "");
-    return isActionFailure(outcome) ? outcome : { moved: true };
+    if (isActionFailure(outcome)) return outcome;
+    if (event.request.headers.get("x-sveltekit-action") !== "true") {
+      redirect(303, `/settings?reorder=1#category-${Number(form.get("id"))}`);
+    }
+    return { moved: true };
   },
   addTag: async (event) => {
     const accessToken = getAccessToken(event);
     const form = await event.request.formData();
     const result = nameSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
-    const outcome = await submit(form, () => addTag(result.data.name, accessToken), "");
-    if (isActionFailure(outcome)) return outcome;
+    const outcome = await submitFor(form, () => addTag(result.data.name, accessToken));
+    if (!("response" in outcome)) {
+      const { status, data } = outcome;
+      return status === 400 || status === 409
+        ? fail(status, { data: data.data, errors: [{ field: "name", message: data.errorMsg }] })
+        : outcome;
+    }
     redirect(303, "/settings?saved=tag-added");
   },
   renameTag: async (event) => {

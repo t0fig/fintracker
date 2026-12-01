@@ -20,7 +20,7 @@ export const load: PageServerLoad = async (event) => {
 
 const readFile = async (form: FormData) => {
   const file = form.get("file");
-  if (!(file instanceof File) || file.size === 0) return { error: "Please choose a CSV file!" };
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a CSV file." };
   if (file.size > MAX_UPLOAD_BYTES) return { error: "The file is larger than 1 MB." };
   return { content: decodeText(await file.arrayBuffer()) };
 };
@@ -58,7 +58,7 @@ export const actions = {
     const form = await event.request.formData();
     const file = form.get("file");
     if (!(file instanceof File) || file.size === 0) {
-      return fail(400, { data: {}, errorMsg: "Please choose a CSV file to import!" });
+      return fail(400, { data: {}, errorMsg: "Choose a Fintracker export to restore." });
     }
     const body = new FormData();
     body.append("file", file);
@@ -68,13 +68,13 @@ export const actions = {
       if (typeof password !== "string" || !password) {
         return fail(400, {
           data: {},
-          errorMsg: "Please enter the password of the encrypted file!"
+          errorMsg: "Enter the password of the encrypted file."
         });
       }
       query.set("encrypted", "true");
       body.append("password", password);
     }
-    return submit(form, () => importCsv(query, body, accessToken), "File imported.");
+    return submit(form, () => importCsv(query, body, accessToken), "Export restored.");
   },
   preview: async (event) => {
     const accessToken = getAccessToken(event);
@@ -116,7 +116,7 @@ export const actions = {
     const mapping = mappingFromForm(form);
     try {
       const result = await importBank(content, mapping, accessToken);
-      return { successMsg: resultMessage(result), imported: result };
+      return { summary: resultMessage(result), imported: result };
     } catch (cause) {
       return backToColumns(form, cause, content, mapping, accessToken);
     }

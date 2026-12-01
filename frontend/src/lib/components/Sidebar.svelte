@@ -2,7 +2,7 @@
   import type { Component } from "svelte";
   import { House, Receipt, Repeat, Settings } from "@lucide/svelte";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
+  import { navigating, page } from "$app/state";
   import { navCurrent } from "#lib/utils/nav.ts";
 
   type Item = { href: string; label: string; icon: Component };
@@ -13,6 +13,7 @@
     { href: resolve("/recurring"), label: "Recurring", icon: Repeat }
   ];
   const settings: Item = { href: resolve("/settings"), label: "Settings", icon: Settings };
+  const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>
 
 <nav aria-label="Main" class="flex h-full flex-col gap-1 px-3 py-4">
@@ -29,7 +30,7 @@
 
 {#snippet link(item: Item)}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- items hold resolved paths -->
-  <a aria-current={navCurrent(page.url.pathname, item.href)} class="nav-item" href={item.href}>
+  <a aria-current={navCurrent(shown, item.href)} class="nav-item" href={item.href}>
     <item.icon aria-hidden="true" size={18} />
     {item.label}
   </a>

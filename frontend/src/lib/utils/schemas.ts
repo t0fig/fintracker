@@ -1,26 +1,44 @@
 import { zfd } from "zod-form-data";
 import { z } from "zod";
 import { MAX_TEXT } from "#lib/api.ts";
-import { CATEGORY_COLORS } from "#lib/utils/categories.ts";
+import { CATEGORY_COLORS, DEFAULT_GROUP, DEFAULT_ICON } from "#lib/utils/categories.ts";
+import { MAX_LIMIT } from "#lib/utils/filters.ts";
 
-const MAX_AMOUNT = 1e17;
+export const MAX_AMOUNT = 1e9;
 const MAX_ICON = 16;
+const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+
+const article = (label: string) => (/^[aeiou]/i.test(label) ? "an" : "a");
+const required = (label: string) => `Enter ${article(label)} ${label.toLowerCase()}.`;
+const tooLong = (label: string) => `${label} can be at most ${MAX_TEXT} characters.`;
+
+export const parseAmount = (input: string): number | { error: string } => {
+  let text = input.trim().replace(/^\$\s*/, "");
+  if (/^\d{1,3}(,\d{3})+(\.\d*)?$/.test(text)) text = text.replaceAll(",", "");
+  if (text.includes(",")) return { error: "Use a point for cents, like 12.50." };
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return { error: "Enter an amount, like 12.50." };
+  if ((text.split(".")[1] ?? "").length > 2) return { error: "Use at most 2 decimal places." };
+  const amount = Number(text);
+  if (amount <= 0) return { error: "Amount must be more than 0." };
+  if (amount >= MAX_AMOUNT) return { error: "Amount must be under 1,000,000,000." };
+  return amount;
+};
 
 const date = (label: string) =>
   zfd.text(
     z.iso.date({
       error: (issue) =>
-        issue.input === undefined ? `${label} is required!` : `${label} must be a valid date!`
+        issue.input === undefined ? required(label) : `${label} must be a valid date.`
     })
   );
 
 const name = (label: string) =>
   zfd.text(
     z
-      .string({ error: `${label} is required!` })
+      .string({ error: required(label) })
       .trim()
-      .min(1, { error: `${label} is required!` })
-      .max(MAX_TEXT, { error: `${label} must be at most ${MAX_TEXT} characters!` })
+      .min(1, { error: required(label) })
+      .max(MAX_TEXT, { error: tooLong(label) })
   );
 
 export const nameSchema = zfd.formData({ name: name("Name") });
@@ -30,7 +48,7 @@ const currency = zfd.text(
     .string()
     .trim()
     .toUpperCase()
-    .regex(/^[A-Z]{3}$/, { error: "Currency must be a 3-letter code like USD!" })
+    .refine((code) => CURRENCIES.has(code), { error: "Choose a currency from the list." })
     .optional()
 );
 
@@ -38,39 +56,57 @@ export const accountSchema = zfd.formData({ name: name("Name"), currency });
 
 export const categorySchema = zfd.formData({
   name: name("Name"),
-  group: name("Group"),
-  kind: zfd.text(z.enum(["income", "expense", "transfer"], { error: "Please choose a kind!" })),
-  color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Please choose a color!" })),
+  group: zfd.text(
+    z
+      .string()
+      .trim()
+      .max(MAX_TEXT, { error: tooLong("Group") })
+      .default("")
+      .transform((group) => group || DEFAULT_GROUP)
+  ),
+  kind: zfd.text(z.enum(["income", "expense", "transfer"], { error: "Choose what it counts as." })),
+  color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Choose a color." })),
   icon: zfd.text(
     z
-      .string({ error: "Icon is required!" })
+      .string()
       .trim()
-      .min(1, { error: "Icon is required!" })
-      .max(MAX_ICON, { error: "Icon must be one emoji!" })
+      .max(MAX_ICON, { error: "Use one emoji for the icon." })
+      .default("")
+      .transform((icon) => icon || DEFAULT_ICON)
   )
 });
 
+const amount = zfd.text(
+  z.string({ error: "Enter an amount." }).transform((value, context) => {
+    const parsed = parseAmount(value);
+    if (typeof parsed === "number") return parsed;
+    context.addIssue({ code: "custom", message: parsed.error });
+    return z.NEVER;
+  })
+);
+
 const transactionFields = {
   payee: name("Name"),
-  amount: zfd.numeric(
-    z
-      .number({ error: "Amount is required!" })
-      .positive({ error: "Amount must be greater than 0!" })
-      .lt(MAX_AMOUNT, { error: "Amount is too large!" })
-  ),
+  amount,
   type: zfd.text(
-    z.enum(["income", "expense"], { error: "Please choose a type!" }).default("expense")
+    z.enum(["income", "expense"], { error: "Choose Spending or Income." }).default("expense")
   ),
   category_id: zfd.numeric(z.number().int().positive().optional()),
-  tags: zfd.repeatableOfType(
-    zfd.text(
-      z.string().max(MAX_TEXT, { error: `Tag names must be at most ${MAX_TEXT} characters!` })
-    )
+  tags: zfd.repeatable(
+    z
+      .array(z.string())
+      .transform((tags) =>
+        tags
+          .flatMap((tag) => tag.split(","))
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      )
+      .pipe(z.array(z.string().max(MAX_TEXT, { error: tooLong("Tags") })))
   ),
   memo: zfd.text(
     z
       .string()
-      .max(MAX_TEXT, { error: `Note must be at most ${MAX_TEXT} characters!` })
+      .max(MAX_TEXT, { error: tooLong("Note") })
       .default("")
   )
 };
@@ -80,49 +116,43 @@ export const transactionSchema = zfd.formData({
   date: date("Date")
 });
 
+const wholeNumber = (missing: string, max: number) =>
+  z
+    .number({ error: missing })
+    .int({ error: "Use a whole number." })
+    .min(1, { error: "Use 1 or more." })
+    .max(max, { error: `Use ${max} or less.` });
+
 export const repetitionSchema = zfd
   .formData({
     ...transactionFields,
     startDate: date("Starting date"),
     frequencyType: zfd.text(
-      z.enum(["daily", "weekly", "monthly", "yearly"], { error: "Please choose a unit!" })
+      z.enum(["daily", "weekly", "monthly", "yearly"], {
+        error: "Choose days, weeks, months or years."
+      })
     ),
-    frequencyValue: zfd.numeric(
-      z
-        .number({ error: "Interval is required!" })
-        .int({ error: "Interval must be a whole number!" })
-        .min(1, { error: "Interval must be at least 1!" })
-        .max(1000, { error: "Interval must be at most 1000!" })
-    ),
-    endingType: zfd.text(
-      z.enum(["never", "count", "date"], { error: "Please choose when it ends!" })
-    ),
-    endingCount: zfd.numeric(
-      z
-        .number()
-        .int({ error: "Count must be a whole number!" })
-        .min(1, { error: "Count must be at least 1!" })
-        .max(10000, { error: "Count must be at most 10000!" })
-        .optional()
-    ),
-    endingDate: zfd.text(z.iso.date({ error: "End date must be a valid date!" }).optional())
+    frequencyValue: zfd.numeric(wholeNumber("Enter how often it repeats.", 1000)),
+    endingType: zfd.text(z.enum(["never", "count", "date"], { error: "Choose when it ends." })),
+    endingCount: zfd.numeric(wholeNumber("Enter the number of times.", 10000).optional()),
+    endingDate: zfd.text(z.iso.date({ error: "End date must be a valid date." }).optional())
   })
   .superRefine((value, context) => {
     if (value.endingType === "count" && value.endingCount === undefined) {
-      context.addIssue({ code: "custom", path: ["endingCount"], message: "Count is required!" });
+      context.addIssue({
+        code: "custom",
+        path: ["endingCount"],
+        message: "Enter the number of times."
+      });
     }
     if (value.endingType === "date") {
       if (!value.endingDate) {
-        context.addIssue({
-          code: "custom",
-          path: ["endingDate"],
-          message: "End date is required!"
-        });
+        context.addIssue({ code: "custom", path: ["endingDate"], message: "Enter an end date." });
       } else if (value.endingDate < value.startDate) {
         context.addIssue({
           code: "custom",
           path: ["endingDate"],
-          message: "End date must not be before the starting date!"
+          message: "The end date is before the starting date."
         });
       }
     }
@@ -132,18 +162,16 @@ export type TransactionInput = z.infer<typeof transactionSchema>;
 export type RepetitionInput = z.infer<typeof repetitionSchema>;
 
 export const categoriseSchema = zfd.formData({
-  ids: zfd
-    .repeatableOfType(zfd.numeric(z.number().int().positive()))
-    .pipe(
-      z
-        .array(z.number())
-        .min(1, { error: "Choose at least one transaction!" })
-        .max(500, { error: "At most 500 transactions can be changed at once!" })
-    ),
+  ids: zfd.repeatableOfType(zfd.numeric(z.number().int().positive())).pipe(
+    z
+      .array(z.number())
+      .min(1, { error: "Choose at least one transaction." })
+      .max(MAX_LIMIT, { error: `Change at most ${MAX_LIMIT} transactions at once.` })
+  ),
   category_id: zfd.text(
     z
       .union([z.literal("none"), z.string().regex(/^[1-9]\d*$/)], {
-        error: "Please choose a category!"
+        error: "Choose a category."
       })
       .transform((value) => (value === "none" ? null : Number(value)))
   )

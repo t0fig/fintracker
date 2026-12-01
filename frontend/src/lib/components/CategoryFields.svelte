@@ -70,7 +70,7 @@
         id="{id}-icon"
         maxlength="16"
         name="icon"
-        required
+        placeholder="🏷️"
         type="text"
       />
       <Menu align="start" class="btn-secondary border border-line" label="Choose an icon">
@@ -90,20 +90,22 @@
         </div>
       </Menu>
     </div>
-    <span class="text-xs text-muted" id="{id}-icon-hint">One emoji, typed or chosen.</span>
+    <span class="text-xs text-muted" id="{id}-icon-hint">
+      One emoji, typed or chosen. Optional.
+    </span>
     <FieldMessage id="{id}-icon-error" message={error("icon")} />
   </div>
   <label>
     <span class="field-label">Group</span>
     <input
-      aria-describedby={error("group") ? `${id}-group` : undefined}
+      aria-describedby="{id}-group-hint{error('group') ? ` ${id}-group` : ''}"
       aria-invalid={Boolean(error("group"))}
       bind:value={group}
       class="input w-full"
       list="{id}-groups"
       maxlength={MAX_TEXT}
       name="group"
-      required
+      placeholder="Other"
       type="text"
     />
     <datalist id="{id}-groups">
@@ -111,24 +113,29 @@
         <option value={group}></option>
       {/each}
     </datalist>
+    <span class="text-xs text-muted" id="{id}-group-hint">
+      Pickers and Settings list categories under their group.
+    </span>
     <FieldMessage id="{id}-group" message={error("group")} />
   </label>
   <div class="sm:col-span-2">
     <RadioGroup
       bind:value={kind}
-      legend="Kind"
+      legend="Counts as"
       name="kind"
       options={[
         { value: "expense", label: KIND_LABELS.expense },
         { value: "income", label: KIND_LABELS.income },
-        { value: "transfer", label: KIND_LABELS.transfer }
+        { value: "transfer", label: "Neither (transfer)" }
       ]}
     />
-    {#if kind === "transfer"}
-      <p class="mt-2 text-xs text-muted">
-        Money moving between your own accounts. It counts in the balance, not in income or spending.
-      </p>
-    {/if}
+    <p class="mt-2 text-xs text-muted">
+      {kind === "transfer"
+        ? "Money moving between your own accounts. It counts in the balance, not in income or spending."
+        : kind === "income"
+          ? "Counted in Income."
+          : "Counted in Spending."}
+    </p>
   </div>
   <fieldset class="sm:col-span-2">
     <legend class="field-label">Color</legend>

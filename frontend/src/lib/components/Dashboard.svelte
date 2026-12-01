@@ -8,7 +8,12 @@
   import Card from "#lib/ui/Card.svelte";
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
-  import { categoryShares, compareToLastMonth, fromFirstActive } from "#lib/utils/dashboard.ts";
+  import {
+    categoryShares,
+    compareToLastMonth,
+    fromFirstActive,
+    sharePercent
+  } from "#lib/utils/dashboard.ts";
   import { openTransactionDialog } from "#lib/utils/dialog.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { monthLabel } from "#lib/utils/period.ts";
@@ -46,11 +51,16 @@
     `${resolve("/transactions")}?${new URLSearchParams({ category_id: filter })}`;
 </script>
 
-<div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-6 sm:px-6">
+<div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader description="Your month so far" title={monthLabel(data.month)}>
     {#snippet actions()}
-      <Button href={resolve("/transactions/add")} onclick={openTransactionDialog} variant="primary">
-        Add
+      <Button
+        class="hidden lg:inline-flex"
+        href={resolve("/transactions/add")}
+        onclick={openTransactionDialog}
+        variant="primary"
+      >
+        Add transaction
       </Button>
     {/snippet}
   </PageHeader>
@@ -105,35 +115,35 @@
         <span class="text-sm font-medium text-accent-fg">Review</span>
       </a>
     {/if}
-    <dl class="grid grid-cols-2 gap-3 [overflow-wrap:anywhere] md:grid-cols-4">
-      <div class="card p-3">
+    <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div class="@container card p-3">
         <dt class="text-xs font-medium text-muted">Spending</dt>
-        <dd class="mt-1 text-xl font-bold">
-          <Amount amount={data.spending} class="whitespace-normal" {currency} />
+        <dd class="stat-figure">
+          <Amount amount={data.spending} {currency} />
         </dd>
         <dd class="mt-1 text-xs text-muted">
           {compareToLastMonth(data.spending, data.lastSpending, lastName, money)}
         </dd>
       </div>
-      <div class="card p-3">
+      <div class="@container card p-3">
         <dt class="text-xs font-medium text-muted">Income</dt>
-        <dd class="mt-1 text-xl font-bold">
-          <Amount amount={data.income} class="amount-income whitespace-normal" {currency} />
+        <dd class="stat-figure">
+          <Amount amount={data.income} class="amount-income" {currency} />
         </dd>
         <dd class="mt-1 text-xs text-muted">
           {compareToLastMonth(data.income, data.lastIncome, lastName, money)}
         </dd>
       </div>
-      <div class="card p-3">
+      <div class="@container card p-3">
         <dt class="text-xs font-medium text-muted">Net</dt>
-        <dd class={["mt-1 text-xl font-bold tabular-nums", net > 0 && "text-income"]}>
+        <dd class={["stat-figure tabular-nums whitespace-nowrap", net > 0 && "text-income"]}>
           {formatSigned(net, currency)}
         </dd>
       </div>
-      <div class="card p-3">
-        <dt class="text-xs font-medium text-muted">Balance, all time</dt>
-        <dd class="mt-1 text-xl font-bold">
-          <Amount amount={data.balance} class="whitespace-normal" {currency} />
+      <div class="@container card p-3">
+        <dt class="text-xs font-medium text-muted">Net, all time</dt>
+        <dd class="stat-figure">
+          <Amount amount={data.balance} {currency} />
         </dd>
       </div>
     </dl>
@@ -146,7 +156,7 @@
         {:else}
           <ul class="mt-3 flex flex-col gap-3">
             {#each shares as line (line.key)}
-              {@const body = `${line.name}, ${money(line.amount)}, ${Math.round(line.share * 100)}%`}
+              {@const body = `${line.name}, ${money(line.amount)}, ${sharePercent(line.share)}`}
               <li>
                 {#if line.filter}
                   <!-- eslint-disable svelte/no-navigation-without-resolve -- filterHref resolves -->
@@ -247,7 +257,7 @@
   <span class="flex items-center gap-3">
     <CategoryIcon category={line.category ?? null} size="sm" />
     <span class="flex-1 truncate font-medium">{line.name}</span>
-    <span class="text-xs text-muted tabular-nums">{Math.round(line.share * 100)}%</span>
+    <span class="text-xs text-muted tabular-nums">{sharePercent(line.share)}</span>
     <Amount amount={line.amount} class="w-24 text-right" {currency} />
   </span>
   <span aria-hidden="true" class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-subtle">

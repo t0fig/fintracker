@@ -11,7 +11,7 @@
   import EmptyState from "#lib/ui/EmptyState.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { formatDay } from "#lib/utils/format.ts";
-  import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
+  import { endsPhrase, repeatsLabel } from "#lib/utils/labels.ts";
   import { byNextDate, monthlyTotals } from "#lib/utils/recurring.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
 
@@ -24,9 +24,9 @@
 
   const schedule = (row: Repetition) =>
     [
-      repeatsLabel(row.frequency),
-      row.next_date ? `next ${formatDay(row.next_date, data.today)}` : "no more occurrences",
-      row.ending_condition.ending_type === "never" ? "" : `ends ${endsLabel(row.ending_condition)}`
+      row.next_date ? `Next ${formatDay(row.next_date, data.today)}` : "No more occurrences",
+      repeatsLabel(row.frequency).toLowerCase(),
+      endsPhrase(row.ending_condition)
     ]
       .filter(Boolean)
       .join(" · ");
@@ -38,11 +38,18 @@
 
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader
-    description="Each one adds its transaction on its dates, including today's."
+    description="Each one is added to your transactions on its dates, today's included."
     title="Recurring"
   >
     {#snippet actions()}
-      <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">Add</Button>
+      <Button
+        class="hidden lg:inline-flex"
+        href={resolve("/recurring/add")}
+        onclick={openDialog}
+        variant="primary"
+      >
+        Add recurring
+      </Button>
     {/snippet}
   </PageHeader>
 
@@ -89,7 +96,7 @@
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{row.transaction.payee}</span>
                 <span class="block truncate text-xs text-muted">
-                  {[category?.name, schedule(row)].filter(Boolean).join(" · ")}
+                  {[schedule(row), category?.name].filter(Boolean).join(" · ")}
                 </span>
               </span>
               <Amount
@@ -112,7 +119,7 @@
       >
         {#snippet action()}
           <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">
-            Add a recurring transaction
+            Add recurring
           </Button>
         {/snippet}
       </EmptyState>

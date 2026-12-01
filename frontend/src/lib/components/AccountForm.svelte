@@ -53,7 +53,9 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
+  {#if !onDone}
+    <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
+  {/if}
   <form action={target} class="flex flex-col gap-5" method="post" use:enhance={saving.enhance}>
     {#if !editing}
       <p class="text-sm text-muted">
@@ -72,6 +74,13 @@
           ? "This is your only account, so it cannot be deleted."
           : "Deleting the account deletes its transactions, categories, tags and recurring transactions."}
       </p>
+    {/if}
+    {#if onDone}
+      <Alerts
+        form={shown?.errors?.length ? { ...shown, errors: [] } : shown}
+        id={messagesId}
+        inline
+      />
     {/if}
     <FormFooter
       cancelHref={data.from ?? "/"}

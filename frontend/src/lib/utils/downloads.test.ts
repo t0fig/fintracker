@@ -23,7 +23,7 @@ describe("proxyDownload", () => {
 
     await expect(proxyDownload(async () => upstream, "application/pdf")).rejects.toMatchObject({
       status: 400,
-      body: { message: "Wrong password provided!" }
+      body: { message: "Wrong password provided." }
     });
   });
 

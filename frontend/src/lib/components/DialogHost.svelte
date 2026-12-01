@@ -9,48 +9,42 @@
   } from "#lib/components/TransactionForm.svelte";
   import Dialog from "#lib/ui/Dialog.svelte";
   import type { DialogKind } from "#lib/utils/dialog.ts";
+  import { PROMPT_PARAMS } from "#lib/utils/flash.ts";
 
-  let pending:
-    | { kind: DialogKind; saved: string | null; similar: string | null; undo: string | null }
-    | undefined;
+  let pending: { kind: DialogKind; params: URLSearchParams } | undefined;
 
   const dialog = $derived(page.state.dialog);
   const action = $derived(dialog ? new URL(dialog.href, page.url.origin).pathname : "");
   const editing = $derived(Boolean(dialog && !/\/(add|new)$/.test(action)));
 
   const TITLES: Record<DialogKind, [string, string]> = {
-    transaction: ["Add a transaction", "Edit transaction"],
-    recurring: ["Add a recurring transaction", "Edit recurring transaction"],
+    transaction: ["Add transaction", "Edit transaction"],
+    recurring: ["Add recurring transaction", "Edit recurring transaction"],
     category: ["Add category", "Edit category"],
-    account: ["Add account", "Account settings"]
+    account: ["Add account", "Edit account"]
   };
 
   const close = () => history.go(-(page.state.dialog?.depth ?? 1));
+  let shell: Dialog | undefined = $state();
+  const cancel = () => (shell ? shell.requestClose() : close());
 
   const done = (location: string) => {
     if (!dialog) return;
-    const params = new URL(location, page.url.origin).searchParams;
-    pending = {
-      kind: dialog.kind,
-      saved: params.get("saved"),
-      similar: params.get("similar"),
-      undo: params.get("undo")
-    };
+    pending = { kind: dialog.kind, params: new URL(location, page.url.origin).searchParams };
     close();
   };
 
   $effect(() => {
     if (page.state.dialog || !pending) return;
-    const { kind, saved, similar, undo } = pending;
+    const { kind, params } = pending;
     pending = undefined;
     const url = new URL(page.url.href);
-    const key =
-      saved && kind !== "transaction" && !saved.includes("-") ? `${kind}-${saved}` : saved;
-    for (const [name, value] of [
-      ["saved", key],
-      ["similar", similar],
-      ["undo", undo]
-    ] as const) {
+    const saved = params.get("saved");
+    for (const name of PROMPT_PARAMS) {
+      const value =
+        name === "saved" && saved && kind !== "transaction" && !saved.includes("-")
+          ? `${kind}-${saved}`
+          : params.get(name);
       if (value) url.searchParams.set(name, value);
       else url.searchParams.delete(name);
     }
@@ -60,37 +54,37 @@
 </script>
 
 {#if dialog}
-  <Dialog onclose={close} title={TITLES[dialog.kind][editing ? 1 : 0]}>
-    {#key dialog.href}
+  {#key dialog.href}
+    <Dialog bind:this={shell} onclose={close} title={TITLES[dialog.kind][editing ? 1 : 0]}>
       {#if dialog.kind === "transaction"}
         <TransactionForm
           {action}
           data={dialog.data as TransactionFormData}
-          onCancel={close}
+          onCancel={cancel}
           onDone={done}
         />
       {:else if dialog.kind === "recurring"}
         <RecurringForm
           {action}
           data={dialog.data as RecurringFormData}
-          onCancel={close}
+          onCancel={cancel}
           onDone={done}
         />
       {:else if dialog.kind === "category"}
         <CategoryForm
           {action}
           data={dialog.data as CategoryFormData}
-          onCancel={close}
+          onCancel={cancel}
           onDone={done}
         />
       {:else}
         <AccountForm
           {action}
           data={dialog.data as AccountFormData}
-          onCancel={close}
+          onCancel={cancel}
           onDone={done}
         />
       {/if}
-    {/key}
-  </Dialog>
+    </Dialog>
+  {/key}
 {/if}

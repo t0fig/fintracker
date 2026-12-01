@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import type { Category, EndingType, FrequencyType, Payee } from "#lib/api.ts";
   import type { RepetitionDraft } from "#lib/utils/builders.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { UNIT_LABELS } from "#lib/utils/labels.ts";
   import { todayIso } from "#lib/utils/period.ts";
-  import { scheduleSentence } from "#lib/utils/recurring.ts";
+  import { backfillNote, scheduleSentence } from "#lib/utils/recurring.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import TransactionFields from "#lib/components/TransactionFields.svelte";
@@ -14,13 +15,15 @@
     errors = [],
     tagSuggestions = [],
     categories = [],
-    payees = []
+    payees = [],
+    editing = false
   }: {
     initial?: RepetitionDraft;
     errors?: { field: string; message: string }[];
     tagSuggestions?: string[];
     categories?: Category[];
     payees?: Payee[];
+    editing?: boolean;
   } = $props();
 
   const id = $props.id();
@@ -41,20 +44,19 @@
   // svelte-ignore state_referenced_locally
   let endingDate = $state(initial.ending_condition?.ending_date ?? "");
 
-  const sentence = $derived(
-    scheduleSentence(
-      {
-        start_date: startDate,
-        frequency: { type: frequencyType, value: frequencyValue },
-        ending_condition: {
-          ending_type: endingType,
-          count: endingCount ?? null,
-          ending_date: endingDate || null
-        }
-      },
-      todayIso()
-    )
-  );
+  const draft = $derived({
+    start_date: startDate,
+    frequency: { type: frequencyType, value: frequencyValue },
+    ending_condition: {
+      ending_type: endingType,
+      count: endingCount ?? null,
+      ending_date: endingDate || null
+    }
+  });
+  const sentence = $derived(scheduleSentence(draft, todayIso()));
+  const backfill = $derived(editing ? "" : backfillNote(draft, todayIso()));
+  let mounted = $state(false);
+  onMount(() => (mounted = true));
 </script>
 
 <div class="flex flex-col gap-6">
@@ -125,41 +127,39 @@
           ]}
         />
       </div>
-      {#if endingType === "count"}
-        <label>
-          <span class="field-label">Number of times</span>
-          <input
-            aria-describedby={error("endingCount") ? `${id}-count` : undefined}
-            aria-invalid={Boolean(error("endingCount"))}
-            bind:value={endingCount}
-            class="input w-full"
-            inputmode="numeric"
-            max="10000"
-            min="1"
-            name="endingCount"
-            required
-            type="number"
-          />
-          <FieldMessage id="{id}-count" message={error("endingCount")} />
-        </label>
-      {:else if endingType === "date"}
-        <label>
-          <span class="field-label">End date</span>
-          <input
-            aria-describedby={error("endingDate") ? `${id}-end` : undefined}
-            aria-invalid={Boolean(error("endingDate"))}
-            bind:value={endingDate}
-            class="input w-full"
-            name="endingDate"
-            required
-            type="date"
-          />
-          <FieldMessage id="{id}-end" message={error("endingDate")} />
-        </label>
-      {/if}
+      <label class="ends-count">
+        <span class="field-label">Number of times</span>
+        <input
+          aria-describedby={error("endingCount") ? `${id}-count` : undefined}
+          aria-invalid={Boolean(error("endingCount"))}
+          bind:value={endingCount}
+          class="input w-full"
+          inputmode="numeric"
+          max="10000"
+          min="1"
+          name="endingCount"
+          type="number"
+        />
+        <FieldMessage id="{id}-count" message={error("endingCount")} />
+      </label>
+      <label class="ends-date">
+        <span class="field-label">End date</span>
+        <input
+          aria-describedby={error("endingDate") ? `${id}-end` : undefined}
+          aria-invalid={Boolean(error("endingDate"))}
+          bind:value={endingDate}
+          class="input w-full"
+          name="endingDate"
+          type="date"
+        />
+        <FieldMessage id="{id}-end" message={error("endingDate")} />
+      </label>
     </div>
-    <p aria-live="polite" class={["text-sm", sentence && "rounded-card bg-subtle px-3 py-2"]}>
-      {sentence}
-    </p>
+    {#if mounted}
+      <div aria-live="polite" class={["text-sm", sentence && "rounded-card bg-subtle px-3 py-2"]}>
+        <p>{sentence}</p>
+        {#if backfill}<p class="mt-1 text-muted">{backfill}</p>{/if}
+      </div>
+    {/if}
   </fieldset>
 </div>

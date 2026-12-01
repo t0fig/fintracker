@@ -8,13 +8,13 @@
 </script>
 
 <svelte:head>
-  <title>Add a recurring transaction · Fintracker</title>
+  <title>Add recurring transaction · Fintracker</title>
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader
     description={data.from ? `Repeats ${data.from}. Check the schedule before adding.` : undefined}
-    title="Add a recurring transaction"
+    title="Add recurring transaction"
   />
   <Card>
     <RecurringForm {data} {form} />

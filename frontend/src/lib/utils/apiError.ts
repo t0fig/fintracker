@@ -3,7 +3,9 @@ const FALLBACK = "Unexpected error occurred. Please try again and refresh the pa
 export const parseApiError = (body: string): string => {
   try {
     const problem = JSON.parse(body);
-    return typeof problem?.detail === "string" && problem.detail ? problem.detail : FALLBACK;
+    return typeof problem?.detail === "string" && problem.detail
+      ? problem.detail.replace(/!$/, ".")
+      : FALLBACK;
   } catch {
     return FALLBACK;
   }

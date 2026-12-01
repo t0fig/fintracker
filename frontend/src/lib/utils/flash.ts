@@ -1,4 +1,6 @@
+import { monthLabel, periodBounds, type Period } from "#lib/utils/period.ts";
 import { safeReturnPath } from "#lib/utils/session.ts";
+import type { ToastAction } from "#lib/utils/toasts.svelte.ts";
 
 const MESSAGES: [RegExp, Record<string, string>][] = [
   [
@@ -47,7 +49,25 @@ export const flashMessage = (pathname: string, saved: string | null): string | u
   return local?.[saved] ?? COMMON[saved];
 };
 
-export const PROMPT_PARAMS = ["saved", "similar", "undo"] as const;
+export const PROMPT_PARAMS = ["saved", "similar", "undo", "on"] as const;
+
+type UrlLike = { pathname: string; searchParams: Iterable<[string, string]> };
+
+export const withoutParams = (url: UrlLike, names: readonly string[]): string => {
+  const kept = new URLSearchParams([...url.searchParams].filter(([name]) => !names.includes(name)));
+  return url.pathname + (kept.size ? `?${kept}` : "");
+};
+
+export const outsidePeriodAction = (
+  date: string | null,
+  period: Period | undefined
+): ToastAction | undefined => {
+  if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !period) return undefined;
+  const { start, end } = periodBounds(period);
+  if ((!start || date >= start) && (!end || date <= end)) return undefined;
+  const month = date.slice(0, 7);
+  return { label: `Show ${monthLabel(month)}`, href: `/transactions?month=${month}` };
+};
 
 export const withParams = (
   value: unknown,

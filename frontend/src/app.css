@@ -169,7 +169,7 @@
     @apply size-7 text-sm;
   }
   .menu {
-    @apply m-0 mt-1 min-w-56 rounded-card border border-line bg-surface p-1.5 text-fg shadow-lg;
+    @apply m-0 mt-1 max-w-[calc(100vw-1rem)] min-w-56 rounded-card border border-line bg-surface p-1.5 text-fg shadow-lg;
     position-try-fallbacks: flip-block, flip-inline;
   }
   .menu-start {
@@ -199,8 +199,23 @@
   .share-row {
     @apply -mx-2 block rounded-lg px-2 py-1;
   }
+  .stat-figure {
+    @apply mt-1 overflow-hidden font-bold text-ellipsis;
+    font-size: min(1.25rem, 10.5cqi);
+  }
+  .file-input {
+    @apply py-1.5 text-sm text-muted file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-subtle file:px-3 file:py-1.5 file:font-medium file:text-fg;
+  }
+  .ends-count,
+  .ends-date {
+    @apply hidden;
+  }
+  fieldset:has(input[name="endingType"][value="count"]:checked) .ends-count,
+  fieldset:has(input[name="endingType"][value="date"]:checked) .ends-date {
+    @apply block;
+  }
   .dialog {
-    @apply m-auto max-h-[calc(100dvh-2rem)] w-[min(42rem,calc(100vw-2rem))] max-w-none flex-col rounded-card border border-line bg-surface p-0 text-fg shadow-xl backdrop:bg-black/40 open:flex;
+    @apply mx-auto mt-[8dvh] mb-auto max-h-[84dvh] w-[min(42rem,calc(100vw-2rem))] max-w-none flex-col rounded-card border border-line bg-surface p-0 text-fg shadow-xl backdrop:bg-black/40 open:flex;
     transition:
       opacity 150ms,
       translate 150ms,
@@ -219,7 +234,7 @@
   }
   @media (width < 40rem) {
     .dialog {
-      @apply mb-0 max-h-[92dvh] w-full rounded-b-none;
+      @apply mt-auto mb-0 h-[92dvh] max-h-[92dvh] w-full rounded-b-none;
     }
     .dialog:not([open]) {
       translate: 0 100%;

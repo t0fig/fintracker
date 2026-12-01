@@ -1,4 +1,5 @@
 import type { Category, MonthTotal } from "#lib/api.ts";
+import { monthBounds, shiftMonth } from "#lib/utils/period.ts";
 
 export type CategoryShare = {
   key: string;
@@ -44,13 +45,23 @@ export const compareToLastMonth = (
   previousName: string,
   format: (value: number) => string
 ): string => {
-  if (previous === 0) return current === 0 ? "Nothing yet" : `Nothing in ${previousName}`;
+  const then = `this time in ${previousName}`;
+  if (previous === 0) return current === 0 ? "Nothing yet" : `Nothing by ${then}`;
   const difference = current - previous;
-  if (Math.abs(difference) < 0.005) return `Same as ${previousName}`;
+  if (Math.abs(difference) < 0.005) return `Same as ${then}`;
   const percent = Math.round((Math.abs(difference) / previous) * 100);
   const amount = format(Math.abs(difference));
-  return `${amount} ${difference > 0 ? "more" : "less"} than ${previousName} (${percent}%)`;
+  return `${amount} ${difference > 0 ? "more" : "less"} than ${then} (${percent}%)`;
 };
+
+export const sameDayLastMonth = (today: string): { start: string; end: string } => {
+  const { start, end } = monthBounds(shiftMonth(today.slice(0, 7), -1));
+  const day = Math.min(Number(today.slice(8, 10)), Number(end.slice(8, 10)));
+  return { start, end: `${start.slice(0, 8)}${String(day).padStart(2, "0")}` };
+};
+
+export const sharePercent = (share: number): string =>
+  share > 0 && share < 0.005 ? "<1%" : `${Math.round(share * 100)}%`;
 
 export const fromFirstActive = (months: MonthTotal[], minimum = 3): MonthTotal[] => {
   const first = months.findIndex((month) => month.income > 0 || month.spending > 0);

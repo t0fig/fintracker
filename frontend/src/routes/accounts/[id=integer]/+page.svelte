@@ -12,7 +12,7 @@
 </svelte:head>
 
 <div class="mx-auto flex max-w-2xl flex-col gap-4 px-4 py-6 sm:px-6">
-  <PageHeader title="Account settings" />
+  <PageHeader title="Edit account" />
   <Card>
     <AccountForm {data} {form} />
   </Card>

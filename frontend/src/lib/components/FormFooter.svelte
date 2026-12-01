@@ -35,6 +35,12 @@
     await tick();
     keep?.focus();
   };
+
+  const keepIt = async () => {
+    asking = false;
+    await tick();
+    document.querySelector<HTMLElement>(`button[form="${deletion?.formId}"]`)?.focus();
+  };
 </script>
 
 <div
@@ -48,15 +54,17 @@
       aria-describedby="{id}-question"
       aria-modal="false"
       class="flex w-full flex-wrap items-center gap-3"
+      onkeydown={(event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        keepIt();
+      }}
       role="alertdialog"
+      tabindex="-1"
     >
       <p class="min-w-0 flex-1 text-sm font-medium" id="{id}-question">{deletion.question}</p>
-      <button
-        bind:this={keep}
-        class="btn btn-secondary"
-        onclick={() => (asking = false)}
-        type="button"
-      >
+      <button bind:this={keep} class="btn btn-secondary" onclick={keepIt} type="button">
         Keep
       </button>
       <Button

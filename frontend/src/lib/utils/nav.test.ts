@@ -12,4 +12,10 @@ describe("navCurrent", () => {
     expect(navCurrent("/transactions", "/")).toBeUndefined();
     expect(navCurrent("/tagsx", "/tags")).toBeUndefined();
   });
+
+  it("reads the relative links the server renders", () => {
+    expect(navCurrent("/transactions/modify/7", "../../transactions")).toBe("true");
+    expect(navCurrent("/recurring", "./recurring")).toBe("page");
+    expect(navCurrent("/transactions/add", "..")).toBeUndefined();
+  });
 });

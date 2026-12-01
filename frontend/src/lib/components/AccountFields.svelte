@@ -12,7 +12,11 @@
   const id = $props.id();
   const nameError = $derived(fieldError(errors, "name"));
   const currencyError = $derived(fieldError(errors, "currency"));
-  const CURRENCIES = ["USD", "EUR", "GBP", "CAD", "AUD", "CHF", "JPY", "SEK", "NOK", "DKK"];
+  const names = new Intl.DisplayNames(["en-US"], { type: "currency" });
+  const CURRENCIES = Intl.supportedValuesOf("currency").map((code) => ({
+    code,
+    label: `${code}, ${names.of(code) ?? code}`
+  }));
 </script>
 
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -32,22 +36,18 @@
   </label>
   <label>
     <span class="field-label">Currency</span>
-    <input
+    <select
       aria-describedby="{id}-currency-hint{currencyError ? ` ${id}-currency` : ''}"
       aria-invalid={Boolean(currencyError)}
-      autocapitalize="characters"
-      class="input w-full uppercase"
-      list="{id}-currencies"
-      maxlength="3"
+      class="input w-full"
       name="currency"
-      type="text"
-      value={currency}
-    />
-    <datalist id="{id}-currencies">
-      {#each CURRENCIES as code (code)}
-        <option value={code}></option>
+    >
+      {#each CURRENCIES as option (option.code)}
+        <option selected={option.code === currency.toUpperCase()} value={option.code}>
+          {option.label}
+        </option>
       {/each}
-    </datalist>
+    </select>
     <span class="text-xs text-muted" id="{id}-currency-hint">
       For display only; amounts are not converted.
     </span>

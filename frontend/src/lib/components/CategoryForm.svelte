@@ -49,13 +49,22 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
+  {#if !onDone}
+    <Alerts form={shown?.errors?.length ? { ...shown, errors: [] } : shown} id={messagesId} />
+  {/if}
   <form action={target} class="flex flex-col gap-5" method="post" use:enhance={saving.enhance}>
     <CategoryFields
       errors={shown?.errors}
       groups={data.groups}
       initial={shown?.data ?? data.category ?? {}}
     />
+    {#if onDone}
+      <Alerts
+        form={shown?.errors?.length ? { ...shown, errors: [] } : shown}
+        id={messagesId}
+        inline
+      />
+    {/if}
     <FormFooter
       cancelHref="{resolve('/settings')}#categories"
       deletion={data.category

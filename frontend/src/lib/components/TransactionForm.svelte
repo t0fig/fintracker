@@ -22,6 +22,7 @@
   import type { ActionResult } from "$app/forms";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
+  import { page } from "$app/state";
   import { Repeat } from "@lucide/svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import TransactionFields from "#lib/components/TransactionFields.svelte";
@@ -30,6 +31,7 @@
   import { createForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
   import { todayIso } from "#lib/utils/period.ts";
+  import { safeReturnPath } from "#lib/utils/session.ts";
 
   let {
     data,
@@ -49,6 +51,7 @@
   // svelte-ignore state_referenced_locally
   const messagesId = onDone ? "dialog-messages" : MESSAGES_ID;
   const editing = $derived(Boolean(data.transaction));
+  const from = $derived(safeReturnPath(page.url.searchParams.get("from")) ?? "/transactions");
 
   let failure: TransactionFormResult = $state();
   const shown = $derived(failure ?? form);
@@ -72,9 +75,8 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  <Alerts form={formMessages} id={messagesId} />
-  {#if shown?.errors?.length}
-    <p class="alert" role="alert">Check the highlighted fields.</p>
+  {#if !onDone}
+    <Alerts form={formMessages} id={messagesId} />
   {/if}
   <form
     action={action ? `${action}${editing ? "?/save" : ""}` : editing ? "?/save" : undefined}
@@ -82,6 +84,7 @@
     method="post"
     use:enhance={saving.enhance}
   >
+    <input name="from" type="hidden" value={from} />
     <TransactionFields
       autofocus={Boolean(onDone) && !editing}
       categories={data.categories}
@@ -92,6 +95,20 @@
       payees={data.payees}
       tagSuggestions={data.tags.map((tag) => tag.name)}
     />
+    {#if data.transaction}
+      <Button
+        class="self-start"
+        href="{resolve('/recurring/add')}?from={data.transaction.id}"
+        onclick={openDialog}
+        size="sm"
+        variant="ghost"
+      >
+        <Repeat aria-hidden="true" size={16} /> Make recurring
+      </Button>
+    {/if}
+    {#if onDone}
+      <Alerts form={formMessages} id={messagesId} inline />
+    {/if}
     <div
       class={[
         "sticky z-10 flex items-center gap-3 border-t border-line bg-surface py-3",
@@ -100,28 +117,19 @@
     >
       {#if data.transaction}
         <Button disabled={removing.pending} form="{id}-delete" variant="danger">Delete</Button>
-        <Button
-          aria-label="Make recurring"
-          href="{resolve('/recurring/add')}?from={data.transaction.id}"
-          onclick={openDialog}
-          title="Make recurring"
-          variant="ghost"
-        >
-          <Repeat aria-hidden="true" size={16} />
-          <span class="hidden sm:inline">Make recurring</span>
-        </Button>
       {/if}
       <span class="flex-1"></span>
       {#if onCancel}
         <Button onclick={onCancel} type="button">Cancel</Button>
       {:else}
-        <Button href={resolve("/transactions")}>Cancel</Button>
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an app path from safeReturnPath -->
+        <Button href={from}>Cancel</Button>
       {/if}
       <Button aria-busy={saving.pending} disabled={saving.pending} variant="primary">
         {#if editing}
           {saving.pending ? "Saving..." : "Save"}
         {:else}
-          {saving.pending ? "Adding..." : "Add"}
+          {saving.pending ? "Adding..." : "Add transaction"}
         {/if}
       </Button>
     </div>
@@ -133,6 +141,8 @@
       id="{id}-delete"
       method="post"
       use:enhance={removing.enhance}
-    ></form>
+    >
+      <input name="from" type="hidden" value={from} />
+    </form>
   {/if}
 </div>

@@ -1,58 +1,87 @@
 <script lang="ts">
-  import { onMount, untrack } from "svelte";
+  import { onMount } from "svelte";
   import { enhance } from "$app/forms";
-  import { replaceState } from "$app/navigation";
+  import { afterNavigate, replaceState } from "$app/navigation";
   import { page } from "$app/state";
   import { X } from "@lucide/svelte";
   import Button from "#lib/ui/Button.svelte";
   import Toast from "#lib/ui/Toast.svelte";
-  import { flashMessage } from "#lib/utils/flash.ts";
+  import { flashMessage, outsidePeriodAction, withoutParams } from "#lib/utils/flash.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
+  import type { Prompt } from "#lib/utils/prompts.ts";
   import { toasts } from "#lib/utils/toasts.svelte.ts";
 
   let mounted = $state(false);
   onMount(() => (mounted = true));
 
-  const serverFlash = flashMessage(page.url.pathname, page.url.searchParams.get("saved"));
-  const prompt = $derived(page.data.prompt);
-  const here = $derived(page.url.pathname + page.url.search);
-  const withoutPrompt = $derived.by(() => {
-    const kept = [...page.url.searchParams].filter(
-      ([name]) => name !== "similar" && name !== "undo"
-    );
-    const query = kept
-      .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-      .join("&");
-    return page.url.pathname + (query ? `?${query}` : "");
-  });
+  const notice = (url: {
+    pathname: string;
+    searchParams: { get(name: string): string | null };
+  }) => {
+    const saved = url.searchParams.get("saved");
+    const action =
+      url.pathname === "/transactions" && (saved === "added" || saved === "modified")
+        ? outsidePeriodAction(url.searchParams.get("on"), page.data.period)
+        : undefined;
+    return { message: flashMessage(url.pathname, saved), action };
+  };
+
+  const serverNotice = notice(page.url);
+  let dismissed = $state(false);
+  const prompt: Prompt | undefined = $derived(dismissed ? undefined : page.data.prompt);
+  const withoutPrompt = $derived(withoutParams(page.url, ["similar", "undo"]));
+  const here = $derived(withoutPrompt);
   const acting = createForm({ focusMessages: false });
   const raised = $derived(page.url.searchParams.get("select") === "1");
 
-  $effect(() => {
-    const saved = page.url.searchParams.get("saved");
-    if (!mounted || !saved) return;
-    untrack(() => {
-      toasts.show(flashMessage(page.url.pathname, saved));
-      const query = [...page.url.searchParams]
-        .filter(([name]) => name !== "saved")
-        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-        .join("&");
+  afterNavigate(({ type, from, to }) => {
+    if (type === "popstate" || !to) return;
+    if (from?.url.pathname !== to.url.pathname) toasts.clearErrors();
+    const { message, action } = notice(to.url);
+    toasts.show(message, { action });
+    dismissed = false;
+    const transient = ["saved", "on", "undo"];
+    if (transient.some((name) => to.url.searchParams.has(name))) {
       // eslint-disable-next-line svelte/no-navigation-without-resolve -- the current URL, already resolved
-      replaceState(page.url.pathname + (query ? `?${query}` : ""), page.state);
-    });
+      replaceState(withoutParams(to.url, transient), page.state);
+    }
   });
 </script>
 
 <div
   class={[
-    "fixed inset-x-4 z-30 mx-auto flex max-w-md flex-col gap-2 lg:bottom-6",
-    raised ? "bottom-40" : "bottom-24"
+    "pointer-events-none fixed inset-x-4 z-30 mx-auto flex max-w-md flex-col gap-2",
+    raised ? "bottom-40 lg:bottom-24" : "bottom-24 lg:bottom-6"
   ]}
 >
+  <div aria-live="assertive" class="flex flex-col gap-2" role="alert">
+    {#each toasts.items.filter((item) => item.tone === "error") as item (item.id)}
+      <div class="pointer-events-auto">
+        <Toast message={item.message} ondismiss={() => toasts.dismiss(item.id)} tone="error" />
+      </div>
+    {/each}
+  </div>
+  <div aria-live="polite" class="flex flex-col gap-2" role="status">
+    {#if !mounted && serverNotice.message}
+      <div class="pointer-events-auto">
+        <Toast action={serverNotice.action} message={serverNotice.message} tone="success" />
+      </div>
+    {/if}
+    {#each toasts.items.filter((item) => item.tone === "success") as item (item.id)}
+      <div class="pointer-events-auto">
+        <Toast
+          action={item.action}
+          message={item.message}
+          ondismiss={() => toasts.dismiss(item.id)}
+          tone="success"
+        />
+      </div>
+    {/each}
+  </div>
   {#if prompt}
     <form
       action="/transactions?/{prompt.kind}"
-      class="card flex flex-wrap items-center gap-2 p-3 shadow-xl"
+      class="pointer-events-auto card flex flex-wrap items-center gap-2 p-3 shadow-xl"
       method="post"
       use:enhance={acting.enhance}
     >
@@ -75,18 +104,19 @@
           Undo
         </Button>
       {/if}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the current URL -->
-      <a aria-label="Dismiss" class="btn btn-ghost btn-icon btn-sm" href={withoutPrompt}>
+      <!-- eslint-disable svelte/no-navigation-without-resolve -- the current URL -->
+      <a
+        aria-label="Dismiss"
+        class="btn btn-ghost btn-icon btn-sm"
+        href={withoutPrompt}
+        onclick={(event) => {
+          event.preventDefault();
+          dismissed = true;
+        }}
+      >
         <X aria-hidden="true" size={16} />
       </a>
+      <!-- eslint-enable svelte/no-navigation-without-resolve -->
     </form>
   {/if}
-  <div aria-live="polite" class="pointer-events-none flex flex-col gap-2" role="status">
-    {#if !mounted && serverFlash}
-      <Toast message={serverFlash} tone="success" />
-    {/if}
-    {#each toasts.items as item (item.id)}
-      <Toast message={item.message} tone="success" />
-    {/each}
-  </div>
 </div>

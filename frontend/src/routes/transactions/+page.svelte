@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { ActionData, PageData } from "./$types";
   import { onMount, untrack } from "svelte";
-  import { enhance } from "$app/forms";
+  import { enhance, type SubmitFunction } from "$app/forms";
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import {
@@ -34,29 +34,71 @@
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import { groupCategories } from "#lib/utils/categories.ts";
   import { openTransactionDialog } from "#lib/utils/dialog.ts";
-  import { filterEntries, filterQuery, PAGE_STEP, type Filter } from "#lib/utils/filters.ts";
+  import {
+    filterEntries,
+    filterQuery,
+    MAX_LIMIT,
+    PAGE_STEP,
+    type Filter
+  } from "#lib/utils/filters.ts";
   import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
   import { TYPE_LABELS } from "#lib/utils/labels.ts";
   import { groupByDay } from "#lib/utils/ledger.ts";
   import { ALL_TIME, monthLabel, shiftMonth } from "#lib/utils/period.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
+  import { withoutParams } from "#lib/utils/flash.ts";
+  import { toasts } from "#lib/utils/toasts.svelte.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
   const messages = $derived(data.filterError ? { errorMsg: data.filterError } : form);
 
   const returnTo = $derived(page.url.pathname + page.url.search);
+  const actionQuery = $derived.by(() => {
+    const query = withoutParams(page.url, ["saved", "on", "undo", "similar"]).slice(
+      page.url.pathname.length
+    );
+    return query ? `${query}&` : "?";
+  });
   const bulkForm = createForm();
   let selectedCount = $state(0);
+  let selectedTypes: string[] = $state([]);
   let bulkList: HTMLElement | undefined = $state();
   const countSelected = () => {
-    selectedCount = bulkList?.querySelectorAll("input[name=ids]:checked").length ?? 0;
+    const ticked = [
+      ...(bulkList?.querySelectorAll<HTMLInputElement>("input[name=ids]:checked") ?? [])
+    ];
+    selectedCount = ticked.length;
+    selectedTypes = [...new Set(ticked.map((box) => box.dataset.type ?? ""))];
   };
+  const bulkGroups = $derived(
+    selectedTypes.length === 1 && (selectedTypes[0] === "income" || selectedTypes[0] === "expense")
+      ? groupCategories(data.categories, selectedTypes[0])
+      : selectedTypes.length > 1
+        ? groupCategories(data.categories.filter((category) => category.kind === "transfer"))
+        : groupCategories(data.categories)
+  );
   const selectAll = (checked: boolean) => {
     bulkList?.querySelectorAll<HTMLInputElement>("input[name=ids]").forEach((box) => {
       box.checked = checked;
     });
     countSelected();
+  };
+  let bulkCategory: HTMLSelectElement | undefined = $state();
+  const bulkSubmit: SubmitFunction = (input) => {
+    const problem =
+      input.formData.getAll("ids").length === 0
+        ? "Tick at least one transaction."
+        : input.formData.get("category_id")
+          ? undefined
+          : "Choose a category.";
+    if (problem) {
+      input.cancel();
+      toasts.error(problem);
+      bulkCategory?.focus();
+      return;
+    }
+    return bulkForm.enhance(input);
   };
   let hydrated = $state(false);
   onMount(() => (hydrated = true));
@@ -122,6 +164,8 @@
   const secondLine = (category: Category | undefined, memo: string, tags: string[]) =>
     [category?.name, memo, ...tags.map((tag) => `#${tag}`)].filter(Boolean).join(" · ");
   const showMonths = $derived(data.period.kind !== "month");
+  const moreHref = $derived(href(data.filter, { limit: String(data.limit + PAGE_STEP) }));
+  const filtered = $derived(filterEntries(data.filter, ["month", "start", "end"]).length > 0);
 
   let exportEncrypted = $state(false);
 </script>
@@ -143,22 +187,26 @@
         >
           Done
         </Button>
+      {:else if data.total === 0}
+        <Button class="min-w-24" disabled type="button">
+          <ListChecks aria-hidden="true" size={16} /> Select
+        </Button>
       {:else}
         <Button class="min-w-24" href={href(data.filter, { select: "1" })}>
           <ListChecks aria-hidden="true" size={16} /> Select
         </Button>
       {/if}
-      <Menu label="Import and export" class="btn-secondary border border-line">
+      <Menu label="Import, export" class="btn-secondary border border-line">
         {#snippet trigger()}
           <ArrowDownUp aria-hidden="true" size={16} />
-          <span class="hidden sm:inline">Import, export</span>
+          <span>Import, export</span>
         {/snippet}
         <p class="menu-label">Import</p>
         <a class="menu-item" href={resolve("/import")}>
           <Landmark aria-hidden="true" size={16} /> Bank statement
         </a>
         <a class="menu-item" href="{resolve('/import')}#fintracker-heading">
-          <FileUp aria-hidden="true" size={16} /> Fintracker export file
+          <FileUp aria-hidden="true" size={16} /> Restore a Fintracker export
         </a>
         <hr />
         <p class="menu-label">Export the transactions shown</p>
@@ -166,37 +214,44 @@
         <a class="menu-item" href={resolve("/transactions/pdf") + `?${filterQuery(data.filter)}`}>
           <FileText aria-hidden="true" size={16} /> PDF report
         </a>
-        <form action={resolve("/transactions/csv")} class="flex flex-col gap-2 p-1" method="post">
+        <form action={resolve("/transactions/csv")} class="flex flex-col gap-2" method="post">
           {#each filterEntries(data.filter) as [name, value], index (index)}
             <input {name} type="hidden" {value} />
           {/each}
-          <Toggle bind:checked={exportEncrypted} label="Encrypt export" name="encrypted" />
-          {#if exportEncrypted}
-            <label>
-              <span class="sr-only">Export password</span>
-              <input
-                autocomplete="new-password"
-                class="input w-full"
-                name="password"
-                placeholder="Password"
-                required
-                type="password"
-              />
-            </label>
-          {/if}
+          <div class="flex flex-col gap-2 px-3 pt-1">
+            <Toggle bind:checked={exportEncrypted} label="Encrypt the CSV file" name="encrypted" />
+            {#if exportEncrypted}
+              <label>
+                <span class="sr-only">Password for the CSV file</span>
+                <input
+                  autocomplete="new-password"
+                  class="input w-full"
+                  name="password"
+                  placeholder="Password"
+                  required
+                  type="password"
+                />
+              </label>
+            {/if}
+          </div>
           <button class="menu-item"><Download aria-hidden="true" size={16} /> CSV file</button>
         </form>
       </Menu>
-      <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
-        Add
+      <Button
+        class="hidden lg:inline-flex"
+        href="{resolve('/transactions/add')}?from={encodeURIComponent(returnTo)}"
+        onclick={openDialog}
+        variant="primary"
+      >
+        Add transaction
       </Button>
     {/snippet}
   </PageHeader>
   <Alerts form={messages} />
 
   <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
-    {#if data.period.kind === "month"}
-      <span class="flex items-center gap-1">
+    <span class="flex items-center gap-1">
+      {#if data.period.kind === "month"}
         <a
           aria-label="Previous month"
           class="btn btn-ghost btn-icon btn-sm"
@@ -205,7 +260,11 @@
         >
           <ChevronLeft aria-hidden="true" size={18} />
         </a>
-        <h2 class="min-w-32 text-center" aria-live="polite">{periodName}</h2>
+      {:else}
+        <span aria-hidden="true" class="btn btn-icon btn-sm invisible"></span>
+      {/if}
+      <h2 class="min-w-32 text-center" aria-live="polite">{periodName}</h2>
+      {#if data.period.kind === "month"}
         <a
           aria-label="Next month"
           class="btn btn-ghost btn-icon btn-sm"
@@ -214,11 +273,11 @@
         >
           <ChevronRight aria-hidden="true" size={18} />
         </a>
-      </span>
-    {:else}
-      <h2 class="px-2">{periodName}</h2>
-    {/if}
-    <Menu align="start" class="chip h-8 gap-1.5 px-3 text-sm" label="Choose the period">
+      {:else}
+        <span aria-hidden="true" class="btn btn-icon btn-sm invisible"></span>
+      {/if}
+    </span>
+    <Menu align="start" class="chip h-8 gap-1.5 px-3 text-sm" label="Period">
       {#snippet trigger()}
         <CalendarRange aria-hidden="true" size={14} /> Period
         <ChevronDown aria-hidden="true" size={14} />
@@ -229,6 +288,8 @@
             aria-current={preset.current ? "page" : undefined}
             class="menu-item"
             href={preset.href}
+            onclick={(event) =>
+              event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover()}
           >
             <span class="flex-1">{preset.label}</span>
             {#if preset.current}<Check aria-hidden="true" size={16} />{/if}
@@ -289,13 +350,8 @@
     </dl>
   </div>
 
-  <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-    <form
-      action={resolve("/transactions")}
-      class="relative sm:min-w-56 sm:flex-1"
-      method="get"
-      role="search"
-    >
+  <div class="flex flex-col gap-2">
+    <form action={resolve("/transactions")} class="relative" method="get" role="search">
       {#each keep as [name, value] (name)}
         <input {name} type="hidden" {value} />
       {/each}
@@ -445,7 +501,7 @@
             {#each day.transactions as row (row.id)}
               {@const category =
                 row.category_id === null ? undefined : categoryById.get(row.category_id)}
-              <li class="border-b border-line last:border-b-0">
+              <li class="border-b border-line last:border-b-0" id="t{row.id}">
                 {#if data.selecting}
                   <label
                     class="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 hover:bg-subtle has-checked:bg-accent-soft"
@@ -453,6 +509,7 @@
                     <input
                       aria-label="Select {row.payee}, {formatMoney(row.amount, currency, row.type)}"
                       class="size-5 rounded"
+                      data-type={row.type}
                       form="bulk"
                       name="ids"
                       type="checkbox"
@@ -468,7 +525,9 @@
                       row.type
                     )}, {category?.name ?? 'uncategorized'}, edit"
                     class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                    href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                    href="{resolve('/transactions/modify/[id=integer]', {
+                      id: String(row.id)
+                    })}?from={encodeURIComponent(returnTo)}"
                     onclick={openDialog}
                   >
                     {@render rowBody(row, category)}
@@ -479,36 +538,65 @@
           </ul>
         </section>
       {:else}
-        <EmptyState
-          description="Add one, import a file, or pick another period or filter."
-          icon={Receipt}
-          title="No transactions here"
-        >
-          {#snippet action()}
-            <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
-              Add a transaction
-            </Button>
-          {/snippet}
-        </EmptyState>
+        {#if filtered}
+          <EmptyState
+            description={data.period.kind === "all"
+              ? "Nothing matches the search or filters."
+              : `Nothing in ${periodName} matches the search or filters.`}
+            icon={Search}
+            title="No matches"
+          >
+            {#snippet action()}
+              <Button
+                href={href({
+                  ...data.filter,
+                  q: "",
+                  min: "",
+                  max: "",
+                  type: "",
+                  category_id: [],
+                  tags: []
+                })}
+              >
+                Clear search and filters
+              </Button>
+            {/snippet}
+          </EmptyState>
+        {:else}
+          <EmptyState
+            description="Add one, import a bank statement, or pick another period."
+            icon={Receipt}
+            title="No transactions here"
+          >
+            {#snippet action()}
+              <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
+                Add transaction
+              </Button>
+            {/snippet}
+          </EmptyState>
+        {/if}
       {/each}
     </div>
   </Card>
 
   {#if data.selecting && days.length}
     <form
-      action="?/categorise"
+      action="{actionQuery}/categorise"
       aria-label="Change the selected transactions"
       class="sticky bottom-20 z-10 card flex flex-wrap items-center gap-2 p-2 shadow-card lg:bottom-4"
       id="bulk"
       method="post"
-      use:enhance={bulkForm.enhance}
+      use:enhance={bulkSubmit}
     >
       <input name="return_to" type="hidden" value={returnTo} />
       {#if hydrated}
         <span aria-live="polite" class="px-2 text-sm font-medium tabular-nums">
-          {selectedCount} selected
+          {selectedCount} selected{data.total > data.transactions.length
+            ? ` of ${data.transactions.length} shown`
+            : ""}
         </span>
         <Button
+          class="min-w-24"
           onclick={() => selectAll(selectedCount < data.transactions.length)}
           size="sm"
           type="button"
@@ -521,10 +609,10 @@
       <span class="flex-1"></span>
       <label class="flex items-center gap-2">
         <span class="sr-only">Category for the selected transactions</span>
-        <select class="input w-52" name="category_id" required>
+        <select bind:this={bulkCategory} class="input w-52" name="category_id">
           <option disabled selected value="">Set category...</option>
           <option value="none">Uncategorized</option>
-          {#each groupCategories(data.categories) as group (group.name)}
+          {#each bulkGroups as group (group.name)}
             <optgroup label={group.name}>
               {#each group.categories as category (category.id)}
                 <option value={String(category.id)}>{category.icon} {category.name}</option>
@@ -539,18 +627,22 @@
     </form>
   {/if}
 
-  <p class="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
-    Showing {data.transactions.length} of {data.total}
-    {#if data.total > data.transactions.length && data.limit < 500}
-      <a
-        class="btn btn-secondary btn-sm"
-        data-sveltekit-noscroll
-        href={href(data.filter, { limit: String(data.limit + PAGE_STEP) })}
-      >
-        Load more
-      </a>
-    {/if}
-  </p>
+  {#if data.total > 0}
+    <p class="flex flex-wrap items-center justify-center gap-3 text-sm text-muted">
+      Showing {data.transactions.length} of {data.total}
+      {#if data.total > data.transactions.length && data.limit < MAX_LIMIT}
+        <a
+          class="btn btn-secondary btn-sm"
+          data-sveltekit-reset="false"
+          href="{moreHref}#t{data.transactions[data.transactions.length - 1]?.id}"
+        >
+          Load more
+        </a>
+      {:else if data.total > data.transactions.length}
+        <span>Narrow the period or filters to see the rest.</span>
+      {/if}
+    </p>
+  {/if}
 </div>
 
 {#snippet rowBody(row: PageData["transactions"][number], category: Category | undefined)}

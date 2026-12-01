@@ -1,6 +1,7 @@
 import type { PageServerLoad } from "./$types";
 import { loadOrFail } from "#lib/utils/actions.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { sameDayLastMonth } from "#lib/utils/dashboard.ts";
 import { monthBounds, shiftMonth, TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { getRepetitions } from "#lib/utils/repetitionRequests.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
@@ -22,7 +23,7 @@ export const load: PageServerLoad = async (event) => {
   const previousMonth = shiftMonth(month, -1);
   const range = (bounds: { start: string; end: string }) => new URLSearchParams(bounds);
   const thisMonth = range(monthBounds(month));
-  const lastMonth = range(monthBounds(previousMonth));
+  const lastMonth = range(sameDayLastMonth(today));
   const recent = new URLSearchParams({ size: "5" });
   const uncategorised = new URLSearchParams({ category_id: "none", size: "1" });
 

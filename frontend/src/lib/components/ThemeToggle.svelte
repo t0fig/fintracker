@@ -4,10 +4,12 @@
   import IconButton from "#lib/ui/IconButton.svelte";
 
   let dark = $state(false);
+  let mounted = $state(false);
 
   // Read after mount: hydration does not repair the server-rendered icon.
   onMount(() => {
     dark = document.documentElement.classList.contains("dark");
+    mounted = true;
   });
 
   function toggle() {
@@ -18,8 +20,11 @@
 </script>
 
 <IconButton
+  aria-hidden={mounted ? undefined : "true"}
+  class={[!mounted && "invisible"]}
   icon={dark ? Sun : Moon}
   label={dark ? "Switch to light mode" : "Switch to dark mode"}
   onclick={toggle}
+  tabindex={mounted ? undefined : -1}
   type="button"
 />

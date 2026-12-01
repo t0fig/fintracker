@@ -50,7 +50,7 @@
         <Toast message="Sign-in did not complete. Please try again." tone="error" />
       </div>
     {:else if page.data.returnTo}
-      <Card class="text-center" role="status">Your session has ended. Sign in to continue.</Card>
+      <Card class="text-center" role="status">Sign in to continue to that page.</Card>
     {/if}
 
     <section class="flex flex-col items-center gap-6 text-center">

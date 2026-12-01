@@ -101,11 +101,11 @@ describe("inlineCategoryRequest", () => {
 
   it("needs a name of at most 255 characters", () => {
     expect(inlineCategoryRequest(posted({ category_id: "new", new_category: "  " }))).toEqual({
-      error: "Name the new category!"
+      error: "Enter a name for the new category."
     });
     expect(
       inlineCategoryRequest(posted({ category_id: "new", new_category: "x".repeat(256) }))
-    ).toEqual({ error: "Category names are at most 255 characters!" });
+    ).toEqual({ error: "Category names can be at most 255 characters." });
   });
 
   it("keeps fitsType for transfer categories", () => {

@@ -2,9 +2,9 @@
   import type { Component } from "svelte";
   import { House, Plus, Receipt, Repeat, Settings } from "@lucide/svelte";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
+  import { navigating, page } from "$app/state";
   import { navCurrent } from "#lib/utils/nav.ts";
-  import { openTransactionDialog } from "#lib/utils/dialog.ts";
+  import { openDialog } from "#lib/utils/dialog.ts";
 
   type Item = { href: string; label: string; icon: Component };
 
@@ -16,6 +16,8 @@
     { href: resolve("/recurring"), label: "Recurring", icon: Repeat },
     { href: resolve("/settings"), label: "Settings", icon: Settings }
   ];
+  const recurring = $derived(page.url.pathname.startsWith("/recurring"));
+  const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>
 
 <nav
@@ -26,10 +28,11 @@
     {@render tab(item)}
   {/each}
   <a
-    aria-label="Add transaction"
+    aria-label={recurring ? "Add recurring transaction" : "Add transaction"}
     class="flex flex-col items-center justify-center py-1.5"
-    href={resolve("/transactions/add")}
-    onclick={openTransactionDialog}
+    href={recurring ? resolve("/recurring/add") : resolve("/transactions/add")}
+    onclick={openDialog}
+    title={recurring ? "Add recurring transaction" : "Add transaction"}
   >
     <span class="grid size-11 place-items-center rounded-full bg-accent text-on-accent shadow-card">
       <Plus aria-hidden="true" size={22} />
@@ -42,7 +45,7 @@
 
 {#snippet tab(item: Item)}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- items hold resolved paths -->
-  <a aria-current={navCurrent(page.url.pathname, item.href)} class="tab-item" href={item.href}>
+  <a aria-current={navCurrent(shown, item.href)} class="tab-item" href={item.href}>
     <item.icon aria-hidden="true" size={20} />
     {item.label}
   </a>

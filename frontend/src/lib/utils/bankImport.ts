@@ -67,8 +67,17 @@ const plural = (count: number, one: string, many: string) => `${count} ${count =
 export const resultMessage = (result: BankResult): string => {
   const parts = [`Imported ${plural(result.imported ?? 0, "transaction", "transactions")}`];
   if (result.categorised) parts.push(`${result.categorised} categorized from your history`);
-  if (result.duplicates)
-    parts.push(`skipped ${plural(result.duplicates, "duplicate", "duplicates")}`);
+  if (result.duplicates) parts.push(`skipped ${result.duplicates} already in the account`);
   if (result.zero) parts.push(`skipped ${plural(result.zero, "zero amount", "zero amounts")}`);
   return `${parts.join(", ")}.`;
+};
+
+export const uncategorisedNote = (imported: number, uncategorised: number): string => {
+  if (uncategorised <= 0) return "Everything new already has a category.";
+  if (uncategorised === imported) {
+    return imported === 1
+      ? "The new transaction has no category yet."
+      : `None of the ${imported} new transactions has a category yet.`;
+  }
+  return `${uncategorised} of the ${imported} new transactions have no category yet.`;
 };

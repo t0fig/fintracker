@@ -56,6 +56,25 @@ export const categoriseTransactions = (
   accessToken: string
 ) => post("/transactions/categorise", { ids, category_id: categoryId }, accessToken);
 
+const CATEGORISE_BATCH = 500;
+
+export const categoriseInBatches = async (
+  ids: number[],
+  categoryId: number | null,
+  accessToken: string
+): Promise<Response> => {
+  let res: Response | undefined;
+  for (let start = 0; start < ids.length; start += CATEGORISE_BATCH) {
+    res = await categoriseTransactions(
+      ids.slice(start, start + CATEGORISE_BATCH),
+      categoryId,
+      accessToken
+    );
+    if (!res.ok) return res;
+  }
+  return res ?? new Response(null, { status: 204 });
+};
+
 export const getPayees = async (accessToken: string): Promise<Payee[]> =>
   readJson(await get("/transactions/payees", accessToken));
 

@@ -19,7 +19,16 @@ const FIELDS = ["month", "start", "end", "min", "max", "type", "q"] as const;
 const LISTS = ["category_id", "tags"] as const;
 
 export const PAGE_STEP = 50;
-export const MAX_LIMIT = 500;
+export const API_PAGE = 500;
+export const MAX_LIMIT = 2000;
+
+export const pageQueries = (query: URLSearchParams, limit: number): URLSearchParams[] =>
+  Array.from({ length: Math.ceil(limit / API_PAGE) }, (_, page) => {
+    const pageQuery = new URLSearchParams(query);
+    pageQuery.set("page", String(page));
+    pageQuery.set("size", String(Math.min(API_PAGE, limit)));
+    return pageQuery;
+  });
 
 const typeOf = (value: string): Filter["type"] =>
   value === "income" || value === "expense" ? value : "";

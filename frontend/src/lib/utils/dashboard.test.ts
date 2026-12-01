@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Category } from "#lib/api.ts";
-import { categoryShares, compareToLastMonth, fromFirstActive } from "#lib/utils/dashboard.ts";
+import {
+  categoryShares,
+  compareToLastMonth,
+  fromFirstActive,
+  sameDayLastMonth,
+  sharePercent
+} from "#lib/utils/dashboard.ts";
 
 const category = (id: number, name: string): Category => ({
   id,
@@ -59,15 +65,38 @@ describe("categoryShares", () => {
 describe("compareToLastMonth", () => {
   const euro = (value: number) => `€${value.toFixed(2)}`;
 
-  it("says how much more or less, with the percentage", () => {
-    expect(compareToLastMonth(1200, 1000, "October", euro)).toBe("€200.00 more than October (20%)");
-    expect(compareToLastMonth(750, 1000, "October", euro)).toBe("€250.00 less than October (25%)");
+  it("says how much more or less than by the same day, with the percentage", () => {
+    expect(compareToLastMonth(1200, 1000, "October", euro)).toBe(
+      "€200.00 more than this time in October (20%)"
+    );
+    expect(compareToLastMonth(750, 1000, "October", euro)).toBe(
+      "€250.00 less than this time in October (25%)"
+    );
   });
 
   it("handles an empty or equal last month", () => {
-    expect(compareToLastMonth(50, 0, "October", euro)).toBe("Nothing in October");
+    expect(compareToLastMonth(50, 0, "October", euro)).toBe("Nothing by this time in October");
     expect(compareToLastMonth(0, 0, "October", euro)).toBe("Nothing yet");
-    expect(compareToLastMonth(10, 10, "October", euro)).toBe("Same as October");
+    expect(compareToLastMonth(10, 10, "October", euro)).toBe("Same as this time in October");
+  });
+});
+
+describe("sameDayLastMonth", () => {
+  it("runs from the first of last month to the same day", () => {
+    expect(sameDayLastMonth("2026-12-01")).toEqual({ start: "2026-11-01", end: "2026-11-01" });
+    expect(sameDayLastMonth("2026-01-15")).toEqual({ start: "2025-12-01", end: "2025-12-15" });
+  });
+
+  it("stops at the end of a shorter month", () => {
+    expect(sameDayLastMonth("2026-03-31")).toEqual({ start: "2026-02-01", end: "2026-02-28" });
+  });
+});
+
+describe("sharePercent", () => {
+  it("does not round a real share down to nothing", () => {
+    expect(sharePercent(0.004)).toBe("<1%");
+    expect(sharePercent(0)).toBe("0%");
+    expect(sharePercent(0.256)).toBe("26%");
   });
 });
 

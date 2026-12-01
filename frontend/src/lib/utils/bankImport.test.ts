@@ -4,7 +4,8 @@ import {
   checkSummary,
   decodeText,
   mappingFromForm,
-  resultMessage
+  resultMessage,
+  uncategorisedNote
 } from "#lib/utils/bankImport.ts";
 
 const form = (entries: [string, string][]) => {
@@ -69,8 +70,17 @@ describe("resultMessage", () => {
       "Imported 1 transaction."
     );
     expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
-      "Imported 12 transactions, 5 categorized from your history, skipped 2 duplicates, skipped 1 zero amount."
+      "Imported 12 transactions, 5 categorized from your history, skipped 2 already in the account, skipped 1 zero amount."
     );
+  });
+});
+
+describe("uncategorisedNote", () => {
+  it("says all, some or none without the odd 'N of the N'", () => {
+    expect(uncategorisedNote(60, 60)).toBe("None of the 60 new transactions has a category yet.");
+    expect(uncategorisedNote(60, 16)).toBe("16 of the 60 new transactions have no category yet.");
+    expect(uncategorisedNote(1, 1)).toBe("The new transaction has no category yet.");
+    expect(uncategorisedNote(5, 0)).toBe("Everything new already has a category.");
   });
 });
 

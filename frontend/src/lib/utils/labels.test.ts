@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endsLabel, repeatsLabel } from "#lib/utils/labels.ts";
+import { endsPhrase, repeatsLabel } from "#lib/utils/labels.ts";
 
 describe("repeatsLabel", () => {
   it("names a single unit without a count", () => {
@@ -11,11 +11,13 @@ describe("repeatsLabel", () => {
   });
 });
 
-describe("endsLabel", () => {
-  it("describes each end rule", () => {
-    expect(endsLabel({ ending_type: "never" })).toBe("Never");
-    expect(endsLabel({ ending_type: "count", count: 1 })).toBe("After 1 time");
-    expect(endsLabel({ ending_type: "count", count: 3 })).toBe("After 3 times");
-    expect(endsLabel({ ending_type: "date", ending_date: "2026-12-31" })).toBe("On Dec 31, 2026");
+describe("endsPhrase", () => {
+  it("describes each end rule mid-sentence", () => {
+    expect(endsPhrase({ ending_type: "never" })).toBe("");
+    expect(endsPhrase({ ending_type: "count", count: 1 })).toBe("ends after 1 time");
+    expect(endsPhrase({ ending_type: "count", count: 3 })).toBe("ends after 3 times");
+    expect(endsPhrase({ ending_type: "date", ending_date: "2026-12-31" })).toBe(
+      "ends Dec 31, 2026"
+    );
   });
 });

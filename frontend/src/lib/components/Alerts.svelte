@@ -7,25 +7,36 @@
   type Messages =
     { errors?: { message: string }[]; errorMsg?: string; successMsg?: string } | null | undefined;
 
-  let { form, id = MESSAGES_ID }: { form?: Messages; id?: string } = $props();
+  let {
+    form,
+    id = MESSAGES_ID,
+    inline = false
+  }: { form?: Messages; id?: string; inline?: boolean } = $props();
 
   let mounted = $state(false);
   onMount(() => (mounted = true));
 
   $effect(() => {
-    const message = form?.successMsg;
-    if (mounted && message) untrack(() => toasts.show(message));
+    const success = form?.successMsg;
+    const errors = inline ? [] : [...(form?.errors ?? []).map((e) => e.message), form?.errorMsg];
+    if (!mounted) return;
+    untrack(() => {
+      if (success) toasts.show(success);
+      for (const message of errors) toasts.error(message);
+    });
   });
 </script>
 
-<div aria-live="polite" class="flex flex-col gap-1 outline-none" {id} tabindex="-1">
-  {#each form?.errors ?? [] as error, i (i)}
-    <Toast message={error.message} tone="error" />
-  {/each}
-  {#if form?.errorMsg}
-    <Toast message={form.errorMsg} tone="error" />
-  {/if}
-  {#if form?.successMsg && !mounted}
-    <Toast message={form.successMsg} tone="success" />
-  {/if}
-</div>
+{#if inline || !mounted}
+  <div aria-live="polite" class="flex flex-col gap-1 outline-none" {id} tabindex="-1">
+    {#each form?.errors ?? [] as error, i (i)}
+      <Toast message={error.message} tone="error" />
+    {/each}
+    {#if form?.errorMsg}
+      <Toast message={form.errorMsg} tone="error" />
+    {/if}
+    {#if form?.successMsg && !mounted}
+      <Toast message={form.successMsg} tone="success" />
+    {/if}
+  </div>
+{/if}

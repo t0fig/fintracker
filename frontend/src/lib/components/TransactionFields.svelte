@@ -41,7 +41,7 @@
   // svelte-ignore state_referenced_locally
   let payee = $state(initial.payee ?? "");
   // svelte-ignore state_referenced_locally
-  let amount: number | undefined = $state(initial.amount ?? undefined);
+  let amount = $state(initial.amount != null ? String(initial.amount) : "");
   // svelte-ignore state_referenced_locally
   let date = $state(initial.date ?? "");
   // svelte-ignore state_referenced_locally
@@ -77,12 +77,10 @@
       bind:value={amount}
       class="input w-full text-lg font-semibold tabular-nums"
       inputmode="decimal"
-      min="0.01"
       name="amount"
       placeholder="0.00"
       required
-      step="0.01"
-      type="number"
+      type="text"
     />
     <FieldMessage id="{id}-amount" message={error("amount")} />
   </label>

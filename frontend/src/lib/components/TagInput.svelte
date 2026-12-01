@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import { X } from "@lucide/svelte";
   import { addTag } from "#lib/utils/tags.ts";
 
@@ -18,6 +19,8 @@
 
   const id = $props.id();
   let draft = $state("");
+  let mounted = $state(false);
+  onMount(() => (mounted = true));
   const remaining = $derived(suggestions.filter((tag) => !value.includes(tag)));
 
   function commit() {
@@ -57,9 +60,14 @@
       class="min-w-24 flex-1 border-0 bg-transparent p-1 placeholder:text-muted focus:ring-0"
       {id}
       list="{id}-suggestions"
+      name={mounted ? undefined : name}
       onblur={commit}
       onkeydown={onKeydown}
-      placeholder={value.length ? "" : "Type and press Enter"}
+      placeholder={value.length
+        ? ""
+        : mounted
+          ? "Type and press Enter"
+          : "Separate tags with commas"}
       type="text"
     />
   </div>
