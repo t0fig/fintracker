@@ -13,8 +13,6 @@ public interface CategoryRepository extends JpaRepository<Category, Long> {
 
   List<Category> findAllByAccountOrderByPositionAscIdAsc(Account account);
 
-  boolean existsByNameAndAccount(String name, Account account);
-
   @Query("select coalesce(max(c.position) + 1, 0) from Category c where c.account = :account")
   int nextPosition(Account account);
 }

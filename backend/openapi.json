@@ -177,6 +177,27 @@
         "tags" : [ "category-controller" ]
       }
     },
+    "/api/v1/categories/order" : {
+      "put" : {
+        "operationId" : "categoryReorder",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryOrderDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "category-controller" ]
+      }
+    },
     "/api/v1/categories/{id}" : {
       "delete" : {
         "operationId" : "categoryDelete",
@@ -1661,6 +1682,20 @@
           }
         },
         "required" : [ "color", "group", "icon", "kind", "name" ]
+      },
+      "CategoryOrderDTO" : {
+        "type" : "object",
+        "properties" : {
+          "ids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [ "ids" ]
       },
       "CategoryTotalDTO" : {
         "type" : "object",

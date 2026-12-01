@@ -5,6 +5,7 @@ import java.net.URI;
 import java.util.List;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.dto.CategoryDTO;
+import me.t0fig.fintracker.model.dto.CategoryOrderDTO;
 import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -53,6 +54,14 @@ public class CategoryController {
     Long id =
         categoryService.add(userService.getCurrentAccountOfUser(auth), categoryDTO.toCategory());
     return ResponseEntity.created(URI.create("/api/v1/categories/" + id)).body(id);
+  }
+
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PutMapping("/order")
+  public ResponseEntity<Void> reorder(
+      Authentication auth, @Valid @RequestBody CategoryOrderDTO order) {
+    categoryService.reorder(userService.getCurrentAccountOfUser(auth), order.ids());
+    return ResponseEntity.noContent().build();
   }
 
   @ResponseStatus(HttpStatus.NO_CONTENT)

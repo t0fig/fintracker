@@ -3,7 +3,6 @@ package me.t0fig.fintracker.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -11,7 +10,6 @@ import static org.mockito.Mockito.when;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
@@ -19,19 +17,20 @@ import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.CategoryQueries;
 import me.t0fig.fintracker.repository.CategoryRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+// Resolving a transaction's category; the category endpoints are covered by CategoryServiceIT.
 @ExtendWith(MockitoExtension.class)
 class CategoryServiceTest {
 
+  @Mock private CategoryQueries categoryQueries;
   @Mock private CategoryRepository categoryRepository;
-  @Mock private TransactionRepository transactionRepository;
 
   private CategoryService service;
   private Account account;
@@ -39,7 +38,7 @@ class CategoryServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CategoryService(categoryRepository, transactionRepository);
+    service = new CategoryService(categoryQueries, categoryRepository);
     account = new Account("main");
     groceries = category("Groceries", TransactionType.EXPENSE);
     groceries.setId(5L);
@@ -86,6 +85,7 @@ class CategoryServiceTest {
     assertThat(bonus.getCategory().getKind()).isEqualTo(CategoryKind.INCOME);
     assertThat(bonus.getCategory().getGroupName()).isEqualTo("Imported");
     assertThat(bonus.getCategory().getAccount()).isSameAs(account);
+    assertThat(bonus.getCategory().getPosition()).isEqualTo(14);
     verify(categoryRepository, times(1)).save(any());
   }
 
@@ -134,54 +134,6 @@ class CategoryServiceTest {
     assertThatThrownBy(() -> service.resolve(account, transaction(TransactionType.EXPENSE, 6L)))
         .isInstanceOf(InvalidInputException.class)
         .hasMessage("Category with id 6 not found!");
-  }
-
-  @Test
-  void aNewCategoryIsAppendedAfterTheLastOne() {
-    when(categoryRepository.nextPosition(account)).thenReturn(14);
-    when(categoryRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-    Category pets = category("Pets", TransactionType.EXPENSE);
-
-    service.add(account, pets);
-
-    assertThat(pets.getPosition()).isEqualTo(14);
-    assertThat(pets.getAccount()).isSameAs(account);
-  }
-
-  @Test
-  void aDuplicateNameIsRejected() {
-    when(categoryRepository.existsByNameAndAccount("Groceries", account)).thenReturn(true);
-
-    assertThatThrownBy(() -> service.add(account, category("Groceries", TransactionType.EXPENSE)))
-        .isInstanceOf(InvalidInputException.class)
-        .hasMessage("Category with name Groceries already exists!");
-    verify(categoryRepository, never()).save(any());
-  }
-
-  @Test
-  void aCategoryWithTransactionsKeepsItsKind() {
-    when(categoryRepository.findByIdAndAccount(5L, account)).thenReturn(Optional.of(groceries));
-    when(transactionRepository.existsByCategory(groceries)).thenReturn(true);
-
-    assertThatThrownBy(() ->
-            service.updateByIdAndAccount(
-                5L, account, category("Groceries", TransactionType.INCOME)))
-        .isInstanceOf(InvalidInputException.class)
-        .hasMessage("Category Groceries has transactions, so its kind cannot change!");
-    assertThat(groceries.getKind()).isEqualTo(CategoryKind.EXPENSE);
-  }
-
-  @Test
-  void anUnusedCategoryCanChangeKindAndKeepsItsPositionWhenNoneIsGiven() {
-    groceries.setPosition(3);
-    when(categoryRepository.findByIdAndAccount(5L, account)).thenReturn(Optional.of(groceries));
-    when(transactionRepository.existsByCategory(groceries)).thenReturn(false);
-
-    service.updateByIdAndAccount(5L, account, category("Refunds", TransactionType.INCOME));
-
-    assertThat(groceries.getName()).isEqualTo("Refunds");
-    assertThat(groceries.getKind()).isEqualTo(CategoryKind.INCOME);
-    assertThat(groceries.getPosition()).isEqualTo(3);
   }
 
   @Test

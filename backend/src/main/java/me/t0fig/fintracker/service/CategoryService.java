@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -10,8 +11,8 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.CategoryQueries;
 import me.t0fig.fintracker.repository.CategoryRepository;
-import me.t0fig.fintracker.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,35 +20,30 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class CategoryService {
 
+  private final CategoryQueries categoryQueries;
   private final CategoryRepository categoryRepository;
-  private final TransactionRepository transactionRepository;
 
-  public CategoryService(
-      CategoryRepository categoryRepository, TransactionRepository transactionRepository) {
+  public CategoryService(CategoryQueries categoryQueries, CategoryRepository categoryRepository) {
+    this.categoryQueries = categoryQueries;
     this.categoryRepository = categoryRepository;
-    this.transactionRepository = transactionRepository;
   }
 
   @Transactional(readOnly = true)
   public List<Category> getAllByAccount(Account account) {
-    return categoryRepository.findAllByAccountOrderByPositionAscIdAsc(account);
+    return categoryQueries.all(account);
   }
 
   @Transactional(readOnly = true)
   public Category getByIdAndAccount(Long id, Account account) {
-    return categoryRepository
-        .findByIdAndAccount(id, account)
+    return categoryQueries
+        .byId(id, account)
         .orElseThrow(
             () -> new NotFoundException(String.format("Category with id %d not found!", id)));
   }
 
   public Long add(Account account, Category category) {
     rejectDuplicateName(category.getName(), account);
-    if (category.getPosition() == null) {
-      category.setPosition(categoryRepository.nextPosition(account));
-    }
-    account.addCategory(category);
-    return categoryRepository.save(category).getId();
+    return categoryQueries.insert(account, category);
   }
 
   public void updateByIdAndAccount(Long id, Account account, Category changes) {
@@ -55,17 +51,25 @@ public class CategoryService {
     if (!category.getName().equals(changes.getName())) {
       rejectDuplicateName(changes.getName(), account);
     }
-    if (category.getKind() != changes.getKind()
-        && transactionRepository.existsByCategory(category)) {
+    if (category.getKind() != changes.getKind() && categoryQueries.inUse(id)) {
       throw new InvalidInputException(
           String.format(
               "Category %s has transactions, so its kind cannot change!", category.getName()));
     }
     category.applyFrom(changes);
+    categoryQueries.update(category);
+  }
+
+  public void reorder(Account account, List<Long> ids) {
+    List<Long> owned = categoryQueries.all(account).stream().map(Category::getId).toList();
+    if (ids.size() != owned.size() || !new HashSet<>(ids).equals(new HashSet<>(owned))) {
+      throw new InvalidInputException("The order must list every category of the account once!");
+    }
+    categoryQueries.reorder(ids);
   }
 
   public void deleteByIdAndAccount(Long id, Account account) {
-    account.removeCategory(getByIdAndAccount(id, account));
+    categoryQueries.delete(getByIdAndAccount(id, account).getId());
   }
 
   public void resolve(Account account, Transaction transaction) {
@@ -76,7 +80,7 @@ public class CategoryService {
     if (transactions.stream().allMatch(transaction -> transaction.getCategory() == null)) {
       return;
     }
-    List<Category> existing = getAllByAccount(account);
+    List<Category> existing = categoryRepository.findAllByAccountOrderByPositionAscIdAsc(account);
     Map<Long, Category> byId =
         existing.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
     Map<String, Category> byName =
@@ -126,12 +130,13 @@ public class CategoryService {
 
   private Category created(Account account, String name, TransactionType kind) {
     Category category = Category.imported(name, kind);
-    add(account, category);
-    return category;
+    category.setPosition(categoryRepository.nextPosition(account));
+    account.addCategory(category);
+    return categoryRepository.save(category);
   }
 
   private void rejectDuplicateName(String name, Account account) {
-    if (categoryRepository.existsByNameAndAccount(name, account)) {
+    if (categoryQueries.nameTaken(name, account)) {
       throw new InvalidInputException(String.format("Category with name %s already exists!", name));
     }
   }
