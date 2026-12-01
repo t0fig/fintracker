@@ -18,6 +18,7 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class TransactionServiceTest {
 
   @Mock private TransactionRepository transactionRepository;
+  @Mock private TransactionQueries transactionQueries;
   @Mock private TagService tagService;
   @Mock private CategoryService categoryService;
 
@@ -39,7 +41,9 @@ class TransactionServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new TransactionService(transactionRepository, tagService, categoryService);
+    service =
+        new TransactionService(
+            transactionRepository, transactionQueries, tagService, categoryService);
     account = new Account("main");
   }
 

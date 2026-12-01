@@ -1,9 +1,7 @@
 package me.t0fig.fintracker.service;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.YearMonth;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,12 +19,11 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionRepository;
-import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,17 +34,19 @@ public class TransactionService {
   public static final int MAX_PAGE_SIZE = 500;
   public static final int MAX_MONTHS = 24;
   public static final int MAX_PAYEES = 200;
-  private static final Sort NEWEST_FIRST = Sort.by(Sort.Order.desc("date"), Sort.Order.desc("id"));
 
   private final TransactionRepository transactionRepository;
+  private final TransactionQueries transactionQueries;
   private final TagService tagService;
   private final CategoryService categoryService;
 
   public TransactionService(
       TransactionRepository transactionRepository,
+      TransactionQueries transactionQueries,
       TagService tagService,
       CategoryService categoryService) {
     this.transactionRepository = transactionRepository;
+    this.transactionQueries = transactionQueries;
     this.tagService = tagService;
     this.categoryService = categoryService;
   }
@@ -60,8 +59,7 @@ public class TransactionService {
   }
 
   public List<Transaction> list(Account account, TransactionFilter filter) {
-    return transactionRepository.findAll(
-        TransactionSpecifications.filtered(account, filter), NEWEST_FIRST);
+    return transactionQueries.list(account, filter);
   }
 
   public Page<Transaction> page(Account account, TransactionFilter filter, int page, int size) {
@@ -69,46 +67,24 @@ public class TransactionService {
       throw new InvalidInputException(
           String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
     }
-    return transactionRepository.findAll(
-        TransactionSpecifications.filtered(account, filter),
-        PageRequest.of(page, size, NEWEST_FIRST));
+    TransactionQueries.Slice slice = transactionQueries.page(account, filter, page, size);
+    return new PageImpl<>(slice.transactions(), PageRequest.of(page, size), slice.total());
   }
 
   public BigDecimal income(Account account, TransactionFilter filter) {
-    return counted(account, filter.withType(TransactionType.INCOME));
+    return transactionQueries.countedTotal(account, filter.withType(TransactionType.INCOME));
   }
 
   public BigDecimal spending(Account account, TransactionFilter filter) {
-    return counted(account, filter.withType(TransactionType.EXPENSE));
+    return transactionQueries.countedTotal(account, filter.withType(TransactionType.EXPENSE));
   }
 
   public BigDecimal balance(Account account) {
-    return total(of(account, TransactionType.INCOME))
-        .subtract(total(of(account, TransactionType.EXPENSE)));
-  }
-
-  private static Specification<Transaction> of(Account account, TransactionType type) {
-    return TransactionSpecifications.filtered(account, TransactionFilter.NONE.withType(type));
-  }
-
-  private BigDecimal counted(Account account, TransactionFilter filter) {
-    return total(
-        TransactionSpecifications.filtered(account, filter)
-            .and(TransactionSpecifications.countedInTotals()));
-  }
-
-  private BigDecimal total(Specification<Transaction> specification) {
-    return transactionRepository.sumAmount(specification).setScale(2, RoundingMode.HALF_UP);
+    return transactionQueries.balance(account);
   }
 
   public List<CategoryTotal> spendingByCategory(Account account, TransactionFilter filter) {
-    return transactionRepository
-        .sumAmountByCategory(
-            TransactionSpecifications.filtered(account, filter.withType(TransactionType.EXPENSE))
-                .and(TransactionSpecifications.countedInTotals()))
-        .stream()
-        .map(t -> new CategoryTotal(t.categoryId(), t.amount().setScale(2, RoundingMode.HALF_UP)))
-        .toList();
+    return transactionQueries.spendingByCategory(account, filter);
   }
 
   public List<MonthTotal> monthlyTotals(Account account, YearMonth last, int months) {
@@ -116,14 +92,7 @@ public class TransactionService {
       throw new InvalidInputException(
           String.format("Months must be between 1 and %d!", MAX_MONTHS));
     }
-    List<MonthTotal> totals = new ArrayList<>();
-    for (YearMonth month = last.minusMonths(months - 1L);
-        !month.isAfter(last);
-        month = month.plusMonths(1)) {
-      TransactionFilter inMonth = TransactionFilter.between(month.atDay(1), month.atEndOfMonth());
-      totals.add(new MonthTotal(month, income(account, inMonth), spending(account, inMonth)));
-    }
-    return totals;
+    return transactionQueries.monthlyTotals(account, last, months);
   }
 
   @Transactional
@@ -180,8 +149,6 @@ public class TransactionService {
   }
 
   public List<Payee> latestPayees(Account account) {
-    return transactionRepository.findLatestPayees(account.getId(), MAX_PAYEES).stream()
-        .map(p -> new Payee(p.getPayee(), TransactionType.valueOf(p.getType()), p.getCategoryId()))
-        .toList();
+    return transactionQueries.latestPayees(account, MAX_PAYEES);
   }
 }
