@@ -4,7 +4,7 @@ import { getAccessToken } from "#lib/utils/session.ts";
 import { failed, invalid, loadOrFail, submit, submitFor, unconfirmed } from "#lib/utils/actions.ts";
 import { parseApiError } from "#lib/utils/apiError.ts";
 import { moveCategory } from "#lib/utils/categories.ts";
-import { applyCategoryUpdates, getCategories } from "#lib/utils/categoryRequests.ts";
+import { getCategories, reorderCategories } from "#lib/utils/categoryRequests.ts";
 import { monthBounds, TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 import { nameSchema } from "#lib/utils/schemas.ts";
 import { addTag, getTags, removeTag, renameTag } from "#lib/utils/tagRequests.ts";
@@ -44,8 +44,10 @@ export const actions = {
     } catch (cause) {
       return failed(form, cause);
     }
-    const updates = moveCategory(categories, Number(form.get("id")), direction);
-    const outcome = await submit(form, () => applyCategoryUpdates(updates, accessToken), "");
+    const order = moveCategory(categories, Number(form.get("id")), direction);
+    const outcome = order.length
+      ? await submit(form, () => reorderCategories(order, accessToken), "")
+      : { successMsg: "" };
     if (isActionFailure(outcome)) return outcome;
     if (event.request.headers.get("x-sveltekit-action") !== "true") {
       redirect(303, `/settings?reorder=1#category-${Number(form.get("id"))}`);

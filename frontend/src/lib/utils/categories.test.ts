@@ -49,17 +49,8 @@ describe("groupCategories", () => {
 });
 
 describe("moveCategory", () => {
-  it("swaps with the neighbour in its group and renumbers what changed", () => {
-    expect(
-      moveCategory([salary, rent, groceries, utilities], 4, "up").map((u) => [
-        u.id,
-        u.request.position
-      ])
-    ).toEqual([
-      [4, 1],
-      [2, 2],
-      [3, 3]
-    ]);
+  it("swaps with the neighbour in its group and returns the whole new order", () => {
+    expect(moveCategory([salary, rent, groceries, utilities], 4, "up")).toEqual([1, 4, 2, 3]);
   });
 
   it("does not move past either end of its group", () => {
@@ -68,13 +59,10 @@ describe("moveCategory", () => {
     expect(moveCategory([salary, rent], 1, "down")).toEqual([]);
   });
 
-  it("renumbers equal positions into a strict order", () => {
+  it("orders equal positions strictly", () => {
     const tied = [category(5, "A", "G", 7), category(6, "B", "G", 7)];
 
-    expect(moveCategory(tied, 6, "up").map((u) => [u.id, u.request.position])).toEqual([
-      [6, 0],
-      [5, 1]
-    ]);
+    expect(moveCategory(tied, 6, "up")).toEqual([6, 5]);
   });
 });
 
