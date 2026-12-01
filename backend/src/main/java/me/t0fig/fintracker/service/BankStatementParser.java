@@ -136,7 +136,7 @@ public final class BankStatementParser {
                   new InvalidInputException(String.format("Line %d has an invalid date!", line)));
       String name = limit(cell(row, payee));
       if (name.isBlank()) {
-        throw new InvalidInputException(String.format("Line %d has no payee!", line));
+        throw new InvalidInputException(String.format("Line %d has no name!", line));
       }
       BigDecimal signed =
           amount != null

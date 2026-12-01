@@ -19,8 +19,10 @@ import me.t0fig.fintracker.model.TransactionType;
 
 public record TransactionDTO(
     Long id,
-    @Size(max = 255, message = "Transaction payee must be at most 255 characters!") String payee,
-    @Size(max = 255, message = "Transaction memo must be at most 255 characters!") String memo,
+    @Size(max = 255, message = "Transaction name (payee) must be at most 255 characters!")
+        String payee,
+    @Size(max = 255, message = "Transaction note (memo) must be at most 255 characters!")
+        String memo,
     TransactionType type,
     @JsonProperty("category_id")
         @Schema(
@@ -37,7 +39,7 @@ public record TransactionDTO(
 
   public Transaction toTransaction(LocalDate today) {
     if (payee == null || payee.isBlank()) {
-      throw new InvalidInputException("Transaction payee is not provided!");
+      throw new InvalidInputException("Transaction name (payee) is not provided!");
     }
     BigDecimal money = amount == null ? null : amount.setScale(2, RoundingMode.HALF_UP);
     if (money == null || money.signum() <= 0) {

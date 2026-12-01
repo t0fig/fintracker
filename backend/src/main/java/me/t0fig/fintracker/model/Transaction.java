@@ -66,8 +66,8 @@ public class Transaction {
   @NonNull private LocalDate date;
 
   @NonNull
-  @NotBlank(message = "Transaction payee is not provided!")
-  @Size(max = 255, message = "Transaction payee must be at most 255 characters!")
+  @NotBlank(message = "Transaction name (payee) is not provided!")
+  @Size(max = 255, message = "Transaction name (payee) must be at most 255 characters!")
   private String payee;
 
   @Enumerated(EnumType.STRING)
@@ -89,7 +89,7 @@ public class Transaction {
 
   @NonNull
   @Builder.Default
-  @Size(max = 255, message = "Transaction memo must be at most 255 characters!")
+  @Size(max = 255, message = "Transaction note (memo) must be at most 255 characters!")
   private String memo = "";
 
   public void applyFrom(Transaction changes) {

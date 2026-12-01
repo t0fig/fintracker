@@ -114,11 +114,11 @@ class RequestValidationTest {
     rejects(
         post("/api/v1/transactions"),
         "{\"payee\":\"" + LONG + "\",\"amount\":1}",
-        "Transaction payee must be at most 255 characters!");
+        "Transaction name (payee) must be at most 255 characters!");
     rejects(
         put("/api/v1/transactions/1"),
         "{\"payee\":\"a\",\"amount\":1,\"memo\":\"" + LONG + "\"}",
-        "Transaction memo must be at most 255 characters!");
+        "Transaction note (memo) must be at most 255 characters!");
     rejects(
         post("/api/v1/transactions"),
         "{\"payee\":\"a\",\"amount\":1,\"tags\":[\"" + LONG + "\"]}",
@@ -286,7 +286,7 @@ class RequestValidationTest {
             + "\"transaction\":{\"payee\":\""
             + LONG
             + "\",\"amount\":1}}",
-        "Transaction payee must be at most 255 characters!");
+        "Transaction name (payee) must be at most 255 characters!");
     verifyNoInteractions(repetitionService);
   }
 
@@ -316,6 +316,7 @@ class RequestValidationTest {
                 .file(new MockMultipartFile("file", "a.csv", "text/csv", new byte[] {1}))
                 .with(bearer()))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value("Transaction payee must be at most 255 characters!"));
+        .andExpect(
+            jsonPath("$.detail").value("Transaction name (payee) must be at most 255 characters!"));
   }
 }
