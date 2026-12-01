@@ -3,12 +3,16 @@ package me.t0fig.fintracker.service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.repository.RepetitionRepository;
 import me.t0fig.fintracker.repository.TransactionRepository;
+import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,14 +85,30 @@ public class RepetitionService {
 
   private void materialize(Repetition repetition) {
     LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
-    for (LocalDate date : repetition.getRepeatingDates(LocalDate.now(clock))) {
-      if (lastOccurrence != null && !date.isAfter(lastOccurrence)) {
-        continue;
-      }
+    List<LocalDate> dates =
+        repetition.getRepeatingDates(LocalDate.now(clock)).stream()
+            .filter(date -> lastOccurrence == null || date.isAfter(lastOccurrence))
+            .toList();
+    if (dates.isEmpty()) {
+      return;
+    }
+    Set<String> recorded = recordedKeys(repetition.getAccount(), dates);
+    for (LocalDate date : dates) {
       Transaction occurrence = repetition.getTransaction().occurrenceOn(date);
-      repetition.getAccount().addTransaction(occurrence);
-      transactionRepository.save(occurrence);
+      if (!recorded.contains(occurrence.matchKey())) {
+        repetition.getAccount().addTransaction(occurrence);
+        transactionRepository.save(occurrence);
+      }
       repetition.setLastOccurrenceDate(date);
     }
+  }
+
+  private Set<String> recordedKeys(Account account, List<LocalDate> dates) {
+    TransactionFilter window = TransactionFilter.between(dates.getFirst(), dates.getLast());
+    return transactionRepository
+        .findAll(TransactionSpecifications.filtered(account, window))
+        .stream()
+        .map(Transaction::matchKey)
+        .collect(Collectors.toSet());
   }
 }

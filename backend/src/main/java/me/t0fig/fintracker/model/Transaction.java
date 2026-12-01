@@ -20,6 +20,7 @@ import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
+import java.util.Locale;
 import java.util.Set;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -109,6 +110,21 @@ public class Transaction {
         .memo(memo)
         .tags(new LinkedHashSet<>(tags))
         .build();
+  }
+
+  public String matchKey() {
+    return matchKey(date, payee, amount, type);
+  }
+
+  public static String matchKey(
+      LocalDate date, String payee, BigDecimal amount, TransactionType type) {
+    return date
+        + "|"
+        + payee.strip().toLowerCase(Locale.ROOT)
+        + "|"
+        + amount.toPlainString()
+        + "|"
+        + type;
   }
 
   public TransactionDTO toDTO() {

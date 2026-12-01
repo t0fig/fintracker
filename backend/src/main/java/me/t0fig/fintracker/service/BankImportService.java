@@ -15,7 +15,6 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
-import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionRepository;
 import me.t0fig.fintracker.repository.TransactionSpecifications;
 import org.springframework.data.domain.Sort;
@@ -89,12 +88,7 @@ public class BankImportService {
     TransactionFilter window = TransactionFilter.between(first, last);
     Set<String> keys = new HashSet<>();
     for (Transaction transaction : transactionService.list(account, window)) {
-      keys.add(
-          key(
-              transaction.getDate(),
-              transaction.getPayee(),
-              transaction.getAmount().toPlainString(),
-              transaction.getType()));
+      keys.add(transaction.matchKey());
     }
     return keys;
   }
@@ -124,11 +118,7 @@ public class BankImportService {
   }
 
   private static String key(BankRow row) {
-    return key(row.date(), row.payee(), row.amount().toPlainString(), row.type());
-  }
-
-  private static String key(LocalDate date, String payee, String amount, TransactionType type) {
-    return date + "|" + normal(payee) + "|" + amount + "|" + type;
+    return Transaction.matchKey(row.date(), row.payee(), row.amount(), row.type());
   }
 
   private static String normal(String text) {

@@ -30,8 +30,10 @@ import me.t0fig.fintracker.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.jpa.domain.Specification;
 
 @ExtendWith(MockitoExtension.class)
 class RepetitionServiceTest {
@@ -193,6 +195,27 @@ class RepetitionServiceTest {
     service.materializeById(1L);
 
     assertThat(account.getTransactions()).hasSize(afterFirstRun);
+  }
+
+  @Test
+  void anOccurrenceAlreadyRecordedIsNotAddedAgain() {
+    Repetition repetition = scheduled(TODAY.minusDays(2), new RepetitionEndNever());
+    Transaction recorded =
+        Transaction.builder()
+            .payee(" Rent ")
+            .type(TransactionType.EXPENSE)
+            .amount(Money.money(100))
+            .date(TODAY.minusDays(1))
+            .build();
+    when(transactionRepository.findAll(ArgumentMatchers.<Specification<Transaction>>any()))
+        .thenReturn(List.of(recorded));
+
+    service.materializeById(1L);
+
+    assertThat(account.getTransactions())
+        .extracting(Transaction::getDate)
+        .containsExactlyInAnyOrder(TODAY.minusDays(2), TODAY);
+    assertThat(repetition.getLastOccurrenceDate()).isEqualTo(TODAY);
   }
 
   @Test
