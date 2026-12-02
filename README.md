@@ -44,16 +44,19 @@ memory, behind an opaque session cookie.
       SvelteKit SSR            Keycloak
       (OIDC client)              /auth
             |                      |
-     Bearer token              Postgres
-            |
-     Spring Boot API
-     (JWT resource server)
-            |
-        Postgres
+     Bearer token                  |
+            |                      |
+     Spring Boot API               |
+     (JWT resource server)         |
+            |                      |
+            +----- PostgreSQL -----+
+              fintracker_db, keycloak_db
 ```
 
-Six containers on six networks. Only nginx is published. The frontend cannot
-reach either database, and the API reaches Keycloak privately.
+Five containers on six networks. Only nginx is published. The frontend cannot
+reach the database, and the API reaches Keycloak privately. The API and
+Keycloak reach the one PostgreSQL server over separate networks, each with a
+login that can open only its own database.
 
 nginx routes `/auth/` to Keycloak and everything else to the frontend. The
 frontend is a confidential OIDC client using
@@ -63,7 +66,7 @@ frontend is a confidential OIDC client using
 
 | Layer | Choice |
 |---|---|
-| API | Java 21, Spring Boot 4.1, Spring Data JPA, OAuth2 resource server |
+| API | Java 21, Spring Boot 4.1, jOOQ, OAuth2 resource server |
 | Frontend | SvelteKit 3, Svelte 5, TypeScript, Tailwind 4 |
 | Auth | Keycloak 26, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
@@ -199,15 +202,19 @@ database container instead, so a killed run can leave it behind.
 
 ```
 backend/        Spring Boot API, package me.t0fig.fintracker
-  controller/   REST endpoints under /api/v1
+  controller/   REST endpoints under /api/v1, account-owned ones under
+                /api/v1/accounts/{accountId}/
   service/      business logic and transaction boundaries
-  repository/   Spring Data JPA interfaces
-  model/        entities, DTOs, recurrence rules
+  repository/   jOOQ queries and writes, one class per area
+  model/        domain classes, recurrence rules
+  model/dto/    request and response records, validated on the way in
+  src/generated/jooq/   classes generated from the migrated schema
 frontend/
-  src/routes/   pages, each with a +page.server.ts loader
+  src/routes/   pages, each with a +page.server.ts loader; account pages
+                under /a/{account}/
   src/lib/ui/   design-system components
   src/lib/      API client, one module per resource; api-types.ts generated
-volumes/        nginx config, Keycloak realm, TLS material
+volumes/        nginx config, Keycloak realm, database init, TLS material
 ```
 
 ## License
