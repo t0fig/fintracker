@@ -9,6 +9,7 @@ import { addTransaction, getPayees } from "#lib/utils/transactionRequests.ts";
 import { createInlineCategory } from "#lib/utils/inlineCategory.ts";
 import { getTags } from "#lib/utils/tagRequests.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
+import { TIME_ZONE_COOKIE, todayIso } from "#lib/utils/period.ts";
 
 export const load: PageServerLoad = async (event) => {
   const accessToken = getAccessToken(event);
@@ -18,7 +19,12 @@ export const load: PageServerLoad = async (event) => {
       getCategories(accessToken),
       getPayees(accessToken)
     ]);
-    return { tags, categories, payees };
+    return {
+      tags,
+      categories,
+      payees,
+      today: todayIso(event.cookies.get(TIME_ZONE_COOKIE))
+    };
   });
 };
 

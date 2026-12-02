@@ -6,6 +6,7 @@
     categories: Category[];
     payees: Payee[];
     transaction?: Transaction;
+    today?: string;
   };
 
   export type TransactionFormResult =
@@ -94,7 +95,7 @@
       errors={shown?.errors}
       initial={shown?.data
         ? transactionFromValues(shown.data)
-        : (data.transaction ?? { date: todayIso() })}
+        : (data.transaction ?? { date: data.today ?? todayIso() })}
       payees={data.payees}
       tagSuggestions={data.tags.map((tag) => tag.name)}
     />
