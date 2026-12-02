@@ -1,5 +1,5 @@
 import { defineParams } from "@sveltejs/kit/params";
-import { SECTIONS } from "#lib/utils/accountPaths.ts";
+import { isMovedPath } from "#lib/utils/accountPaths.ts";
 
 function matchInteger(param: string) {
   return /^\d+$/.test(param);
@@ -7,5 +7,5 @@ function matchInteger(param: string) {
 
 export const params = defineParams({
   integer: (param) => (matchInteger(param) ? param : undefined),
-  section: (param) => SECTIONS.find((section) => section === param)
+  moved: (param) => (isMovedPath(`/${param}`) ? param : undefined)
 });

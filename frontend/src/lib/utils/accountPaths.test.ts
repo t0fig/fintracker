@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { accountOf, continuePath, sectionOf, switchedPath } from "#lib/utils/accountPaths.ts";
+import {
+  accountOf,
+  continuePath,
+  isMovedPath,
+  movedPath,
+  sectionOf,
+  switchedPath
+} from "#lib/utils/accountPaths.ts";
 
 describe("sectionOf", () => {
   it("reads the section of an account page", () => {
@@ -40,6 +47,46 @@ describe("accountOf", () => {
     expect(accountOf("/a/5/transactions?month=all")).toBe(5);
     expect(accountOf("/a/57")).toBe(57);
     expect(accountOf("/accounts/5")).toBeUndefined();
+  });
+});
+
+describe("movedPath", () => {
+  it("sends the old tags and categories pages to their part of Settings", () => {
+    expect(movedPath("/tags", "", 5)).toBe("/a/5/settings#tags");
+    expect(movedPath("/settings/tags", "", 5)).toBe("/a/5/settings#tags");
+    expect(movedPath("/settings/categories", "", 5)).toBe("/a/5/settings#categories");
+  });
+
+  it("sends the old accounts settings to the account page", () => {
+    expect(movedPath("/settings/accounts", "", 5)).toBe("/accounts/5");
+  });
+
+  it("renames repetitions to recurring and keeps the rest and the query", () => {
+    expect(movedPath("/repetitions", "", 5)).toBe("/a/5/recurring");
+    expect(movedPath("/repetitions/modify/3", "?x=1", 5)).toBe("/a/5/recurring/modify/3?x=1");
+  });
+
+  it("puts a section page under the account with its query", () => {
+    expect(movedPath("/transactions", "?month=all", 5)).toBe("/a/5/transactions?month=all");
+    expect(movedPath("/import", "", 5)).toBe("/a/5/import");
+    expect(movedPath("/settings", "", 5)).toBe("/a/5/settings");
+    expect(movedPath("/recurring/add", "", 5)).toBe("/a/5/recurring/add");
+  });
+
+  it("has none for current pages, unknown pages or a lookalike segment", () => {
+    for (const path of [
+      "/",
+      "/a/5/transactions",
+      "/accounts",
+      "/tags/x",
+      "/transactionsx",
+      "/repetitionsx",
+      "/constructor"
+    ]) {
+      expect(movedPath(path, "", 5)).toBeUndefined();
+      expect(isMovedPath(path)).toBe(false);
+    }
+    expect(isMovedPath("/tags")).toBe(true);
   });
 });
 
