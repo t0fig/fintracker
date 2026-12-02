@@ -72,7 +72,7 @@ public class TransactionQueries {
                   .where(TAG_TRANSACTION.TRANSACTION_ID.eq(TRANSACTIONS.ID))
                   .orderBy(TAGS.NAME))
           .convertFrom(tags -> tags.map(Record1::value1));
-  static final List<SelectField<?>> ROW =
+  private static final List<SelectField<?>> ROW =
       List.of(
           TRANSACTIONS.ID,
           TRANSACTIONS.PAYEE,

@@ -37,14 +37,6 @@ public class Transaction {
 
   @NonNull @Builder.Default private String memo = "";
 
-  public void applyFrom(Transaction changes) {
-    payee = changes.payee;
-    type = changes.type;
-    amount = changes.amount;
-    date = changes.date;
-    memo = changes.memo;
-  }
-
   public Transaction occurrenceOn(LocalDate occurrenceDate) {
     return Transaction.builder()
         .payee(payee)
