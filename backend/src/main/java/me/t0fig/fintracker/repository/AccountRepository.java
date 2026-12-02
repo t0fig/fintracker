@@ -2,6 +2,7 @@ package me.t0fig.fintracker.repository;
 
 import static me.t0fig.fintracker.jooq.Sequences.ACCOUNTS_SEQ;
 import static me.t0fig.fintracker.jooq.Tables.ACCOUNTS;
+import static me.t0fig.fintracker.jooq.Tables.USERS;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +36,17 @@ public class AccountRepository {
         .where(ACCOUNTS.ID.eq(id))
         .and(ACCOUNTS.OWNER_ID.eq(owner.getId()))
         .fetchOptional(record -> toAccount(record, owner));
+  }
+
+  public Optional<Account> findByIdAndOwnerKeycloakId(Long id, String keycloakId) {
+    return db.select()
+        .from(ACCOUNTS)
+        .join(USERS)
+        .on(USERS.ID.eq(ACCOUNTS.OWNER_ID))
+        .where(ACCOUNTS.ID.eq(id))
+        .and(USERS.KEYCLOAK_ID.eq(keycloakId))
+        .fetchOptional(
+            record -> toAccount(record.into(ACCOUNTS), UserRepository.toUser(record.into(USERS))));
   }
 
   public Optional<Account> findById(Long id) {

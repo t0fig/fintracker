@@ -73,17 +73,22 @@ public class UserRepository {
   }
 
   private User load(UsersRecord record) {
-    User user = new User();
-    user.setId(record.getId());
-    user.setKeycloakId(record.getKeycloakId());
-    user.setUsername(record.getUsername());
-    user.setTimeZone(record.getTimeZone());
+    User user = toUser(record);
     user.setAccounts(accountRepository.findAllByOwner(user));
     user.setCurrentAccount(
         user.getAccounts().stream()
             .filter(account -> account.getId().equals(record.getCurrentAccountId()))
             .findFirst()
             .orElse(null));
+    return user;
+  }
+
+  static User toUser(UsersRecord record) {
+    User user = new User();
+    user.setId(record.getId());
+    user.setKeycloakId(record.getKeycloakId());
+    user.setUsername(record.getUsername());
+    user.setTimeZone(record.getTimeZone());
     return user;
   }
 }

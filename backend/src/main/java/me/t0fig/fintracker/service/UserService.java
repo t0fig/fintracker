@@ -26,10 +26,8 @@ public class UserService {
   }
 
   public User getUser(Authentication auth) {
-    if (!(auth instanceof JwtAuthenticationToken jwt)) {
-      throw new IllegalStateException("Expected a JWT authentication!");
-    }
-    String keycloakId = jwt.getToken().getClaimAsString("sub");
+    JwtAuthenticationToken jwt = jwt(auth);
+    String keycloakId = jwt.getToken().getSubject();
     User user =
         userRepository
             .findByKeycloakId(keycloakId)
@@ -57,11 +55,19 @@ public class UserService {
     return getUser(auth).getCurrentAccount();
   }
 
+  @Transactional(readOnly = true)
   public Account getAccount(Authentication auth, Long accountId) {
     return accountRepository
-        .findByIdAndOwner(accountId, getUser(auth))
+        .findByIdAndOwnerKeycloakId(accountId, jwt(auth).getToken().getSubject())
         .orElseThrow(
             () -> new NotFoundException(String.format("Account with id %d not found!", accountId)));
+  }
+
+  private static JwtAuthenticationToken jwt(Authentication auth) {
+    if (!(auth instanceof JwtAuthenticationToken jwt)) {
+      throw new IllegalStateException("Expected a JWT authentication!");
+    }
+    return jwt;
   }
 
   public void setCurrentAccountOfUser(Long accountId, User user) {

@@ -127,6 +127,28 @@ class UserServiceTest {
   }
 
   @Test
+  void anAccountIsResolvedByOneOwnershipQueryWithoutLoadingTheUser() {
+    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
+    Account owned = new Account("main");
+    when(accountRepository.findByIdAndOwnerKeycloakId(5L, KEYCLOAK_ID))
+        .thenReturn(Optional.of(owned));
+
+    assertThat(service.getAccount(auth, 5L)).isSameAs(owned);
+    Mockito.verifyNoInteractions(userRepository);
+  }
+
+  @Test
+  void anAccountTheSubjectDoesNotOwnIsNotFound() {
+    JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
+    when(accountRepository.findByIdAndOwnerKeycloakId(5L, KEYCLOAK_ID))
+        .thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> service.getAccount(auth, 5L))
+        .isInstanceOf(NotFoundException.class)
+        .hasMessage("Account with id 5 not found!");
+  }
+
+  @Test
   void switchingAccountRequiresOwnership() {
     User user = new User(USERNAME, KEYCLOAK_ID);
     when(accountRepository.findByIdAndOwner(99L, user)).thenReturn(Optional.empty());
