@@ -25,6 +25,7 @@ public class Indexes {
     // -------------------------------------------------------------------------
 
     public static final Index IX_REPETITIONS_ACCOUNT = Internal.createIndex(DSL.name("ix_repetitions_account"), Repetitions.REPETITIONS, new OrderField[] { Repetitions.REPETITIONS.ACCOUNT_ID }, false);
+    public static final Index IX_REPETITIONS_ACCOUNT_NEXT_DUE = Internal.createIndex(DSL.name("ix_repetitions_account_next_due"), Repetitions.REPETITIONS, new OrderField[] { Repetitions.REPETITIONS.ACCOUNT_ID, Repetitions.REPETITIONS.NEXT_DUE_DATE }, false);
     public static final Index IX_TAG_TRANSACTION_TRANSACTION = Internal.createIndex(DSL.name("ix_tag_transaction_transaction"), TagTransaction.TAG_TRANSACTION, new OrderField[] { TagTransaction.TAG_TRANSACTION.TRANSACTION_ID }, false);
     public static final Index IX_TRANSACTIONS_ACCOUNT_DATE = Internal.createIndex(DSL.name("ix_transactions_account_date"), Transactions.TRANSACTIONS, new OrderField[] { Transactions.TRANSACTIONS.ACCOUNT_ID, Transactions.TRANSACTIONS.DATE.desc(), Transactions.TRANSACTIONS.ID.desc() }, false);
     public static final Index IX_TRANSACTIONS_CATEGORY = Internal.createIndex(DSL.name("ix_transactions_category"), Transactions.TRANSACTIONS, new OrderField[] { Transactions.TRANSACTIONS.CATEGORY_ID }, false);

@@ -77,6 +77,7 @@ public class RepetitionQueries {
             .set(REPETITIONS.ID, REPETITIONS_SEQ.nextval())
             .set(REPETITIONS.ACCOUNT_ID, repetition.getAccountId())
             .set(REPETITIONS.START_DATE, repetition.getStartDate())
+            .set(REPETITIONS.NEXT_DUE_DATE, repetition.getStartDate())
             .set(REPETITIONS.VERSION, 0L)
             .set(REPETITIONS.FREQUENCY_UNIT, repetition.getRepetitionFrequency().getFrequency())
             .set(REPETITIONS.FREQUENCY_VALUE, repetition.getRepetitionFrequency().getValue())
@@ -99,6 +100,7 @@ public class RepetitionQueries {
     int updated =
         db.update(REPETITIONS)
             .set(REPETITIONS.START_DATE, changes.getStartDate())
+            .set(REPETITIONS.NEXT_DUE_DATE, changes.getStartDate())
             .set(REPETITIONS.FREQUENCY_UNIT, changes.getRepetitionFrequency().getFrequency())
             .set(REPETITIONS.FREQUENCY_VALUE, changes.getRepetitionFrequency().getValue())
             .set(REPETITIONS.END_TYPE, changes.getRepetitionEnd().type())
@@ -120,17 +122,28 @@ public class RepetitionQueries {
     insertTags(stored.getId(), template, tagIds);
   }
 
-  public void recordOccurrence(Repetition repetition, LocalDate last) {
+  public void recordProgress(Repetition repetition, LocalDate last, LocalDate nextDue) {
     int updated =
         db.update(REPETITIONS)
             .set(REPETITIONS.LAST_OCCURRENCE_DATE, last)
+            .set(REPETITIONS.NEXT_DUE_DATE, nextDue)
             .set(REPETITIONS.VERSION, REPETITIONS.VERSION.plus(1))
             .where(REPETITIONS.ID.eq(repetition.getId()))
             .and(REPETITIONS.VERSION.eq(repetition.getVersion()))
             .execute();
     requireCurrent(updated, repetition);
     repetition.setLastOccurrenceDate(last);
+    repetition.setNextDueDate(nextDue);
     repetition.setVersion(repetition.getVersion() + 1);
+  }
+
+  public List<Long> dueIds(Account account, LocalDate today) {
+    return db.select(REPETITIONS.ID)
+        .from(REPETITIONS)
+        .where(REPETITIONS.ACCOUNT_ID.eq(account.getId()))
+        .and(REPETITIONS.NEXT_DUE_DATE.le(today))
+        .orderBy(REPETITIONS.ID)
+        .fetch(REPETITIONS.ID);
   }
 
   public void delete(Long id) {
@@ -204,6 +217,7 @@ public class RepetitionQueries {
     repetition.setId(record.get(REPETITIONS.ID));
     repetition.setAccountId(record.get(REPETITIONS.ACCOUNT_ID));
     repetition.setLastOccurrenceDate(record.get(REPETITIONS.LAST_OCCURRENCE_DATE));
+    repetition.setNextDueDate(record.get(REPETITIONS.NEXT_DUE_DATE));
     repetition.setVersion(record.get(REPETITIONS.VERSION));
     repetition.setTimeZone(record.get(USERS.TIME_ZONE));
     repetition.setTemplate(template(record));

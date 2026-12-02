@@ -121,12 +121,32 @@ class RepetitionServiceTest {
   }
 
   @Test
-  void theLastOccurrenceDateIsAdvanced() {
+  void theLastOccurrenceAndTheNextDueDateAreRecorded() {
     Repetition repetition = scheduled(TODAY.minusDays(3), new RepetitionEndNever());
 
     service.materializeById(1L);
 
-    verify(repetitionQueries).recordOccurrence(repetition, TODAY);
+    verify(repetitionQueries).recordProgress(repetition, TODAY, TODAY.plusDays(1));
+  }
+
+  @Test
+  void anItemPastItsEndIsRecordedAsNeverDueAgain() {
+    Repetition repetition = scheduled(TODAY.minusDays(10), new RepetitionEndAfterXTimes(3));
+
+    service.materializeById(1L);
+
+    verify(repetitionQueries).recordProgress(repetition, TODAY.minusDays(8), null);
+  }
+
+  @Test
+  void catchingUpMaterializesOnlyWhatTheDueDateIndexLists() {
+    Repetition repetition = scheduled(TODAY.minusDays(1), new RepetitionEndNever());
+    when(repetitionQueries.dueIds(account, TODAY)).thenReturn(List.of(1L));
+
+    service.catchUp(account);
+
+    verify(repetitionQueries, never()).all(any());
+    verify(repetitionQueries).recordProgress(repetition, TODAY, TODAY.plusDays(1));
   }
 
   @Test
@@ -188,13 +208,14 @@ class RepetitionServiceTest {
   }
 
   @Test
-  void aFutureStartMaterializesNothingYet() {
-    scheduled(TODAY.plusDays(3), new RepetitionEndNever());
+  void aFutureStartMaterializesNothingYetAndWritesNothing() {
+    Repetition repetition = scheduled(TODAY.plusDays(3), new RepetitionEndNever());
+    repetition.setNextDueDate(TODAY.plusDays(3));
 
     service.materializeById(1L);
 
     verify(transactionWriter, never()).insertAll(anyLong(), any(), any());
-    verify(repetitionQueries, never()).recordOccurrence(any(), any());
+    verify(repetitionQueries, never()).recordProgress(any(), any(), any());
   }
 
   @Test
@@ -218,7 +239,7 @@ class RepetitionServiceTest {
     service.materializeById(1L);
 
     assertThat(writtenDates()).containsExactly(TODAY.minusDays(2), TODAY);
-    verify(repetitionQueries).recordOccurrence(repetition, TODAY);
+    verify(repetitionQueries).recordProgress(repetition, TODAY, TODAY.plusDays(1));
   }
 
   @Test

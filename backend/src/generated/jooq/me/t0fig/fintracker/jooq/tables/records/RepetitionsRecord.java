@@ -232,6 +232,20 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
         return (Long) get(14);
     }
 
+    /**
+     * Setter for <code>repetitions.next_due_date</code>.
+     */
+    public void setNextDueDate(LocalDate value) {
+        set(15, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.next_due_date</code>.
+     */
+    public LocalDate getNextDueDate() {
+        return (LocalDate) get(15);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -255,7 +269,7 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
     /**
      * Create a detached, initialised RepetitionsRecord
      */
-    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long version, String frequencyUnit, Integer frequencyValue, String endType, LocalDate endDate, Integer endCount, String payee, String memo, TransactionType type, BigDecimal amount, Long categoryId) {
+    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long version, String frequencyUnit, Integer frequencyValue, String endType, LocalDate endDate, Integer endCount, String payee, String memo, TransactionType type, BigDecimal amount, Long categoryId, LocalDate nextDueDate) {
         super(Repetitions.REPETITIONS);
 
         setId(id);
@@ -273,6 +287,7 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
         setType(type);
         setAmount(amount);
         setCategoryId(categoryId);
+        setNextDueDate(nextDueDate);
         resetTouchedOnNotNull();
     }
 }

@@ -154,7 +154,7 @@ class UpdatePathsIT extends AbstractPostgresIT {
     repetitionService.updateByIdAndAccount(
         id, account(), daily(LocalDate.now(), transaction("swim", "6")));
 
-    assertThatThrownBy(() -> repetitionQueries.recordOccurrence(stale, LocalDate.now()))
+    assertThatThrownBy(() -> repetitionQueries.recordProgress(stale, LocalDate.now(), null))
         .isInstanceOf(OptimisticLockingFailureException.class);
   }
 

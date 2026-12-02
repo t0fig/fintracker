@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
@@ -84,10 +85,8 @@ public class RepetitionService {
   }
 
   public void catchUp(Account account) {
-    for (Repetition repetition : repetitionQueries.all(account)) {
-      if (repetition.isDueBy(repetition.today(clock))) {
-        materializeById(repetition.getId());
-      }
+    for (Long id : repetitionQueries.dueIds(account, account.today(clock))) {
+      materializeById(id);
     }
   }
 
@@ -101,12 +100,17 @@ public class RepetitionService {
   }
 
   private void materialize(Repetition repetition) {
+    LocalDate today = repetition.today(clock);
     LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
+    LocalDate nextDue = repetition.nextDateAfter(today).orElse(null);
     List<LocalDate> dates =
-        repetition.getRepeatingDates(repetition.today(clock)).stream()
+        repetition.getRepeatingDates(today).stream()
             .filter(date -> lastOccurrence == null || date.isAfter(lastOccurrence))
             .toList();
     if (dates.isEmpty()) {
+      if (!Objects.equals(nextDue, repetition.getNextDueDate())) {
+        repetitionQueries.recordProgress(repetition, lastOccurrence, nextDue);
+      }
       return;
     }
     Set<String> recorded =
@@ -119,6 +123,6 @@ public class RepetitionService {
     Map<String, Long> tagIds =
         tagService.resolve(repetition.getAccountId(), repetition.getTemplate().getTags());
     transactionWriter.insertAll(repetition.getAccountId(), occurrences, tagIds);
-    repetitionQueries.recordOccurrence(repetition, dates.getLast());
+    repetitionQueries.recordProgress(repetition, dates.getLast(), nextDue);
   }
 }

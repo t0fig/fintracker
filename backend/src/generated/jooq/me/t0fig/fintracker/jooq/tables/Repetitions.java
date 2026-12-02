@@ -142,6 +142,11 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
      */
     public final TableField<RepetitionsRecord, Long> CATEGORY_ID = createField(DSL.name("category_id"), SQLDataType.BIGINT, this, "");
 
+    /**
+     * The column <code>repetitions.next_due_date</code>.
+     */
+    public final TableField<RepetitionsRecord, LocalDate> NEXT_DUE_DATE = createField(DSL.name("next_due_date"), SQLDataType.LOCALDATE, this, "");
+
     private Repetitions(Name alias, Table<RepetitionsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }
@@ -211,7 +216,7 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
 
     @Override
     public List<Index> getIndexes() {
-        return Arrays.asList(Indexes.IX_REPETITIONS_ACCOUNT);
+        return Arrays.asList(Indexes.IX_REPETITIONS_ACCOUNT, Indexes.IX_REPETITIONS_ACCOUNT_NEXT_DUE);
     }
 
     @Override

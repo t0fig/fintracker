@@ -25,6 +25,8 @@ public class Repetition {
 
   private LocalDate lastOccurrenceDate;
 
+  private LocalDate nextDueDate;
+
   private long version;
 
   private RepetitionFrequency repetitionFrequency;
@@ -59,11 +61,6 @@ public class Repetition {
 
   public boolean hasEndedBefore(LocalDate date) {
     return repetitionEnd.hasEndedBefore(date, startDate, repetitionFrequency);
-  }
-
-  public boolean isDueBy(LocalDate today) {
-    LocalDate after = lastOccurrenceDate == null ? startDate.minusDays(1) : lastOccurrenceDate;
-    return nextDateAfter(after).filter(date -> !date.isAfter(today)).isPresent();
   }
 
   public Optional<LocalDate> nextDateAfter(LocalDate day) {
