@@ -17,10 +17,27 @@ springdoc:
   default-produces-media-type: application/json
   api-docs:
     version: openapi_3_1
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+      group:
+        readiness:
+          include: readinessState,db
 com:
   c4-soft:
     springaddons:
       oidc:
+        resourceserver:
+          permit-all:
+            - /actuator/health
+            - /actuator/health/**
         ops:
           - iss: ${ISSUER}
             jwk-set-uri: ${JWK_SET_URI}

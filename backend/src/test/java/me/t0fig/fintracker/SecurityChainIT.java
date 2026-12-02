@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,8 +19,10 @@ import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.health.actuate.endpoint.HealthEndpointGroups;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.test.json.JsonCompareMode;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
@@ -29,6 +32,7 @@ class SecurityChainIT extends AbstractPostgresIT {
 
   @Autowired private MockMvc mockMvc;
   @Autowired private JwtAbstractAuthenticationTokenConverter converter;
+  @Autowired private HealthEndpointGroups healthGroups;
 
   @Autowired
   @Qualifier("requestMappingHandlerMapping")
@@ -73,6 +77,34 @@ class SecurityChainIT extends AbstractPostgresIT {
                     mockMvc
                         .perform(request(endpoint.method(), endpoint.path()))
                         .andExpect(status().isUnauthorized())));
+  }
+
+  @Test
+  void healthProbesAnswerAnonymousCallersWithOnlyTheStatus() throws Exception {
+    for (String probe : List.of("liveness", "readiness")) {
+      mockMvc
+          .perform(get("/actuator/health/" + probe))
+          .andExpect(status().isOk())
+          .andExpect(content().json("{\"status\":\"UP\"}", JsonCompareMode.STRICT));
+    }
+  }
+
+  @Test
+  void onlyReadinessWaitsForTheDatabase() {
+    assertThat(healthGroups.get("readiness").isMember("db")).isTrue();
+    assertThat(healthGroups.get("liveness").isMember("db")).isFalse();
+  }
+
+  @Test
+  void noOtherActuatorEndpointIsReachable() throws Exception {
+    var auth = converter.convert(token("kc-chain-3", "chain-actuator"));
+
+    for (String endpoint : List.of("env", "beans", "configprops", "mappings", "heapdump")) {
+      String path = "/actuator/" + endpoint;
+      mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+      mockMvc.perform(get(path).with(authentication(auth))).andExpect(status().isNotFound());
+    }
+    mockMvc.perform(get("/api/v1/user")).andExpect(status().isUnauthorized());
   }
 
   @Test
