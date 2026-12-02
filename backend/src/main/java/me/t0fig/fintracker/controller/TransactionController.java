@@ -70,8 +70,10 @@ public class TransactionController {
     TransactionQueries.Slice result =
         transactionService.page(
             account, filter, after == null ? null : TransactionCursor.parse(after), size);
-    ResponseEntity.BodyBuilder response =
-        ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.total()));
+    ResponseEntity.BodyBuilder response = ResponseEntity.ok();
+    if (result.total() != null) {
+      response.header("X-Total-Count", String.valueOf(result.total()));
+    }
     if (result.next() != null) {
       response.header("X-Next-Cursor", result.next().encode());
     }

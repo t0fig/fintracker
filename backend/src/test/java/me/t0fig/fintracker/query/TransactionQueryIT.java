@@ -283,7 +283,9 @@ class TransactionQueryIT extends AbstractPostgresIT {
 
     List<TransactionQueries.Slice> pages = walk(TransactionFilter.NONE, 4, () -> {});
 
-    assertThat(pages).hasSize(6).allSatisfy(page -> assertThat(page.total()).isEqualTo(23));
+    assertThat(pages).hasSize(6);
+    assertThat(pages.getFirst().total()).isEqualTo(23);
+    assertThat(pages.subList(1, 6)).allSatisfy(page -> assertThat(page.total()).isNull());
     assertThat(idsOf(pages)).doesNotHaveDuplicates().isEqualTo(ids(TransactionFilter.NONE));
     assertThat(idsOf(walk(expenses, 3, () -> {}))).hasSize(12).isEqualTo(ids(expenses));
     assertThat(service.page(account, TransactionFilter.NONE, null, 23).next()).isNull();

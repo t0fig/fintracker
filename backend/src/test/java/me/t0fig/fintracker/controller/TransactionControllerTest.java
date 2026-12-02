@@ -90,7 +90,7 @@ class TransactionControllerTest {
   @Test
   void listingReturnsTheWireShape() throws Exception {
     when(transactionService.page(eq(account), any(), isNull(), eq(50)))
-        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 1, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 1L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
@@ -139,7 +139,7 @@ class TransactionControllerTest {
   @Test
   void filterDatesAreParsedFromIsoDates() throws Exception {
     when(transactionService.page(eq(account), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(
@@ -158,7 +158,7 @@ class TransactionControllerTest {
   @Test
   void typeCategoriesAndSearchAreReadFromTheQuery() throws Exception {
     when(transactionService.page(eq(account), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(
@@ -221,11 +221,11 @@ class TransactionControllerTest {
   }
 
   @Test
-  void theCursorIsPassedOnAndTheNextOneIsReturnedWithTheTotal() throws Exception {
+  void theCursorIsPassedOnAndTheNextOneIsReturnedWithoutRecounting() throws Exception {
     TransactionCursor after = new TransactionCursor(LocalDate.of(2026, 3, 9), 7L);
     TransactionCursor next = new TransactionCursor(LocalDate.of(2026, 3, 1), 3L);
     when(transactionService.page(eq(account), any(), eq(after), eq(2)))
-        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 5, next));
+        .thenReturn(new TransactionQueries.Slice(List.of(stored()), null, next));
 
     mockMvc
         .perform(
@@ -234,7 +234,7 @@ class TransactionControllerTest {
                 .param("size", "2")
                 .with(bearer()))
         .andExpect(status().isOk())
-        .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "5"))
+        .andExpect(MockMvcResultMatchers.header().doesNotExist("X-Total-Count"))
         .andExpect(MockMvcResultMatchers.header().string("X-Next-Cursor", next.encode()))
         .andExpect(jsonPath("$[0].payee").value("coffee"));
     Assertions.assertThat(TransactionCursor.parse(next.encode())).isEqualTo(next);
@@ -243,7 +243,7 @@ class TransactionControllerTest {
   @Test
   void theLastPageHasNoNextCursor() throws Exception {
     when(transactionService.page(eq(account), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 1, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 1L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
@@ -264,7 +264,7 @@ class TransactionControllerTest {
   @Test
   void aPageNumberNoLongerSelectsAPage() throws Exception {
     when(transactionService.page(eq(account), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").param("page", "3").with(bearer()))
@@ -276,7 +276,7 @@ class TransactionControllerTest {
   @Test
   void withoutACursorTheFirstFiftyAreReturnedWithTheTotal() throws Exception {
     when(transactionService.page(eq(account), any(), isNull(), eq(50)))
-        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 120, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(stored()), 120L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
@@ -287,7 +287,7 @@ class TransactionControllerTest {
   @Test
   void theClientCannotChooseTheSortOrder() throws Exception {
     when(transactionService.page(eq(account), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").param("sort", "amount,asc").with(bearer()))
@@ -299,7 +299,7 @@ class TransactionControllerTest {
   @Test
   void everyFilterParameterIsOptional() throws Exception {
     when(transactionService.page(eq(account), eq(TransactionFilter.NONE), isNull(), eq(50)))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
@@ -531,7 +531,7 @@ class TransactionControllerTest {
   @Test
   void thePayeeFilterIsReadFromTheQuery() throws Exception {
     when(transactionService.page(any(), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(
@@ -546,7 +546,7 @@ class TransactionControllerTest {
   @Test
   void theOperatingAccountIsNeverTakenFromTheRequest() throws Exception {
     when(transactionService.page(any(), any(), any(), anyInt()))
-        .thenReturn(new TransactionQueries.Slice(List.of(), 0, null));
+        .thenReturn(new TransactionQueries.Slice(List.of(), 0L, null));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/transactions").param("account", "999").with(bearer()))

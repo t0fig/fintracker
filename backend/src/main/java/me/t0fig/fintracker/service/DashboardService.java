@@ -48,6 +48,6 @@ public class DashboardService {
         totals.uncategorised(),
         transactionQueries.spendingByCategory(account, TransactionFilter.between(start, end)),
         transactionQueries.monthlyTotals(account, YearMonth.from(end), months),
-        transactionQueries.page(account, TransactionFilter.NONE, null, RECENT).transactions());
+        transactionQueries.recent(account, RECENT));
   }
 }

@@ -95,7 +95,7 @@ public class TransactionQueries {
     this.db = db;
   }
 
-  public record Slice(List<Transaction> transactions, long total, TransactionCursor next) {}
+  public record Slice(List<Transaction> transactions, Long total, TransactionCursor next) {}
 
   public record PeriodTotals(
       BigDecimal balance,
@@ -136,7 +136,7 @@ public class TransactionQueries {
 
   public Slice page(Account account, TransactionFilter filter, TransactionCursor after, int size) {
     Condition where = filtered(account, filter);
-    long total = db.fetchCount(TRANSACTIONS, where);
+    Long total = after == null ? (long) db.fetchCount(TRANSACTIONS, where) : null;
     List<Transaction> rows =
         db.select(ROW)
             .from(TRANSACTIONS)
@@ -155,6 +155,17 @@ public class TransactionQueries {
     }
     List<Transaction> page = List.copyOf(rows.subList(0, size));
     return new Slice(page, total, TransactionCursor.after(page.getLast()));
+  }
+
+  public List<Transaction> recent(Account account, int size) {
+    return db.select(ROW)
+        .from(TRANSACTIONS)
+        .leftJoin(CATEGORIES)
+        .on(CATEGORIES.ID.eq(TRANSACTIONS.CATEGORY_ID))
+        .where(TRANSACTIONS.ACCOUNT_ID.eq(account.getId()))
+        .orderBy(NEWEST_FIRST)
+        .limit(size)
+        .fetch(TransactionQueries::toTransaction);
   }
 
   public List<Transaction> list(Account account, TransactionFilter filter) {
