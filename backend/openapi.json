@@ -257,7 +257,7 @@
     },
     "/api/v1/accounts/{accountId}/csv" : {
       "post" : {
-        "operationId" : "CSVImportExportImportCSV",
+        "operationId" : "csvImportExportImportCsv",
         "parameters" : [ {
           "in" : "query",
           "name" : "field_separator",
@@ -311,7 +311,7 @@
     },
     "/api/v1/accounts/{accountId}/csv/export" : {
       "post" : {
-        "operationId" : "CSVImportExportExport",
+        "operationId" : "csvImportExportExport",
         "parameters" : [ {
           "description" : "An account of the signed-in user",
           "in" : "path",

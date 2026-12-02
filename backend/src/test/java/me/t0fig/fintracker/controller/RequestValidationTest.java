@@ -24,8 +24,8 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.CsvRowDTO;
 import me.t0fig.fintracker.service.AccountService;
-import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.CategoryService;
+import me.t0fig.fintracker.service.CsvImportExportService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.TransactionService;
@@ -49,7 +49,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
   TagController.class,
   TransactionController.class,
   RepetitionController.class,
-  CSVImportExportController.class,
+  CsvImportExportController.class,
   CategoryController.class,
   UserController.class
 })
@@ -66,7 +66,7 @@ class RequestValidationTest {
   @MockitoBean private TagService tagService;
   @MockitoBean private TransactionService transactionService;
   @MockitoBean private RepetitionService repetitionService;
-  @MockitoBean private CSVImportExportService csvService;
+  @MockitoBean private CsvImportExportService csvService;
   @MockitoBean private CategoryService categoryService;
 
   @BeforeEach
@@ -339,7 +339,7 @@ class RequestValidationTest {
                     ""));
     doThrow(new ConstraintViolationException(violations))
         .when(csvService)
-        .importCSV(any(), any(), any(), any(), any());
+        .importCsv(any(), any(), any(), any(), any());
 
     mockMvc
         .perform(

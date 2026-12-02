@@ -18,7 +18,7 @@ class CsvRowValidationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
   @Autowired private TransactionService transactionService;
-  @Autowired private CSVImportExportService csvService;
+  @Autowired private CsvImportExportService csvService;
 
   @Test
   void anOversizedCsvFieldRejectsTheWholeImport() {
@@ -33,7 +33,7 @@ class CsvRowValidationIT extends AbstractPostgresIT {
             + "x".repeat(256)
             + ",EXPENSE,2.00,,,02.11.2026\n";
 
-    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+    assertThatThrownBy(() -> csvService.importCsv(account, csv, ",", false, null))
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Transaction name (payee) must be at most 255 characters!");
     assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
@@ -52,7 +52,7 @@ class CsvRowValidationIT extends AbstractPostgresIT {
             + "t".repeat(256)
             + ",,01.11.2026\n";
 
-    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+    assertThatThrownBy(() -> csvService.importCsv(account, csv, ",", false, null))
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Tag name must be at most 255 characters!");
     assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
@@ -70,7 +70,7 @@ class CsvRowValidationIT extends AbstractPostgresIT {
             + "c".repeat(256)
             + ",1.00,,\n";
 
-    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+    assertThatThrownBy(() -> csvService.importCsv(account, csv, ",", false, null))
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Category name must be at most 255 characters!");
     assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
@@ -94,7 +94,7 @@ class CsvRowValidationIT extends AbstractPostgresIT {
         }) {
       String csv = "Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n";
 
-      assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+      assertThatThrownBy(() -> csvService.importCsv(account, csv, ",", false, null))
           .hasMessageContaining(row[1]);
     }
     assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();

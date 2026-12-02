@@ -42,7 +42,7 @@ class AccountWriteLockIT extends AbstractPostgresIT {
   @Autowired private UserRepository userRepository;
   @Autowired private RepetitionQueries repetitionQueries;
   @Autowired private BankImportService bankImportService;
-  @Autowired private CSVImportExportService csvService;
+  @Autowired private CsvImportExportService csvService;
   @Autowired private RepetitionService repetitionService;
   @Autowired private TransactionTemplate transactions;
   @Autowired private JdbcTemplate jdbc;
@@ -128,9 +128,9 @@ class AccountWriteLockIT extends AbstractPostgresIT {
   @Test
   void twoRestoresCreatingTheSameCategoryBothSucceed() throws Exception {
     secondWhileFirstIsOpen(
-        () -> csvService.importCSV(account, CSV, ",", false, null),
+        () -> csvService.importCsv(account, CSV, ",", false, null),
         () -> {
-          csvService.importCSV(account, CSV, ",", false, null);
+          csvService.importCsv(account, CSV, ",", false, null);
           return null;
         });
 

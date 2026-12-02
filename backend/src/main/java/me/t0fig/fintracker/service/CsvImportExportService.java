@@ -37,7 +37,7 @@ import me.t0fig.fintracker.model.dto.CsvRowDTO;
 import org.springframework.stereotype.Service;
 
 @Service
-public class CSVImportExportService {
+public class CsvImportExportService {
 
   private static final String DATE = "Date";
   private static final String PAYEE = "Payee";
@@ -75,7 +75,7 @@ public class CSVImportExportService {
   private final TransactionService transactionService;
   private final Validator validator;
 
-  public CSVImportExportService(TransactionService transactionService, Validator validator) {
+  public CsvImportExportService(TransactionService transactionService, Validator validator) {
     this.transactionService = transactionService;
     this.validator = validator;
   }
@@ -112,7 +112,7 @@ public class CSVImportExportService {
     return encrypt ? encrypt(password, csv.toString()) : csv.toString();
   }
 
-  public void importCSV(
+  public void importCsv(
       Account account, String content, String fieldSeparator, Boolean encrypted, String password) {
     String csv = content.startsWith(UTF8_BOM) ? content.substring(UTF8_BOM.length()) : content;
     if (Boolean.TRUE.equals(encrypted)) {

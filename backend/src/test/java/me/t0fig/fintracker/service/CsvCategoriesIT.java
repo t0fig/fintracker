@@ -23,7 +23,7 @@ class CsvCategoriesIT extends AbstractPostgresIT {
   private static final String HEADER = "Date,Payee,Type,Category,Amount,Tags,Memo\n";
 
   @Autowired private UserRepository userRepository;
-  @Autowired private CSVImportExportService csvService;
+  @Autowired private CsvImportExportService csvService;
   @Autowired private CategoryService categoryService;
   @Autowired private TransactionTemplate transactions;
   @Autowired private JdbcTemplate jdbc;
@@ -49,7 +49,7 @@ class CsvCategoriesIT extends AbstractPostgresIT {
             + "03.11.2026,Client B,income,Freelance,250.00,,\n"
             + "04.11.2026,Kiosk,expense,,2.00,,\n";
 
-    csvService.importCSV(account, csv, ",", false, null);
+    csvService.importCsv(account, csv, ",", false, null);
 
     assertThat(
             count(
@@ -76,7 +76,7 @@ class CsvCategoriesIT extends AbstractPostgresIT {
             + "02.11.2026,Refund,income,Groceries,5.00,,\n"
             + "03.11.2026,Client,income,Freelance,500.00,,\n";
 
-    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+    assertThatThrownBy(() -> csvService.importCsv(account, csv, ",", false, null))
         .isInstanceOf(InvalidInputException.class)
         .hasMessage("Category Groceries is for expense transactions!");
 
@@ -87,7 +87,7 @@ class CsvCategoriesIT extends AbstractPostgresIT {
 
   @Test
   void anExportedFileImportsBackIntoTheSameCategories() {
-    csvService.importCSV(
+    csvService.importCsv(
         account,
         HEADER + "01.11.2026,REWE,expense,Groceries,30.00,food,weekly\n",
         ",",
@@ -97,7 +97,7 @@ class CsvCategoriesIT extends AbstractPostgresIT {
         transactions.execute(
             status -> csvService.export(account, TransactionFilter.NONE, ",", true, false, null));
 
-    csvService.importCSV(account, exported, ",", false, null);
+    csvService.importCsv(account, exported, ",", false, null);
 
     assertThat(exported.lines())
         .containsExactly(

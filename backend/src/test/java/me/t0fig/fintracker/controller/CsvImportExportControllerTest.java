@@ -21,7 +21,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
-import me.t0fig.fintracker.service.CSVImportExportService;
+import me.t0fig.fintracker.service.CsvImportExportService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.hamcrest.Matchers;
@@ -39,14 +39,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
-@WebMvcTest(CSVImportExportController.class)
+@WebMvcTest(CsvImportExportController.class)
 @AutoConfigureAddonsWebmvcResourceServerSecurity
 @Import(ClockConfig.class)
-class CSVImportExportControllerTest {
+class CsvImportExportControllerTest {
 
   @Autowired private MockMvc mockMvc;
 
-  @MockitoBean private CSVImportExportService csvImportExportService;
+  @MockitoBean private CsvImportExportService csvImportExportService;
   @MockitoBean private UserService userService;
   @MockitoBean private RepetitionService repetitionService;
 
@@ -127,7 +127,7 @@ class CSVImportExportControllerTest {
         .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
         .andExpect(status().isNoContent());
 
-    verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
+    verify(csvImportExportService).importCsv(eq(account), any(), isNull(), isNull(), isNull());
   }
 
   @Test
@@ -146,7 +146,7 @@ class CSVImportExportControllerTest {
                 .with(bearer()))
         .andExpect(status().isNoContent());
 
-    verify(csvImportExportService).importCSV(eq(account), any(), isNull(), eq(true), eq("secret"));
+    verify(csvImportExportService).importCsv(eq(account), any(), isNull(), eq(true), eq("secret"));
   }
 
   @Test
@@ -162,7 +162,7 @@ class CSVImportExportControllerTest {
                 .with(bearer()))
         .andExpect(status().isNoContent());
 
-    verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
+    verify(csvImportExportService).importCsv(eq(account), any(), isNull(), isNull(), isNull());
   }
 
   private static MockHttpServletRequestBuilder exportRequest(String json) {

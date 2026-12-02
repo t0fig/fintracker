@@ -32,20 +32,20 @@ import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
-class CSVImportExportServiceTest {
+class CsvImportExportServiceTest {
 
   private static final String PASSWORD = "correct horse battery staple";
   private static final LocalDate DATE = LocalDate.of(2026, 3, 9);
 
   @Mock private TransactionService transactionService;
 
-  private CSVImportExportService service;
+  private CsvImportExportService service;
   private Account account;
 
   @BeforeEach
   void setUp() {
     service =
-        new CSVImportExportService(
+        new CsvImportExportService(
             transactionService, Validation.buildDefaultValidatorFactory().getValidator());
     account = new Account("main");
   }
@@ -118,7 +118,7 @@ class CSVImportExportServiceTest {
         01.03.2026,salary,income,,2000.00,,March
         """;
 
-    service.importCSV(account, csv, null, null, null);
+    service.importCsv(account, csv, null, null, null);
 
     assertThat(imported())
         .extracting(
@@ -139,7 +139,7 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
-    service.importCSV(account, csv, null, null, null);
+    service.importCsv(account, csv, null, null, null);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getPayee()).isEqualTo("coffee");
@@ -154,13 +154,13 @@ class CSVImportExportServiceTest {
   void anUnknownTypeNamesItsLine() {
     String csv = "Date,Payee,Type,Category,Amount,Tags,Memo\n09.03.2026,coffee,spend,,1.00,,\n";
 
-    assertThatThrownBy(() -> service.importCSV(account, csv, null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, csv, null, null, null))
         .hasMessage("CSV line 2 has an invalid Type!");
   }
 
   @Test
   void aMismatchedHeaderNamesTheCurrentFormat() {
-    assertThatThrownBy(() -> service.importCSV(account, "Payee,Amount\nx,1\n", null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, "Payee,Amount\nx,1\n", null, null, null))
         .hasMessage(
             "CSV file does not contain correct headers! Expected Date, Payee, Type, Category,"
                 + " Amount, Tags, Memo!");
@@ -223,7 +223,7 @@ class CSVImportExportServiceTest {
         salary,INCOME,2000.0,work,monthly,01.03.2026
         """;
 
-    service.importCSV(account, (csv), null, null, null);
+    service.importCsv(account, (csv), null, null, null);
 
     assertThat(imported())
         .extracting(Transaction::getPayee, Transaction::getType, Transaction::getAmount)
@@ -240,7 +240,7 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
-    service.importCSV(account, (csv), null, null, null);
+    service.importCsv(account, (csv), null, null, null);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getDate()).isEqualTo(DATE);
@@ -254,7 +254,7 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,4.50,food,morning,09.03.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("headers");
   }
@@ -263,7 +263,7 @@ class CSVImportExportServiceTest {
   void aHeaderlessFileIsRejected() {
     String csv = "coffee,EXPENSE,4.50,food,morning,09.03.2026\n";
 
-    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("headers");
   }
@@ -276,7 +276,7 @@ class CSVImportExportServiceTest {
         coffee,EXPENSE,not-a-number,food,morning,09.03.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessage("CSV line 2 has an invalid Amount!");
   }
@@ -290,7 +290,7 @@ class CSVImportExportServiceTest {
         tea,EXPENSE,3.00,food,afternoon,31.02.2026
         """;
 
-    assertThatThrownBy(() -> service.importCSV(account, (csv), null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, (csv), null, null, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("line 3");
     verify(transactionService, Mockito.never()).addAll(any(), any());
@@ -301,7 +301,7 @@ class CSVImportExportServiceTest {
     String csv =
         "\uFEFFDate,Amount,Name,Category,Description,Tags\n09.03.2026,4.50,coffee,EXPENSE,morning,food\n";
 
-    service.importCSV(account, (csv), null, null, null);
+    service.importCsv(account, (csv), null, null, null);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getPayee()).isEqualTo("coffee");
@@ -325,7 +325,7 @@ class CSVImportExportServiceTest {
         "Name,Category,Amount,Tags,Description,Date\n"
             + "'=SUM(A1),EXPENSE,1.00,,'''quoted,09.03.2026\n";
 
-    service.importCSV(account, csv, null, null, null);
+    service.importCsv(account, csv, null, null, null);
 
     assertThat(imported().getFirst().getPayee()).isEqualTo("=SUM(A1)");
     assertThat(imported().getFirst().getMemo()).isEqualTo("''quoted");
@@ -336,7 +336,7 @@ class CSVImportExportServiceTest {
     String csv =
         "Name,Category,Amount,Tags,Description,Date\n" + "coffee,EXPENSE,1.00,,,2026-03-09\n";
 
-    assertThatThrownBy(() -> service.importCSV(account, csv, null, null, null))
+    assertThatThrownBy(() -> service.importCsv(account, csv, null, null, null))
         .hasMessage("CSV line 2 has an invalid Date!");
   }
 
@@ -344,21 +344,21 @@ class CSVImportExportServiceTest {
   void tagEscapingRoundTripsBackslashesAndHyphens() {
     var tags = new LinkedHashSet<Tag>(List.of(new Tag("a-b"), new Tag("c\\d"), new Tag("e")));
 
-    assertThat(CSVImportExportService.splitTags(CSVImportExportService.joinTags(tags)))
+    assertThat(CsvImportExportService.splitTags(CsvImportExportService.joinTags(tags)))
         .extracting(Tag::getName)
         .containsExactly("a-b", "c\\d", "e");
   }
 
   @Test
   void anExportFromBeforeTheEscapingStillImports() {
-    assertThat(CSVImportExportService.splitTags("food-work"))
+    assertThat(CsvImportExportService.splitTags("food-work"))
         .extracting(Tag::getName)
         .containsExactly("food", "work");
   }
 
   @Test
   void importRequiresAPasswordForAnEncryptedFile() {
-    assertThatThrownBy(() -> service.importCSV(account, ("x"), null, true, null))
+    assertThatThrownBy(() -> service.importCsv(account, ("x"), null, true, null))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("No password");
   }
@@ -368,7 +368,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "food"));
     String encrypted = export(null, null, true, PASSWORD);
 
-    service.importCSV(account, (encrypted), null, true, PASSWORD);
+    service.importCsv(account, (encrypted), null, true, PASSWORD);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getPayee()).isEqualTo("coffee");
@@ -380,7 +380,7 @@ class CSVImportExportServiceTest {
     String encrypted = export(null, null, true, PASSWORD);
     String file = (encrypted);
 
-    assertThatThrownBy(() -> service.importCSV(account, file, null, true, "wrong password"))
+    assertThatThrownBy(() -> service.importCsv(account, file, null, true, "wrong password"))
         .isInstanceOf(WrongFilePasswordException.class);
   }
 
@@ -388,7 +388,7 @@ class CSVImportExportServiceTest {
   void corruptInputIsNotReportedAsAWrongPassword() {
     String file = "this is not base64 ciphertext at all";
 
-    assertThatThrownBy(() -> service.importCSV(account, file, null, true, PASSWORD))
+    assertThatThrownBy(() -> service.importCsv(account, file, null, true, PASSWORD))
         .isNotInstanceOf(WrongFilePasswordException.class)
         .hasMessageContaining("not an encrypted");
   }
@@ -398,7 +398,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5, "eating-out"));
     String csv = export(null, null, null, null);
 
-    service.importCSV(account, (csv), null, null, null);
+    service.importCsv(account, (csv), null, null, null);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getTags()).extracting(Tag::getName).containsExactly("eating-out");
@@ -409,7 +409,7 @@ class CSVImportExportServiceTest {
     givenExported(transaction(4.5));
     String csv = export(null, null, null, null);
 
-    service.importCSV(account, (csv), null, null, null);
+    service.importCsv(account, (csv), null, null, null);
 
     Transaction imported = imported().getFirst();
     assertThat(imported.getTags()).isEmpty();

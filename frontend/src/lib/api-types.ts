@@ -77,7 +77,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["CSVImportExportImportCSV"];
+        post: operations["csvImportExportImportCsv"];
         delete?: never;
         options?: never;
         head?: never;
@@ -93,7 +93,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["CSVImportExportExport"];
+        post: operations["csvImportExportExport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -864,7 +864,7 @@ export interface operations {
             };
         };
     };
-    CSVImportExportImportCSV: {
+    csvImportExportImportCsv: {
         parameters: {
             query?: {
                 field_separator?: string;
@@ -896,7 +896,7 @@ export interface operations {
             };
         };
     };
-    CSVImportExportExport: {
+    csvImportExportExport: {
         parameters: {
             query?: never;
             header?: never;

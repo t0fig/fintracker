@@ -10,7 +10,7 @@ import java.util.Set;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
-import me.t0fig.fintracker.service.CSVImportExportService;
+import me.t0fig.fintracker.service.CsvImportExportService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -27,16 +27,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/v1/accounts/{accountId}/csv")
-public class CSVImportExportController {
+public class CsvImportExportController {
 
   private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
   private static final Set<String> CSV_CONTENT_TYPES =
       Set.of("text/csv", "application/csv", "application/vnd.ms-excel");
 
-  private final CSVImportExportService csvImportExportService;
+  private final CsvImportExportService csvImportExportService;
   private final Clock clock;
 
-  public CSVImportExportController(CSVImportExportService csvImportExportService, Clock clock) {
+  public CsvImportExportController(CsvImportExportService csvImportExportService, Clock clock) {
     this.csvImportExportService = csvImportExportService;
     this.clock = clock;
   }
@@ -64,7 +64,7 @@ public class CSVImportExportController {
 
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @PostMapping
-  public ResponseEntity<Void> importCSV(
+  public ResponseEntity<Void> importCsv(
       Account account,
       @RequestParam("file") MultipartFile file,
       @RequestParam(name = "field_separator", required = false) String fieldSeparator,
@@ -73,7 +73,7 @@ public class CSVImportExportController {
     if (!looksLikeCsv(file)) {
       throw new InvalidInputException("The file type should be csv!");
     }
-    csvImportExportService.importCSV(account, read(file), fieldSeparator, encrypted, password);
+    csvImportExportService.importCsv(account, read(file), fieldSeparator, encrypted, password);
     return ResponseEntity.noContent().build();
   }
 

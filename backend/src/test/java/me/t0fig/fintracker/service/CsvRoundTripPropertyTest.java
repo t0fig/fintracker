@@ -87,13 +87,13 @@ class CsvRoundTripPropertyTest {
       throws Exception {
     TransactionService transactionService = mock(TransactionService.class);
     when(transactionService.list(any(), any())).thenReturn(originals);
-    CSVImportExportService service =
-        new CSVImportExportService(
+    CsvImportExportService service =
+        new CsvImportExportService(
             transactionService, Validation.buildDefaultValidatorFactory().getValidator());
     Account account = new Account("main");
 
     String csv = service.export(account, TransactionFilter.NONE, null, null, null, null);
-    service.importCSV(account, csv, null, null, null);
+    service.importCsv(account, csv, null, null, null);
 
     @SuppressWarnings("unchecked")
     ArgumentCaptor<List<Transaction>> captor = ArgumentCaptor.forClass(List.class);
