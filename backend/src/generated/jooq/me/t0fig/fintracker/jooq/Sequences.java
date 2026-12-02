@@ -19,30 +19,30 @@ public class Sequences {
     /**
      * The sequence <code>accounts_seq</code>
      */
-    public static final Sequence<Long> ACCOUNTS_SEQ = Internal.createSequence("accounts_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> ACCOUNTS_SEQ = Internal.createSequence("accounts_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 
     /**
      * The sequence <code>categories_seq</code>
      */
-    public static final Sequence<Long> CATEGORIES_SEQ = Internal.createSequence("categories_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> CATEGORIES_SEQ = Internal.createSequence("categories_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 
     /**
      * The sequence <code>repetitions_seq</code>
      */
-    public static final Sequence<Long> REPETITIONS_SEQ = Internal.createSequence("repetitions_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> REPETITIONS_SEQ = Internal.createSequence("repetitions_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 
     /**
      * The sequence <code>tags_seq</code>
      */
-    public static final Sequence<Long> TAGS_SEQ = Internal.createSequence("tags_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> TAGS_SEQ = Internal.createSequence("tags_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 
     /**
      * The sequence <code>transactions_seq</code>
      */
-    public static final Sequence<Long> TRANSACTIONS_SEQ = Internal.createSequence("transactions_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> TRANSACTIONS_SEQ = Internal.createSequence("transactions_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 
     /**
      * The sequence <code>users_seq</code>
      */
-    public static final Sequence<Long> USERS_SEQ = Internal.createSequence("users_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, 50, null, null, false, null);
+    public static final Sequence<Long> USERS_SEQ = Internal.createSequence("users_seq", DefaultSchema.DEFAULT_SCHEMA, DSL.comment(""), SQLDataType.BIGINT.nullable(false), null, null, null, null, false, null);
 }
