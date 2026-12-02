@@ -12,6 +12,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.repository.AccountLocks;
 import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionWriter;
@@ -27,6 +28,7 @@ public class RepetitionService {
   private final TransactionWriter transactionWriter;
   private final TagService tagService;
   private final CategoryService categoryService;
+  private final AccountLocks accountLocks;
   private final Validator validator;
   private final Clock clock;
 
@@ -36,6 +38,7 @@ public class RepetitionService {
       TransactionWriter transactionWriter,
       TagService tagService,
       CategoryService categoryService,
+      AccountLocks accountLocks,
       Validator validator,
       Clock clock) {
     this.repetitionQueries = repetitionQueries;
@@ -43,6 +46,7 @@ public class RepetitionService {
     this.transactionWriter = transactionWriter;
     this.tagService = tagService;
     this.categoryService = categoryService;
+    this.accountLocks = accountLocks;
     this.validator = validator;
     this.clock = clock;
   }
@@ -87,7 +91,12 @@ public class RepetitionService {
   }
 
   public void materializeById(Long id) {
-    repetitionQueries.byId(id).ifPresent(this::materialize);
+    repetitionQueries
+        .byId(id)
+        .ifPresent(unlocked -> {
+          accountLocks.lockUntilCommit(unlocked.getAccountId());
+          repetitionQueries.byId(id).ifPresent(this::materialize);
+        });
   }
 
   private void materialize(Repetition repetition) {

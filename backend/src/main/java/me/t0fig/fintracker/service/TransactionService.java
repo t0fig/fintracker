@@ -19,6 +19,7 @@ import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.AccountLocks;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionWriter;
 import org.springframework.stereotype.Service;
@@ -36,6 +37,7 @@ public class TransactionService {
   private final TransactionWriter transactionWriter;
   private final TagService tagService;
   private final CategoryService categoryService;
+  private final AccountLocks accountLocks;
   private final Validator validator;
 
   public TransactionService(
@@ -43,11 +45,13 @@ public class TransactionService {
       TransactionWriter transactionWriter,
       TagService tagService,
       CategoryService categoryService,
+      AccountLocks accountLocks,
       Validator validator) {
     this.transactionQueries = transactionQueries;
     this.transactionWriter = transactionWriter;
     this.tagService = tagService;
     this.categoryService = categoryService;
+    this.accountLocks = accountLocks;
     this.validator = validator;
   }
 
@@ -105,6 +109,7 @@ public class TransactionService {
 
   @Transactional
   public void addAll(Account account, List<Transaction> transactions) {
+    accountLocks.lockUntilCommit(account.getId());
     validate(transactions);
     categoryService.resolveAll(account, transactions);
     Map<String, Long> tagIds =

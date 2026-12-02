@@ -24,6 +24,7 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.repository.AccountLocks;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionWriter;
 import org.junit.jupiter.api.BeforeEach;
@@ -40,6 +41,7 @@ class TransactionServiceTest {
   @Mock private TransactionWriter transactionWriter;
   @Mock private TagService tagService;
   @Mock private CategoryService categoryService;
+  @Mock private AccountLocks accountLocks;
 
   private TransactionService service;
   private Account account;
@@ -52,6 +54,7 @@ class TransactionServiceTest {
             transactionWriter,
             tagService,
             categoryService,
+            accountLocks,
             Validation.buildDefaultValidatorFactory().getValidator());
     account = new Account("main");
     account.setId(3L);

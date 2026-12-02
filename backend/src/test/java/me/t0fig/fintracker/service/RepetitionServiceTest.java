@@ -31,6 +31,7 @@ import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
+import me.t0fig.fintracker.repository.AccountLocks;
 import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionWriter;
@@ -52,6 +53,7 @@ class RepetitionServiceTest {
   @Mock private TransactionWriter transactionWriter;
   @Mock private TagService tagService;
   @Mock private CategoryService categoryService;
+  @Mock private AccountLocks accountLocks;
 
   private RepetitionService service;
   private Account account;
@@ -65,6 +67,7 @@ class RepetitionServiceTest {
             transactionWriter,
             tagService,
             categoryService,
+            accountLocks,
             Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
     account = new Account("main");
@@ -231,6 +234,7 @@ class RepetitionServiceTest {
             transactionWriter,
             tagService,
             categoryService,
+            accountLocks,
             Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(evening, ZoneOffset.UTC));
     Repetition repetition = scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());
@@ -251,6 +255,7 @@ class RepetitionServiceTest {
             transactionWriter,
             tagService,
             categoryService,
+            accountLocks,
             Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(evening, ZoneOffset.UTC));
     scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());

@@ -14,6 +14,7 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
+import me.t0fig.fintracker.repository.AccountLocks;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,11 +25,15 @@ public class BankImportService {
 
   private final TransactionService transactionService;
   private final TransactionQueries transactionQueries;
+  private final AccountLocks accountLocks;
 
   public BankImportService(
-      TransactionService transactionService, TransactionQueries transactionQueries) {
+      TransactionService transactionService,
+      TransactionQueries transactionQueries,
+      AccountLocks accountLocks) {
     this.transactionService = transactionService;
     this.transactionQueries = transactionQueries;
+    this.accountLocks = accountLocks;
   }
 
   public record Result(int imported, int duplicates, int zero, int categorised) {
@@ -67,6 +72,7 @@ public class BankImportService {
   }
 
   public Result importRows(Account account, List<BankRow> rows) {
+    accountLocks.lockUntilCommit(account.getId());
     List<PlannedRow> planned = plan(account, rows);
     transactionService.addAll(
         account,
