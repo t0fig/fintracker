@@ -21,8 +21,8 @@ import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
@@ -76,12 +76,11 @@ class RepetitionControllerTest {
             new RepetitionFrequencyMonths(1),
             new RepetitionEndAfterXTimes(3));
     repetition.setId(5L);
-    repetition.setTransaction(
-        Transaction.builder()
+    repetition.setTemplate(
+        RecurringTemplate.builder()
             .payee("rent")
             .type(TransactionType.EXPENSE)
             .amount(Money.money(800))
-            .date(LocalDate.of(2026, 3, 1))
             .memo("")
             .build());
     return repetition;

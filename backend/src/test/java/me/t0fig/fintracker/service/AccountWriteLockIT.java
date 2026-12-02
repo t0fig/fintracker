@@ -16,8 +16,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
@@ -146,12 +146,11 @@ class AccountWriteLockIT extends AbstractPostgresIT {
             LocalDate.now().minusMonths(2),
             new RepetitionFrequencyMonths(1),
             new RepetitionEndNever());
-    repetition.setTransaction(
-        Transaction.builder()
+    repetition.setTemplate(
+        RecurringTemplate.builder()
             .payee("Rent")
             .type(TransactionType.EXPENSE)
             .amount(money("800.00"))
-            .date(LocalDate.now())
             .memo("")
             .build());
     repetition.setAccountId(account.getId());

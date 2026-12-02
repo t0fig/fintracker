@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.Templates;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
@@ -75,7 +76,7 @@ class UpdatePathsIT extends AbstractPostgresIT {
   private static Repetition daily(LocalDate start, Transaction template) {
     Repetition repetition =
         new Repetition(start, new RepetitionFrequencyDays(1), new RepetitionEndNever());
-    repetition.setTransaction(template);
+    repetition.setTemplate(Templates.from(template));
     return repetition;
   }
 
@@ -125,8 +126,8 @@ class UpdatePathsIT extends AbstractPostgresIT {
     assertThat(occurrences("rent")).isEqualTo(3);
     transactions.executeWithoutResult(status -> {
       Repetition stored = repetitionService.getByIdAndAccount(id, account());
-      assertThat(stored.getTransaction().getAmount()).isEqualByComparingTo("850");
-      assertThat(stored.getTransaction().getTags())
+      assertThat(stored.getTemplate().getAmount()).isEqualByComparingTo("850");
+      assertThat(stored.getTemplate().getTags())
           .extracting(Tag::getName)
           .containsExactlyInAnyOrder("home", "fixed");
       assertThat(stored.getRepetitionFrequency()).isInstanceOf(RepetitionFrequencyMonths.class);

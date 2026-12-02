@@ -18,9 +18,9 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.jooq.tables.records.RepetitionTagsRecord;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 import org.jooq.Condition;
@@ -71,7 +71,7 @@ public class RepetitionQueries {
   }
 
   public Long insert(Repetition repetition, Map<String, Long> tagIds) {
-    Transaction template = repetition.getTransaction();
+    RecurringTemplate template = repetition.getTemplate();
     Long id =
         db.insertInto(REPETITIONS)
             .set(REPETITIONS.ID, REPETITIONS_SEQ.nextval())
@@ -95,7 +95,7 @@ public class RepetitionQueries {
   }
 
   public void update(Repetition stored, Repetition changes, Map<String, Long> tagIds) {
-    Transaction template = changes.getTransaction();
+    RecurringTemplate template = changes.getTemplate();
     int updated =
         db.update(REPETITIONS)
             .set(REPETITIONS.START_DATE, changes.getStartDate())
@@ -137,7 +137,7 @@ public class RepetitionQueries {
     db.deleteFrom(REPETITIONS).where(REPETITIONS.ID.eq(id)).execute();
   }
 
-  private void insertTags(Long id, Transaction template, Map<String, Long> tagIds) {
+  private void insertTags(Long id, RecurringTemplate template, Map<String, Long> tagIds) {
     List<RepetitionTagsRecord> links =
         template.getTags().stream()
             .map(Tag::getName)
@@ -187,7 +187,7 @@ public class RepetitionQueries {
     }
   }
 
-  private static Long categoryId(Transaction template) {
+  private static Long categoryId(RecurringTemplate template) {
     return template.getCategory() == null ? null : template.getCategory().getId();
   }
 
@@ -206,17 +206,16 @@ public class RepetitionQueries {
     repetition.setLastOccurrenceDate(record.get(REPETITIONS.LAST_OCCURRENCE_DATE));
     repetition.setVersion(record.get(REPETITIONS.VERSION));
     repetition.setTimeZone(record.get(USERS.TIME_ZONE));
-    repetition.setTransaction(template(record));
+    repetition.setTemplate(template(record));
     return repetition;
   }
 
-  private static Transaction template(Record record) {
-    return Transaction.builder()
+  private static RecurringTemplate template(Record record) {
+    return RecurringTemplate.builder()
         .payee(record.get(REPETITIONS.PAYEE))
         .memo(record.get(REPETITIONS.MEMO))
         .type(record.get(REPETITIONS.TYPE))
         .amount(record.get(REPETITIONS.AMOUNT))
-        .date(record.get(REPETITIONS.START_DATE))
         .category(TransactionQueries.category(record))
         .tags(
             record.get(TAG_NAMES).stream()

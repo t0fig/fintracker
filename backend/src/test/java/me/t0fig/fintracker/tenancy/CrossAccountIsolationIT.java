@@ -8,6 +8,7 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.Templates;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
@@ -91,7 +92,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
     Repetition repetition =
         new Repetition(
             LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
-    repetition.setTransaction(transaction("rep-" + suffix));
+    repetition.setTemplate(Templates.from(transaction("rep-" + suffix)));
     repetition.setAccountId(account.getId());
     Long repetitionId = repetitionQueries.insert(repetition, Map.of());
     Long groceriesId =
@@ -235,7 +236,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
     Repetition changes =
         new Repetition(
             LocalDate.of(2026, 2, 1), new RepetitionFrequencyMonths(2), new RepetitionEndNever());
-    changes.setTransaction(transaction("hijacked"));
+    changes.setTemplate(Templates.from(transaction("hijacked")));
 
     assertThatThrownBy(() ->
             repetitionService.updateByIdAndAccount(bob.repetitionId(), alice.account(), changes))
@@ -283,7 +284,7 @@ class CrossAccountIsolationIT extends AbstractPostgresIT {
             LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
     Transaction template = transaction("borrowed-template");
     template.setCategory(Category.reference(bob.groceriesId()));
-    repetition.setTransaction(template);
+    repetition.setTemplate(Templates.from(template));
     Transaction update = transaction("borrowed-update");
     update.setCategory(Category.reference(bob.groceriesId()));
 

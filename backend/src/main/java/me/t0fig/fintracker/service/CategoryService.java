@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Categorised;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
@@ -69,12 +70,12 @@ public class CategoryService {
     categoryQueries.delete(getByIdAndAccount(id, account).getId());
   }
 
-  public void resolve(Account account, Transaction transaction) {
-    resolveAll(account, List.of(transaction));
+  public void resolve(Account account, Categorised item) {
+    resolveAll(account, List.of(item));
   }
 
-  public void resolveAll(Account account, List<Transaction> transactions) {
-    if (transactions.stream().allMatch(transaction -> transaction.getCategory() == null)) {
+  public void resolveAll(Account account, List<? extends Categorised> items) {
+    if (items.stream().allMatch(item -> item.getCategory() == null)) {
       return;
     }
     List<Category> existing = categoryQueries.all(account);
@@ -82,8 +83,8 @@ public class CategoryService {
         existing.stream().collect(Collectors.toMap(Category::getId, Function.identity()));
     Map<String, Category> byName =
         existing.stream().collect(Collectors.toMap(Category::getName, Function.identity()));
-    for (Transaction transaction : transactions) {
-      Category requested = transaction.getCategory();
+    for (Categorised item : items) {
+      Category requested = item.getCategory();
       if (requested == null) {
         continue;
       }
@@ -91,13 +92,13 @@ public class CategoryService {
           requested.getId() != null
               ? byId.get(requested.getId())
               : byName.computeIfAbsent(
-                  requested.getName(), name -> created(account, name, transaction.getType()));
+                  requested.getName(), name -> created(account, name, item.getType()));
       if (category == null) {
         throw new InvalidInputException(
             String.format("Category with id %d not found!", requested.getId()));
       }
-      requireFits(category, transaction);
-      transaction.setCategory(category);
+      requireFits(category, item);
+      item.setCategory(category);
     }
   }
 
@@ -114,8 +115,8 @@ public class CategoryService {
     transactions.forEach(transaction -> requireFits(category, transaction));
   }
 
-  private static void requireFits(Category category, Transaction transaction) {
-    if (!category.getKind().accepts(transaction.getType())) {
+  private static void requireFits(Category category, Categorised item) {
+    if (!category.getKind().accepts(item.getType())) {
       throw new InvalidInputException(
           String.format(
               "Category %s is for %s transactions!",

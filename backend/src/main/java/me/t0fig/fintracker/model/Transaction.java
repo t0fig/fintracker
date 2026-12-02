@@ -10,14 +10,13 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
-import me.t0fig.fintracker.model.dto.RecurringTransactionDTO;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class Transaction {
+public class Transaction implements Categorised {
 
   public static final String MAX_AMOUNT = "1000000000";
   public static final String MAX_AMOUNT_UNROUNDED = "999999999.995";
@@ -37,18 +36,6 @@ public class Transaction {
   @NonNull private BigDecimal amount;
 
   @NonNull @Builder.Default private String memo = "";
-
-  public Transaction occurrenceOn(LocalDate occurrenceDate) {
-    return Transaction.builder()
-        .payee(payee)
-        .type(type)
-        .category(category)
-        .amount(amount)
-        .date(occurrenceDate)
-        .memo(memo)
-        .tags(new LinkedHashSet<>(tags))
-        .build();
-  }
 
   public String matchKey() {
     return matchKey(date, payee, amount, type);
@@ -75,16 +62,6 @@ public class Transaction {
         amount,
         tags.stream().map(Tag::getName).toList(),
         date);
-  }
-
-  public RecurringTransactionDTO toRecurringDTO() {
-    return new RecurringTransactionDTO(
-        payee,
-        memo,
-        type,
-        category == null ? null : category.getId(),
-        amount,
-        tags.stream().map(Tag::getName).toList());
   }
 
   @Override

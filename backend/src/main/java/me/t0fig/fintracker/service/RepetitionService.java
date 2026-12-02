@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.repository.AccountLocks;
@@ -59,7 +60,7 @@ public class RepetitionService {
   }
 
   public Long add(Account account, Repetition repetition) {
-    Transaction template = repetition.getTransaction();
+    RecurringTemplate template = repetition.getTemplate();
     categoryService.resolve(account, template);
     repetition.setAccountId(account.getId());
     Long id =
@@ -71,7 +72,7 @@ public class RepetitionService {
 
   public void updateByIdAndAccount(Long id, Account account, Repetition changes) {
     Repetition stored = getByIdAndAccount(id, account);
-    Transaction template = changes.getTransaction();
+    RecurringTemplate template = changes.getTemplate();
     categoryService.resolve(account, template);
     repetitionQueries.update(
         stored, changes, tagService.resolve(account.getId(), template.getTags()));
@@ -112,11 +113,11 @@ public class RepetitionService {
         transactionQueries.matchKeys(repetition.getAccountId(), dates.getFirst(), dates.getLast());
     List<Transaction> occurrences =
         dates.stream()
-            .map(date -> repetition.getTransaction().occurrenceOn(date))
+            .map(date -> repetition.getTemplate().occurrenceOn(date))
             .filter(occurrence -> !recorded.contains(occurrence.matchKey()))
             .toList();
     Map<String, Long> tagIds =
-        tagService.resolve(repetition.getAccountId(), repetition.getTransaction().getTags());
+        tagService.resolve(repetition.getAccountId(), repetition.getTemplate().getTags());
     transactionWriter.insertAll(repetition.getAccountId(), occurrences, tagIds);
     repetitionQueries.recordOccurrence(repetition, dates.getLast());
   }

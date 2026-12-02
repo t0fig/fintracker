@@ -21,6 +21,7 @@ import java.util.Set;
 import me.t0fig.fintracker.Money;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -76,13 +77,11 @@ class RepetitionServiceTest {
 
   private Repetition scheduled(LocalDate startDate, RepetitionEnd end) {
     Repetition repetition = new Repetition(startDate, new RepetitionFrequencyDays(1), end);
-    repetition.setTransaction(
-        Transaction.builder()
-            .id(42L)
+    repetition.setTemplate(
+        RecurringTemplate.builder()
             .payee("rent")
             .type(TransactionType.EXPENSE)
             .amount(Money.money(100))
-            .date(startDate)
             .build());
     repetition.setId(1L);
     repetition.setAccountId(ACCOUNT_ID);
@@ -148,8 +147,8 @@ class RepetitionServiceTest {
   @Test
   void materializedOccurrencesCarryTheTemplateTags() {
     Repetition repetition = scheduled(TODAY.minusDays(1), new RepetitionEndNever());
-    repetition.getTransaction().getTags().add(new Tag("housing"));
-    when(tagService.resolve(ACCOUNT_ID, repetition.getTransaction().getTags()))
+    repetition.getTemplate().getTags().add(new Tag("housing"));
+    when(tagService.resolve(ACCOUNT_ID, repetition.getTemplate().getTags()))
         .thenReturn(Map.of("housing", 9L));
 
     service.materializeById(1L);

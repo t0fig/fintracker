@@ -18,6 +18,7 @@ class ModelValidationTest {
         List.of(
                 Account.class,
                 Category.class,
+                RecurringTemplate.class,
                 Repetition.class,
                 Tag.class,
                 Transaction.class,

@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.Templates;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
@@ -67,7 +68,7 @@ class UserDeletionIT extends AbstractPostgresIT {
     Repetition repetition =
         new Repetition(
             LocalDate.of(2026, 1, 1), new RepetitionFrequencyMonths(1), new RepetitionEndNever());
-    repetition.setTransaction(transaction("rep-" + suffix));
+    repetition.setTemplate(Templates.from(transaction("rep-" + suffix)));
     repetition.setAccountId(account.getId());
     repetitionQueries.insert(repetition, Map.of());
 

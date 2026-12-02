@@ -49,7 +49,7 @@ public record RepetitionDTO(
     repetition.setStartDate(startDate);
     repetition.setRepetitionFrequency(toFrequency(frequency));
     repetition.setRepetitionEnd(toEnd(endingCondition));
-    repetition.setTransaction(transactionDTO.toTransaction(startDate));
+    repetition.setTemplate(transactionDTO.toTemplate());
     return repetition;
   }
 

@@ -31,7 +31,7 @@ public class Repetition {
 
   private RepetitionEnd repetitionEnd;
 
-  private Transaction transaction;
+  private RecurringTemplate template;
 
   private String timeZone = User.DEFAULT_TIME_ZONE;
 
@@ -85,7 +85,7 @@ public class Repetition {
         new RepetitionFrequencyDTO(
             repetitionFrequency.getFrequency(), repetitionFrequency.getValue()),
         new RepetitionEndDTO(repetitionEnd.type(), repetitionEnd.endDate(), repetitionEnd.count()),
-        transaction.toRecurringDTO(),
+        template.toDTO(),
         hasEndedBefore(today),
         nextDateAfter(today).orElse(null));
   }

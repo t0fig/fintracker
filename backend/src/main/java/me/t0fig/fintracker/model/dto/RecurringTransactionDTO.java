@@ -3,9 +3,10 @@ package me.t0fig.fintracker.model.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.math.RoundingMode;
 import java.util.List;
-import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.Category;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.validation.Amount;
 import me.t0fig.fintracker.model.dto.validation.Memo;
@@ -24,8 +25,14 @@ public record RecurringTransactionDTO(
     @Amount BigDecimal amount,
     List<@TagName String> tags) {
 
-  public Transaction toTransaction(LocalDate startDate) {
-    return new TransactionDTO(null, payee, memo, type, categoryId, amount, tags, startDate)
-        .toTransaction(startDate);
+  public RecurringTemplate toTemplate() {
+    return RecurringTemplate.builder()
+        .payee(payee)
+        .memo(memo == null ? "" : memo)
+        .type(type == null ? TransactionType.EXPENSE : type)
+        .category(categoryId == null ? null : Category.reference(categoryId))
+        .amount(amount.setScale(2, RoundingMode.HALF_UP))
+        .tags(TagNames.toTags(tags))
+        .build();
   }
 }

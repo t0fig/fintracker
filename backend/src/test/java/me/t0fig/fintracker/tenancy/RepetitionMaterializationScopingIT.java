@@ -7,8 +7,8 @@ import java.time.LocalDate;
 import java.util.Map;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
@@ -34,12 +34,11 @@ class RepetitionMaterializationScopingIT extends AbstractPostgresIT {
             LocalDate.now().minusMonths(3),
             new RepetitionFrequencyMonths(1),
             new RepetitionEndNever());
-    repetition.setTransaction(
-        Transaction.builder()
+    repetition.setTemplate(
+        RecurringTemplate.builder()
             .payee("rent-" + who)
             .type(TransactionType.EXPENSE)
             .amount(new BigDecimal("800.00"))
-            .date(LocalDate.of(2026, 1, 1))
             .memo("")
             .build());
     return repetition;

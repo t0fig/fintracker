@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
+import me.t0fig.fintracker.Templates;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Repetition;
@@ -113,7 +114,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
                   LocalDate.now().minusDays(1),
                   new RepetitionFrequencyDays(1),
                   new RepetitionEndAfterXTimes(2));
-          repetition.setTransaction(coffee("rent"));
+          repetition.setTemplate(Templates.from(coffee("rent")));
           return repetitionService.add(account(), repetition);
         });
 
@@ -145,7 +146,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
                   new RepetitionEndAfterXTimes(2));
           Transaction template = coffee();
           template.setCategory(Category.reference(groceriesId));
-          repetition.setTransaction(template);
+          repetition.setTemplate(Templates.from(template));
           return repetitionService.add(account(), repetition);
         });
     assertThat(count("select count(*) from transactions where category_id = ?", groceriesId))

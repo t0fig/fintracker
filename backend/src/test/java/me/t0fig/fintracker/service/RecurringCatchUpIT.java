@@ -14,8 +14,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
@@ -51,12 +51,11 @@ class RecurringCatchUpIT extends AbstractPostgresIT {
     Repetition daily =
         new Repetition(
             LocalDate.now().minusDays(2), new RepetitionFrequencyDays(1), new RepetitionEndNever());
-    daily.setTransaction(
-        Transaction.builder()
+    daily.setTemplate(
+        RecurringTemplate.builder()
             .payee("Coffee")
             .type(TransactionType.EXPENSE)
             .amount(money("3.00"))
-            .date(LocalDate.now())
             .build());
     daily.setAccountId(account.getId());
     repetitionQueries.insert(daily, Map.of());

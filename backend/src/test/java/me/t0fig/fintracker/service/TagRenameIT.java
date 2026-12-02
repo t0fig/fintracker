@@ -14,6 +14,7 @@ import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
@@ -165,12 +166,11 @@ class TagRenameIT extends AbstractPostgresIT {
             LocalDate.now().plusYears(1),
             new RepetitionFrequencyMonths(1),
             new RepetitionEndNever());
-    rent.setTransaction(
-        Transaction.builder()
+    rent.setTemplate(
+        RecurringTemplate.builder()
             .payee("Rent")
             .type(TransactionType.EXPENSE)
             .amount(money(800))
-            .date(LocalDate.now())
             .tags(new LinkedHashSet<>(List.of(new Tag("home"))))
             .build());
     Long id = transactions.execute(status -> repetitionService.add(account(), rent));
@@ -181,7 +181,7 @@ class TagRenameIT extends AbstractPostgresIT {
         status -> tagService.rename(tagId("home"), "house", true, account()));
 
     assertThat(countsByName()).containsExactlyEntriesOf(Map.of("house", 2L));
-    assertThat(repetitionService.getByIdAndAccount(id, account()).getTransaction().getTags())
+    assertThat(repetitionService.getByIdAndAccount(id, account()).getTemplate().getTags())
         .extracting(Tag::getName)
         .containsExactly("house");
   }

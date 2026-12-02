@@ -16,6 +16,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
+import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
@@ -125,13 +126,12 @@ class CategoryServiceIT extends AbstractPostgresIT {
             LocalDate.now().plusYears(1),
             new RepetitionFrequencyMonths(1),
             new RepetitionEndNever());
-    rent.setTransaction(
-        Transaction.builder()
+    rent.setTemplate(
+        RecurringTemplate.builder()
             .payee("Landlord")
             .type(TransactionType.EXPENSE)
             .category(Category.reference(rentId))
             .amount(money(800))
-            .date(LocalDate.now())
             .build());
     transactions.executeWithoutResult(status -> repetitionService.add(account(), rent));
     Category changes = named("Rent");
