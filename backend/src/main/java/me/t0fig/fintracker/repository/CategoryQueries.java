@@ -2,6 +2,7 @@ package me.t0fig.fintracker.repository;
 
 import static me.t0fig.fintracker.jooq.Sequences.CATEGORIES_SEQ;
 import static me.t0fig.fintracker.jooq.Tables.CATEGORIES;
+import static me.t0fig.fintracker.jooq.Tables.REPETITIONS;
 import static me.t0fig.fintracker.jooq.Tables.TRANSACTIONS;
 import static org.jooq.impl.DSL.coalesce;
 import static org.jooq.impl.DSL.max;
@@ -45,7 +46,8 @@ public class CategoryQueries {
   }
 
   public boolean inUse(Long id) {
-    return db.fetchExists(TRANSACTIONS, TRANSACTIONS.CATEGORY_ID.eq(id));
+    return db.fetchExists(TRANSACTIONS, TRANSACTIONS.CATEGORY_ID.eq(id))
+        || db.fetchExists(REPETITIONS, REPETITIONS.CATEGORY_ID.eq(id));
   }
 
   public Long insert(Account account, Category category) {

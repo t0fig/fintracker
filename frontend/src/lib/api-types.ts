@@ -597,6 +597,16 @@ export interface components {
             /** @enum {string} */
             type?: "income" | "expense";
         };
+        RecurringTransactionDTO: {
+            amount?: number;
+            /** Format: int64 */
+            category_id?: number | null;
+            memo?: string;
+            payee?: string;
+            tags?: string[];
+            /** @enum {string} */
+            type?: "income" | "expense";
+        };
         RepetitionDTO: {
             ended?: boolean;
             ending_condition: components["schemas"]["RepetitionEndDTO"];
@@ -607,7 +617,7 @@ export interface components {
             next_date?: string | null;
             /** Format: date */
             start_date: string;
-            transaction: components["schemas"]["TransactionDTO"];
+            transaction: components["schemas"]["RecurringTransactionDTO"];
         };
         RepetitionEndDTO: {
             /** Format: int32 */

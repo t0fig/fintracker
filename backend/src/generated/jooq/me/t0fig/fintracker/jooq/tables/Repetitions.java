@@ -4,6 +4,7 @@
 package me.t0fig.fintracker.jooq.tables;
 
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Collection;
@@ -13,8 +14,11 @@ import me.t0fig.fintracker.jooq.DefaultSchema;
 import me.t0fig.fintracker.jooq.Indexes;
 import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
-import me.t0fig.fintracker.jooq.tables.Transactions.TransactionsPath;
+import me.t0fig.fintracker.jooq.tables.Categories.CategoriesPath;
+import me.t0fig.fintracker.jooq.tables.RepetitionTags.RepetitionTagsPath;
+import me.t0fig.fintracker.jooq.tables.Tags.TagsPath;
 import me.t0fig.fintracker.jooq.tables.records.RepetitionsRecord;
+import me.t0fig.fintracker.model.TransactionType;
 
 import org.jooq.Check;
 import org.jooq.Condition;
@@ -36,6 +40,7 @@ import org.jooq.TableLike;
 import org.jooq.TableOptions;
 import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
+import org.jooq.impl.EnumConverter;
 import org.jooq.impl.Internal;
 import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
@@ -83,11 +88,6 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
     public final TableField<RepetitionsRecord, Long> ACCOUNT_ID = createField(DSL.name("account_id"), SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
-     * The column <code>repetitions.transaction_id</code>.
-     */
-    public final TableField<RepetitionsRecord, Long> TRANSACTION_ID = createField(DSL.name("transaction_id"), SQLDataType.BIGINT.nullable(false), this, "");
-
-    /**
      * The column <code>repetitions.version</code>.
      */
     public final TableField<RepetitionsRecord, Long> VERSION = createField(DSL.name("version"), SQLDataType.BIGINT.nullable(false).defaultValue(DSL.field(DSL.raw("0"), SQLDataType.BIGINT)), this, "");
@@ -116,6 +116,31 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
      * The column <code>repetitions.end_count</code>.
      */
     public final TableField<RepetitionsRecord, Integer> END_COUNT = createField(DSL.name("end_count"), SQLDataType.INTEGER, this, "");
+
+    /**
+     * The column <code>repetitions.payee</code>.
+     */
+    public final TableField<RepetitionsRecord, String> PAYEE = createField(DSL.name("payee"), SQLDataType.VARCHAR(255).nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.memo</code>.
+     */
+    public final TableField<RepetitionsRecord, String> MEMO = createField(DSL.name("memo"), SQLDataType.VARCHAR(255).nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.type</code>.
+     */
+    public final TableField<RepetitionsRecord, TransactionType> TYPE = createField(DSL.name("type"), SQLDataType.VARCHAR(255).nullable(false), this, "", new EnumConverter<String, TransactionType>(String.class, TransactionType.class));
+
+    /**
+     * The column <code>repetitions.amount</code>.
+     */
+    public final TableField<RepetitionsRecord, BigDecimal> AMOUNT = createField(DSL.name("amount"), SQLDataType.NUMERIC(19, 2).nullable(false), this, "");
+
+    /**
+     * The column <code>repetitions.category_id</code>.
+     */
+    public final TableField<RepetitionsRecord, Long> CATEGORY_ID = createField(DSL.name("category_id"), SQLDataType.BIGINT, this, "");
 
     private Repetitions(Name alias, Table<RepetitionsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -195,13 +220,8 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
     }
 
     @Override
-    public List<UniqueKey<RepetitionsRecord>> getUniqueKeys() {
-        return Arrays.asList(Keys.REPETITION_TRANSACTION_ID_KEY);
-    }
-
-    @Override
     public List<ForeignKey<RepetitionsRecord, ?>> getReferences() {
-        return Arrays.asList(Keys.REPETITIONS__FK_REPETITION_ACCOUNT, Keys.REPETITIONS__FK_REPETITION_TRANSACTION);
+        return Arrays.asList(Keys.REPETITIONS__FK_REPETITION_ACCOUNT, Keys.REPETITIONS__FK_REPETITIONS_CATEGORY);
     }
 
     private transient AccountsPath _accounts;
@@ -216,24 +236,46 @@ public class Repetitions extends TableImpl<RepetitionsRecord> {
         return _accounts;
     }
 
-    private transient TransactionsPath _transactions;
+    private transient CategoriesPath _categories;
 
     /**
-     * Get the implicit join path to the <code>transactions</code> table.
+     * Get the implicit join path to the <code>categories</code> table.
      */
-    public TransactionsPath transactions() {
-        if (_transactions == null)
-            _transactions = new TransactionsPath(this, Keys.REPETITIONS__FK_REPETITION_TRANSACTION, null);
+    public CategoriesPath categories() {
+        if (_categories == null)
+            _categories = new CategoriesPath(this, Keys.REPETITIONS__FK_REPETITIONS_CATEGORY, null);
 
-        return _transactions;
+        return _categories;
+    }
+
+    private transient RepetitionTagsPath _repetitionTags;
+
+    /**
+     * Get the implicit to-many join path to the <code>repetition_tags</code>
+     * table
+     */
+    public RepetitionTagsPath repetitionTags() {
+        if (_repetitionTags == null)
+            _repetitionTags = new RepetitionTagsPath(this, null, Keys.REPETITION_TAGS__FK_REPETITION_TAGS_REPETITION.getInverseKey());
+
+        return _repetitionTags;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>tags</code> table
+     */
+    public TagsPath tags() {
+        return repetitionTags().tags();
     }
 
     @Override
     public List<Check<RepetitionsRecord>> getChecks() {
         return Arrays.asList(
+            Internal.createCheck(this, DSL.name("ck_repetitions_amount"), "((amount > (0)::numeric))", true),
             Internal.createCheck(this, DSL.name("ck_repetitions_end"), "(((((end_type)::text = 'never'::text) AND (end_date IS NULL) AND (end_count IS NULL)) OR (((end_type)::text = 'date'::text) AND (end_date IS NOT NULL) AND (end_count IS NULL)) OR (((end_type)::text = 'count'::text) AND (end_count > 0) AND (end_date IS NULL))))", true),
             Internal.createCheck(this, DSL.name("ck_repetitions_frequency_unit"), "(((frequency_unit)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'yearly'::character varying])::text[])))", true),
-            Internal.createCheck(this, DSL.name("ck_repetitions_frequency_value"), "((frequency_value > 0))", true)
+            Internal.createCheck(this, DSL.name("ck_repetitions_frequency_value"), "((frequency_value > 0))", true),
+            Internal.createCheck(this, DSL.name("ck_repetitions_type"), "(((type)::text = ANY ((ARRAY['INCOME'::character varying, 'EXPENSE'::character varying])::text[])))", true)
         );
     }
 

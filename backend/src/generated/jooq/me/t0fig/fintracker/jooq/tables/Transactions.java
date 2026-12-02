@@ -15,7 +15,6 @@ import me.t0fig.fintracker.jooq.Indexes;
 import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
 import me.t0fig.fintracker.jooq.tables.Categories.CategoriesPath;
-import me.t0fig.fintracker.jooq.tables.Repetitions.RepetitionsPath;
 import me.t0fig.fintracker.jooq.tables.TagTransaction.TagTransactionPath;
 import me.t0fig.fintracker.jooq.tables.Tags.TagsPath;
 import me.t0fig.fintracker.jooq.tables.records.TransactionsRecord;
@@ -101,7 +100,7 @@ public class Transactions extends TableImpl<TransactionsRecord> {
     /**
      * The column <code>transactions.account_id</code>.
      */
-    public final TableField<TransactionsRecord, Long> ACCOUNT_ID = createField(DSL.name("account_id"), SQLDataType.BIGINT, this, "");
+    public final TableField<TransactionsRecord, Long> ACCOUNT_ID = createField(DSL.name("account_id"), SQLDataType.BIGINT.nullable(false), this, "");
 
     /**
      * The column <code>transactions.category_id</code>.
@@ -212,18 +211,6 @@ public class Transactions extends TableImpl<TransactionsRecord> {
             _categories = new CategoriesPath(this, Keys.TRANSACTIONS__FK_TRANSACTIONS_CATEGORY, null);
 
         return _categories;
-    }
-
-    private transient RepetitionsPath _repetitions;
-
-    /**
-     * Get the implicit to-many join path to the <code>repetitions</code> table
-     */
-    public RepetitionsPath repetitions() {
-        if (_repetitions == null)
-            _repetitions = new RepetitionsPath(this, null, Keys.REPETITIONS__FK_REPETITION_TRANSACTION.getInverseKey());
-
-        return _repetitions;
     }
 
     private transient TagTransactionPath _tagTransaction;

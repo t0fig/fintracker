@@ -18,14 +18,12 @@ const repetition = (payee: string, next: string | null): Repetition => ({
   frequency: { type: "monthly", value: 1 },
   ending_condition: { ending_type: "never", ending_date: null, count: null },
   transaction: {
-    id: 0,
     payee,
     amount: 1,
     type: "expense",
     category_id: null,
     memo: "",
-    tags: [],
-    date: "2026-01-01"
+    tags: []
   }
 });
 

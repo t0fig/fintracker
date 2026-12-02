@@ -16,9 +16,12 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
+import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
+import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +37,7 @@ class CategoryServiceIT extends AbstractPostgresIT {
   @Autowired private AccountRepository accountRepository;
   @Autowired private CategoryService categoryService;
   @Autowired private TransactionService transactionService;
+  @Autowired private RepetitionService repetitionService;
   @Autowired private TransactionTemplate transactions;
 
   private Long accountId;
@@ -111,6 +115,31 @@ class CategoryServiceIT extends AbstractPostgresIT {
         .isInstanceOf(InvalidInputException.class)
         .hasMessage("Category Groceries has transactions, so its kind cannot change!");
     assertThat(named("Groceries").getKind()).isEqualTo(CategoryKind.EXPENSE);
+  }
+
+  @Test
+  void aCategoryUsedByARecurringItemKeepsItsKind() {
+    Long rentId = named("Rent").getId();
+    Repetition rent =
+        new Repetition(
+            LocalDate.now().plusYears(1),
+            new RepetitionFrequencyMonths(1),
+            new RepetitionEndNever());
+    rent.setTransaction(
+        Transaction.builder()
+            .payee("Landlord")
+            .type(TransactionType.EXPENSE)
+            .category(Category.reference(rentId))
+            .amount(money(800))
+            .date(LocalDate.now())
+            .build());
+    transactions.executeWithoutResult(status -> repetitionService.add(account(), rent));
+    Category changes = named("Rent");
+    changes.setKind(CategoryKind.INCOME);
+
+    assertThatThrownBy(() -> categoryService.updateByIdAndAccount(rentId, account(), changes))
+        .isInstanceOf(InvalidInputException.class);
+    assertThat(named("Rent").getKind()).isEqualTo(CategoryKind.EXPENSE);
   }
 
   @Test

@@ -158,24 +158,21 @@ class UpdatePathsIT extends AbstractPostgresIT {
   }
 
   @Test
-  void deletingARepetitionRemovesItsTemplateAndKeepsWhatItAdded() {
+  void deletingARepetitionRemovesItsTagsAndKeepsWhatItAdded() {
     Long id =
         repetitionService.add(
             account(), daily(LocalDate.now().minusDays(1), transaction("yoga", "9", "fit")));
-    Long template = repetitionService.getByIdAndAccount(id, account()).getTransaction().getId();
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from repetition_tags where repetition_id = ?", Integer.class, id))
+        .isOne();
 
     repetitionService.deleteByIdAndAccount(id, account());
 
     assertThat(occurrences("yoga")).isEqualTo(2);
     assertThat(
             jdbc.queryForObject(
-                "select count(*) from transactions where id = ?", Integer.class, template))
-        .isZero();
-    assertThat(
-            jdbc.queryForObject(
-                "select count(*) from tag_transaction where transaction_id = ?",
-                Integer.class,
-                template))
+                "select count(*) from repetition_tags where repetition_id = ?", Integer.class, id))
         .isZero();
   }
 

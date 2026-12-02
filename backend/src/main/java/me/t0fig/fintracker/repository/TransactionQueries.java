@@ -348,17 +348,6 @@ public class TransactionQueries {
   }
 
   static Transaction toTransaction(Record record) {
-    Long categoryId = record.get(CATEGORIES.ID);
-    Category category = null;
-    if (categoryId != null) {
-      category = Category.reference(categoryId);
-      category.setName(record.get(CATEGORIES.NAME));
-      category.setGroupName(record.get(CATEGORIES.GROUP_NAME));
-      category.setKind(record.get(CATEGORIES.KIND));
-      category.setColor(record.get(CATEGORIES.COLOR));
-      category.setIcon(record.get(CATEGORIES.ICON));
-      category.setPosition(record.get(CATEGORIES.POSITION));
-    }
     return Transaction.builder()
         .id(record.get(TRANSACTIONS.ID))
         .payee(record.get(TRANSACTIONS.PAYEE))
@@ -366,12 +355,27 @@ public class TransactionQueries {
         .type(record.get(TRANSACTIONS.TYPE))
         .amount(record.get(TRANSACTIONS.AMOUNT))
         .date(record.get(TRANSACTIONS.DATE))
-        .category(category)
+        .category(category(record))
         .tags(
             record.get(TAG_NAMES).stream()
                 .map(Tag::new)
                 .collect(Collectors.toCollection(LinkedHashSet::new)))
         .build();
+  }
+
+  static Category category(Record record) {
+    Long categoryId = record.get(CATEGORIES.ID);
+    if (categoryId == null) {
+      return null;
+    }
+    Category category = Category.reference(categoryId);
+    category.setName(record.get(CATEGORIES.NAME));
+    category.setGroupName(record.get(CATEGORIES.GROUP_NAME));
+    category.setKind(record.get(CATEGORIES.KIND));
+    category.setColor(record.get(CATEGORIES.COLOR));
+    category.setIcon(record.get(CATEGORIES.ICON));
+    category.setPosition(record.get(CATEGORIES.POSITION));
+    return category;
   }
 
   static String escapeLike(String text) {

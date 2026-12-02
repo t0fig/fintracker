@@ -54,7 +54,8 @@ class JooqCodegenIT extends AbstractPostgresIT {
                         .withExcludes("flyway_schema_history")
                         .withForcedTypes(
                             enumType(
-                                "me.t0fig.fintracker.model.TransactionType", "transactions\\.type"),
+                                "me.t0fig.fintracker.model.TransactionType",
+                                "(transactions|repetitions)\\.type"),
                             enumType("me.t0fig.fintracker.model.CategoryKind", "categories\\.kind"),
                             enumType(
                                 "me.t0fig.fintracker.model.CategoryColor", "categories\\.color")))

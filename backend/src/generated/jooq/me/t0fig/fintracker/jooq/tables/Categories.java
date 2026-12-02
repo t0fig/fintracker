@@ -11,6 +11,7 @@ import java.util.List;
 import me.t0fig.fintracker.jooq.DefaultSchema;
 import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
+import me.t0fig.fintracker.jooq.tables.Repetitions.RepetitionsPath;
 import me.t0fig.fintracker.jooq.tables.Transactions.TransactionsPath;
 import me.t0fig.fintracker.jooq.tables.records.CategoriesRecord;
 import me.t0fig.fintracker.model.CategoryColor;
@@ -194,6 +195,18 @@ public class Categories extends TableImpl<CategoriesRecord> {
             _accounts = new AccountsPath(this, Keys.CATEGORIES__FK_CATEGORIES_ACCOUNT, null);
 
         return _accounts;
+    }
+
+    private transient RepetitionsPath _repetitions;
+
+    /**
+     * Get the implicit to-many join path to the <code>repetitions</code> table
+     */
+    public RepetitionsPath repetitions() {
+        if (_repetitions == null)
+            _repetitions = new RepetitionsPath(this, null, Keys.REPETITIONS__FK_REPETITIONS_CATEGORY.getInverseKey());
+
+        return _repetitions;
     }
 
     private transient TransactionsPath _transactions;

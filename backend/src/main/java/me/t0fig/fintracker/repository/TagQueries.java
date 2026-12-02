@@ -1,10 +1,11 @@
 package me.t0fig.fintracker.repository;
 
 import static me.t0fig.fintracker.jooq.Sequences.TAGS_SEQ;
+import static me.t0fig.fintracker.jooq.Tables.REPETITION_TAGS;
 import static me.t0fig.fintracker.jooq.Tables.TAGS;
 import static me.t0fig.fintracker.jooq.Tables.TAG_TRANSACTION;
-import static org.jooq.impl.DSL.count;
 import static org.jooq.impl.DSL.select;
+import static org.jooq.impl.DSL.selectCount;
 import static org.jooq.impl.DSL.val;
 
 import java.util.Collection;
@@ -52,13 +53,22 @@ public class TagQueries {
   }
 
   public Map<Long, Long> transactionCounts(Account account) {
-    Field<Long> uses = count(TAG_TRANSACTION.TRANSACTION_ID).cast(Long.class);
+    Field<Long> transactions =
+        selectCount()
+            .from(TAG_TRANSACTION)
+            .where(TAG_TRANSACTION.TAG_ID.eq(TAGS.ID))
+            .<Long>asField()
+            .cast(Long.class);
+    Field<Long> repetitions =
+        selectCount()
+            .from(REPETITION_TAGS)
+            .where(REPETITION_TAGS.TAG_ID.eq(TAGS.ID))
+            .<Long>asField()
+            .cast(Long.class);
+    Field<Long> uses = transactions.plus(repetitions);
     return db.select(TAGS.ID, uses)
         .from(TAGS)
-        .leftJoin(TAG_TRANSACTION)
-        .on(TAG_TRANSACTION.TAG_ID.eq(TAGS.ID))
         .where(TAGS.ACCOUNT_ID.eq(account.getId()))
-        .groupBy(TAGS.ID)
         .fetchMap(TAGS.ID, uses);
   }
 
@@ -81,10 +91,18 @@ public class TagQueries {
                 .where(TAG_TRANSACTION.TAG_ID.eq(from)))
         .onConflictDoNothing()
         .execute();
+    db.insertInto(REPETITION_TAGS, REPETITION_TAGS.TAG_ID, REPETITION_TAGS.REPETITION_ID)
+        .select(
+            select(val(to), REPETITION_TAGS.REPETITION_ID)
+                .from(REPETITION_TAGS)
+                .where(REPETITION_TAGS.TAG_ID.eq(from)))
+        .onConflictDoNothing()
+        .execute();
   }
 
   public void delete(Long id) {
     db.deleteFrom(TAG_TRANSACTION).where(TAG_TRANSACTION.TAG_ID.eq(id)).execute();
+    db.deleteFrom(REPETITION_TAGS).where(REPETITION_TAGS.TAG_ID.eq(id)).execute();
     db.deleteFrom(TAGS).where(TAGS.ID.eq(id)).execute();
   }
 

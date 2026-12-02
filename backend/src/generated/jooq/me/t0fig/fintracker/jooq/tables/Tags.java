@@ -11,6 +11,8 @@ import java.util.List;
 import me.t0fig.fintracker.jooq.DefaultSchema;
 import me.t0fig.fintracker.jooq.Keys;
 import me.t0fig.fintracker.jooq.tables.Accounts.AccountsPath;
+import me.t0fig.fintracker.jooq.tables.RepetitionTags.RepetitionTagsPath;
+import me.t0fig.fintracker.jooq.tables.Repetitions.RepetitionsPath;
 import me.t0fig.fintracker.jooq.tables.TagTransaction.TagTransactionPath;
 import me.t0fig.fintracker.jooq.tables.Transactions.TransactionsPath;
 import me.t0fig.fintracker.jooq.tables.records.TagsRecord;
@@ -168,6 +170,19 @@ public class Tags extends TableImpl<TagsRecord> {
         return _accounts;
     }
 
+    private transient RepetitionTagsPath _repetitionTags;
+
+    /**
+     * Get the implicit to-many join path to the <code>repetition_tags</code>
+     * table
+     */
+    public RepetitionTagsPath repetitionTags() {
+        if (_repetitionTags == null)
+            _repetitionTags = new RepetitionTagsPath(this, null, Keys.REPETITION_TAGS__FK_REPETITION_TAGS_TAG.getInverseKey());
+
+        return _repetitionTags;
+    }
+
     private transient TagTransactionPath _tagTransaction;
 
     /**
@@ -179,6 +194,14 @@ public class Tags extends TableImpl<TagsRecord> {
             _tagTransaction = new TagTransactionPath(this, null, Keys.TAG_TRANSACTION__FK_TAG_TRANSACTION_TAG.getInverseKey());
 
         return _tagTransaction;
+    }
+
+    /**
+     * Get the implicit many-to-many join path to the <code>repetitions</code>
+     * table
+     */
+    public RepetitionsPath repetitions() {
+        return repetitionTags().repetitions();
     }
 
     /**

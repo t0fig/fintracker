@@ -80,7 +80,7 @@ public class Repetition {
         new RepetitionFrequencyDTO(
             repetitionFrequency.getFrequency(), repetitionFrequency.getValue()),
         new RepetitionEndDTO(repetitionEnd.type(), repetitionEnd.endDate(), repetitionEnd.count()),
-        transaction.toDTO(),
+        transaction.toRecurringDTO(),
         hasEndedBefore(today),
         nextDateAfter(today).orElse(null));
   }

@@ -85,7 +85,7 @@ class UserDeletionIT extends AbstractPostgresIT {
         count("select count(*) from tags where account_id = ?", tenant.accountId()),
         count("select count(*) from tag_transaction where tag_id = ?", tenant.tagId()),
         count("select count(*) from repetitions where account_id = ?", tenant.accountId()),
-        count("select count(*) from transactions where payee = ?", tenant.template()));
+        count("select count(*) from repetitions where payee = ?", tenant.template()));
   }
 
   @Test

@@ -9,6 +9,7 @@ import java.util.List;
 
 import me.t0fig.fintracker.jooq.tables.Accounts;
 import me.t0fig.fintracker.jooq.tables.Categories;
+import me.t0fig.fintracker.jooq.tables.RepetitionTags;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
 import me.t0fig.fintracker.jooq.tables.TagTransaction;
 import me.t0fig.fintracker.jooq.tables.Tags;
@@ -44,6 +45,11 @@ public class DefaultSchema extends SchemaImpl {
      * The table <code>categories</code>.
      */
     public final Categories CATEGORIES = Categories.CATEGORIES;
+
+    /**
+     * The table <code>repetition_tags</code>.
+     */
+    public final RepetitionTags REPETITION_TAGS = RepetitionTags.REPETITION_TAGS;
 
     /**
      * The table <code>repetitions</code>.
@@ -100,6 +106,7 @@ public class DefaultSchema extends SchemaImpl {
         return Arrays.asList(
             Accounts.ACCOUNTS,
             Categories.CATEGORIES,
+            RepetitionTags.REPETITION_TAGS,
             Repetitions.REPETITIONS,
             TagTransaction.TAG_TRANSACTION,
             Tags.TAGS,

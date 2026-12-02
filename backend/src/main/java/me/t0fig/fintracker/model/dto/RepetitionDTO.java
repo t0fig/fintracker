@@ -29,7 +29,7 @@ public record RepetitionDTO(
     @JsonProperty("transaction")
         @NotNull(message = "Repetition transaction is not provided!")
         @Valid
-        TransactionDTO transactionDTO,
+        RecurringTransactionDTO transactionDTO,
     Boolean ended,
     @JsonProperty("next_date")
         @Schema(
@@ -49,7 +49,7 @@ public record RepetitionDTO(
     repetition.setStartDate(startDate);
     repetition.setRepetitionFrequency(toFrequency(frequency));
     repetition.setRepetitionEnd(toEnd(endingCondition));
-    repetition.setTransaction(transactionDTO.toTransaction(today));
+    repetition.setTransaction(transactionDTO.toTransaction(startDate));
     return repetition;
   }
 

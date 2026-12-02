@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.LocalDate;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -13,10 +14,13 @@ import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
+import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
 import me.t0fig.fintracker.repository.AccountRepository;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -33,6 +37,7 @@ class TagRenameIT extends AbstractPostgresIT {
   @Autowired private AccountRepository accountRepository;
   @Autowired private TransactionService transactionService;
   @Autowired private TagService tagService;
+  @Autowired private RepetitionService repetitionService;
   @Autowired private TransactionTemplate transactions;
   @Autowired private JdbcTemplate jdbc;
 
@@ -151,6 +156,34 @@ class TagRenameIT extends AbstractPostgresIT {
 
     assertThat(tagsOf("a")).containsExactly("work");
     assertThat(countsByName()).containsExactlyEntriesOf(Map.of("work", 1L));
+  }
+
+  @Test
+  void aRecurringItemCountsAsAUseAndFollowsAMerge() {
+    Repetition rent =
+        new Repetition(
+            LocalDate.now().plusYears(1),
+            new RepetitionFrequencyMonths(1),
+            new RepetitionEndNever());
+    rent.setTransaction(
+        Transaction.builder()
+            .payee("Rent")
+            .type(TransactionType.EXPENSE)
+            .amount(money(800))
+            .date(LocalDate.now())
+            .tags(new LinkedHashSet<>(List.of(new Tag("home"))))
+            .build());
+    Long id = transactions.execute(status -> repetitionService.add(account(), rent));
+    add("a", "house");
+
+    assertThat(countsByName()).containsExactlyInAnyOrderEntriesOf(Map.of("home", 1L, "house", 1L));
+    transactions.executeWithoutResult(
+        status -> tagService.rename(tagId("home"), "house", true, account()));
+
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("house", 2L));
+    assertThat(repetitionService.getByIdAndAccount(id, account()).getTransaction().getTags())
+        .extracting(Tag::getName)
+        .containsExactly("house");
   }
 
   @Test

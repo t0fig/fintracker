@@ -14,6 +14,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
+import me.t0fig.fintracker.model.dto.RecurringTransactionDTO;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
 
 @Data
@@ -98,6 +99,16 @@ public class Transaction {
         amount,
         tags.stream().map(Tag::getName).toList(),
         date);
+  }
+
+  public RecurringTransactionDTO toRecurringDTO() {
+    return new RecurringTransactionDTO(
+        payee,
+        memo,
+        type,
+        category == null ? null : category.getId(),
+        amount,
+        tags.stream().map(Tag::getName).toList());
   }
 
   @Override

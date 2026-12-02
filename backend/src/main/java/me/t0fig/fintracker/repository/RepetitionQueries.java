@@ -4,49 +4,63 @@ import static me.t0fig.fintracker.jooq.Sequences.REPETITIONS_SEQ;
 import static me.t0fig.fintracker.jooq.Tables.ACCOUNTS;
 import static me.t0fig.fintracker.jooq.Tables.CATEGORIES;
 import static me.t0fig.fintracker.jooq.Tables.REPETITIONS;
-import static me.t0fig.fintracker.jooq.Tables.TRANSACTIONS;
+import static me.t0fig.fintracker.jooq.Tables.REPETITION_TAGS;
+import static me.t0fig.fintracker.jooq.Tables.TAGS;
 import static me.t0fig.fintracker.jooq.Tables.USERS;
+import static org.jooq.impl.DSL.multiset;
+import static org.jooq.impl.DSL.select;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import me.t0fig.fintracker.jooq.tables.records.RepetitionTagsRecord;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Repetition;
+import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
 import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
 import org.jooq.Condition;
 import org.jooq.DSLContext;
+import org.jooq.Field;
 import org.jooq.Record;
-import org.jooq.SelectField;
+import org.jooq.Record1;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class RepetitionQueries {
 
-  private static final List<SelectField<?>> ROW = rowFields();
+  private static final Field<List<String>> TAG_NAMES =
+      multiset(
+              select(TAGS.NAME)
+                  .from(REPETITION_TAGS)
+                  .join(TAGS)
+                  .on(TAGS.ID.eq(REPETITION_TAGS.TAG_ID))
+                  .where(REPETITION_TAGS.REPETITION_ID.eq(REPETITIONS.ID))
+                  .orderBy(TAGS.NAME))
+          .convertFrom(tags -> tags.map(Record1::value1));
 
   private final DSLContext db;
-  private final TransactionWriter transactionWriter;
 
-  public RepetitionQueries(DSLContext db, TransactionWriter transactionWriter) {
+  public RepetitionQueries(DSLContext db) {
     this.db = db;
-    this.transactionWriter = transactionWriter;
   }
 
   public List<Repetition> all(Account account) {
-    return select(REPETITIONS.ACCOUNT_ID.eq(account.getId()));
+    return fetch(REPETITIONS.ACCOUNT_ID.eq(account.getId()));
   }
 
   public Optional<Repetition> byId(Long id, Account account) {
-    return select(REPETITIONS.ID.eq(id).and(REPETITIONS.ACCOUNT_ID.eq(account.getId()))).stream()
+    return fetch(REPETITIONS.ID.eq(id).and(REPETITIONS.ACCOUNT_ID.eq(account.getId()))).stream()
         .findFirst();
   }
 
   public Optional<Repetition> byId(Long id) {
-    return select(REPETITIONS.ID.eq(id)).stream().findFirst();
+    return fetch(REPETITIONS.ID.eq(id)).stream().findFirst();
   }
 
   public List<Long> allIds() {
@@ -57,24 +71,31 @@ public class RepetitionQueries {
   }
 
   public Long insert(Repetition repetition, Map<String, Long> tagIds) {
-    Long template = transactionWriter.insert(null, repetition.getTransaction(), tagIds);
-    return db.insertInto(REPETITIONS)
-        .set(REPETITIONS.ID, REPETITIONS_SEQ.nextval())
-        .set(REPETITIONS.ACCOUNT_ID, repetition.getAccountId())
-        .set(REPETITIONS.TRANSACTION_ID, template)
-        .set(REPETITIONS.START_DATE, repetition.getStartDate())
-        .set(REPETITIONS.VERSION, 0L)
-        .set(REPETITIONS.FREQUENCY_UNIT, repetition.getRepetitionFrequency().getFrequency())
-        .set(REPETITIONS.FREQUENCY_VALUE, repetition.getRepetitionFrequency().getValue())
-        .set(REPETITIONS.END_TYPE, repetition.getRepetitionEnd().type())
-        .set(REPETITIONS.END_DATE, repetition.getRepetitionEnd().endDate())
-        .set(REPETITIONS.END_COUNT, repetition.getRepetitionEnd().count())
-        .returning(REPETITIONS.ID)
-        .fetchSingle(REPETITIONS.ID);
+    Transaction template = repetition.getTransaction();
+    Long id =
+        db.insertInto(REPETITIONS)
+            .set(REPETITIONS.ID, REPETITIONS_SEQ.nextval())
+            .set(REPETITIONS.ACCOUNT_ID, repetition.getAccountId())
+            .set(REPETITIONS.START_DATE, repetition.getStartDate())
+            .set(REPETITIONS.VERSION, 0L)
+            .set(REPETITIONS.FREQUENCY_UNIT, repetition.getRepetitionFrequency().getFrequency())
+            .set(REPETITIONS.FREQUENCY_VALUE, repetition.getRepetitionFrequency().getValue())
+            .set(REPETITIONS.END_TYPE, repetition.getRepetitionEnd().type())
+            .set(REPETITIONS.END_DATE, repetition.getRepetitionEnd().endDate())
+            .set(REPETITIONS.END_COUNT, repetition.getRepetitionEnd().count())
+            .set(REPETITIONS.PAYEE, template.getPayee())
+            .set(REPETITIONS.MEMO, template.getMemo())
+            .set(REPETITIONS.TYPE, template.getType())
+            .set(REPETITIONS.AMOUNT, template.getAmount())
+            .set(REPETITIONS.CATEGORY_ID, categoryId(template))
+            .returning(REPETITIONS.ID)
+            .fetchSingle(REPETITIONS.ID);
+    insertTags(id, template, tagIds);
+    return id;
   }
 
   public void update(Repetition stored, Repetition changes, Map<String, Long> tagIds) {
-    transactionWriter.update(stored.getTransaction().getId(), changes.getTransaction(), tagIds);
+    Transaction template = changes.getTransaction();
     int updated =
         db.update(REPETITIONS)
             .set(REPETITIONS.START_DATE, changes.getStartDate())
@@ -83,11 +104,20 @@ public class RepetitionQueries {
             .set(REPETITIONS.END_TYPE, changes.getRepetitionEnd().type())
             .set(REPETITIONS.END_DATE, changes.getRepetitionEnd().endDate())
             .set(REPETITIONS.END_COUNT, changes.getRepetitionEnd().count())
+            .set(REPETITIONS.PAYEE, template.getPayee())
+            .set(REPETITIONS.MEMO, template.getMemo())
+            .set(REPETITIONS.TYPE, template.getType())
+            .set(REPETITIONS.AMOUNT, template.getAmount())
+            .set(REPETITIONS.CATEGORY_ID, categoryId(template))
             .set(REPETITIONS.VERSION, REPETITIONS.VERSION.plus(1))
             .where(REPETITIONS.ID.eq(stored.getId()))
             .and(REPETITIONS.VERSION.eq(stored.getVersion()))
             .execute();
     requireCurrent(updated, stored);
+    db.deleteFrom(REPETITION_TAGS)
+        .where(REPETITION_TAGS.REPETITION_ID.eq(stored.getId()))
+        .execute();
+    insertTags(stored.getId(), template, tagIds);
   }
 
   public void recordOccurrence(Repetition repetition, LocalDate last) {
@@ -107,13 +137,40 @@ public class RepetitionQueries {
     db.deleteFrom(REPETITIONS).where(REPETITIONS.ID.eq(id)).execute();
   }
 
-  private List<Repetition> select(Condition condition) {
-    return db.select(ROW)
+  private void insertTags(Long id, Transaction template, Map<String, Long> tagIds) {
+    List<RepetitionTagsRecord> links =
+        template.getTags().stream()
+            .map(Tag::getName)
+            .distinct()
+            .map(tagIds::get)
+            .filter(tagId -> tagId != null)
+            .map(tagId -> {
+              RepetitionTagsRecord link = db.newRecord(REPETITION_TAGS);
+              link.setRepetitionId(id);
+              link.setTagId(tagId);
+              return link;
+            })
+            .toList();
+    if (!links.isEmpty()) {
+      db.batchInsert(links).execute();
+    }
+  }
+
+  private List<Repetition> fetch(Condition condition) {
+    return db.select(
+            REPETITIONS.asterisk(),
+            CATEGORIES.ID,
+            CATEGORIES.NAME,
+            CATEGORIES.GROUP_NAME,
+            CATEGORIES.KIND,
+            CATEGORIES.COLOR,
+            CATEGORIES.ICON,
+            CATEGORIES.POSITION,
+            USERS.TIME_ZONE,
+            TAG_NAMES)
         .from(REPETITIONS)
-        .join(TRANSACTIONS)
-        .on(TRANSACTIONS.ID.eq(REPETITIONS.TRANSACTION_ID))
         .leftJoin(CATEGORIES)
-        .on(CATEGORIES.ID.eq(TRANSACTIONS.CATEGORY_ID))
+        .on(CATEGORIES.ID.eq(REPETITIONS.CATEGORY_ID))
         .join(ACCOUNTS)
         .on(ACCOUNTS.ID.eq(REPETITIONS.ACCOUNT_ID))
         .join(USERS)
@@ -130,22 +187,8 @@ public class RepetitionQueries {
     }
   }
 
-  private static List<SelectField<?>> rowFields() {
-    List<SelectField<?>> fields = new ArrayList<>(TransactionQueries.ROW);
-    fields.addAll(
-        List.of(
-            REPETITIONS.ID,
-            REPETITIONS.ACCOUNT_ID,
-            REPETITIONS.START_DATE,
-            REPETITIONS.LAST_OCCURRENCE_DATE,
-            REPETITIONS.VERSION,
-            REPETITIONS.FREQUENCY_UNIT,
-            REPETITIONS.FREQUENCY_VALUE,
-            REPETITIONS.END_TYPE,
-            REPETITIONS.END_DATE,
-            REPETITIONS.END_COUNT,
-            USERS.TIME_ZONE));
-    return fields;
+  private static Long categoryId(Transaction template) {
+    return template.getCategory() == null ? null : template.getCategory().getId();
   }
 
   private static Repetition toRepetition(Record record) {
@@ -163,7 +206,22 @@ public class RepetitionQueries {
     repetition.setLastOccurrenceDate(record.get(REPETITIONS.LAST_OCCURRENCE_DATE));
     repetition.setVersion(record.get(REPETITIONS.VERSION));
     repetition.setTimeZone(record.get(USERS.TIME_ZONE));
-    repetition.setTransaction(TransactionQueries.toTransaction(record));
+    repetition.setTransaction(template(record));
     return repetition;
+  }
+
+  private static Transaction template(Record record) {
+    return Transaction.builder()
+        .payee(record.get(REPETITIONS.PAYEE))
+        .memo(record.get(REPETITIONS.MEMO))
+        .type(record.get(REPETITIONS.TYPE))
+        .amount(record.get(REPETITIONS.AMOUNT))
+        .date(record.get(REPETITIONS.START_DATE))
+        .category(TransactionQueries.category(record))
+        .tags(
+            record.get(TAG_NAMES).stream()
+                .map(Tag::new)
+                .collect(Collectors.toCollection(LinkedHashSet::new)))
+        .build();
   }
 }

@@ -4,9 +4,11 @@
 package me.t0fig.fintracker.jooq.tables.records;
 
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 import me.t0fig.fintracker.jooq.tables.Repetitions;
+import me.t0fig.fintracker.model.TransactionType;
 
 import org.jooq.Record1;
 import org.jooq.impl.UpdatableRecordImpl;
@@ -77,101 +79,157 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
     }
 
     /**
-     * Setter for <code>repetitions.transaction_id</code>.
-     */
-    public void setTransactionId(Long value) {
-        set(4, value);
-    }
-
-    /**
-     * Getter for <code>repetitions.transaction_id</code>.
-     */
-    public Long getTransactionId() {
-        return (Long) get(4);
-    }
-
-    /**
      * Setter for <code>repetitions.version</code>.
      */
     public void setVersion(Long value) {
-        set(5, value);
+        set(4, value);
     }
 
     /**
      * Getter for <code>repetitions.version</code>.
      */
     public Long getVersion() {
-        return (Long) get(5);
+        return (Long) get(4);
     }
 
     /**
      * Setter for <code>repetitions.frequency_unit</code>.
      */
     public void setFrequencyUnit(String value) {
-        set(6, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>repetitions.frequency_unit</code>.
      */
     public String getFrequencyUnit() {
-        return (String) get(6);
+        return (String) get(5);
     }
 
     /**
      * Setter for <code>repetitions.frequency_value</code>.
      */
     public void setFrequencyValue(Integer value) {
-        set(7, value);
+        set(6, value);
     }
 
     /**
      * Getter for <code>repetitions.frequency_value</code>.
      */
     public Integer getFrequencyValue() {
-        return (Integer) get(7);
+        return (Integer) get(6);
     }
 
     /**
      * Setter for <code>repetitions.end_type</code>.
      */
     public void setEndType(String value) {
-        set(8, value);
+        set(7, value);
     }
 
     /**
      * Getter for <code>repetitions.end_type</code>.
      */
     public String getEndType() {
-        return (String) get(8);
+        return (String) get(7);
     }
 
     /**
      * Setter for <code>repetitions.end_date</code>.
      */
     public void setEndDate(LocalDate value) {
-        set(9, value);
+        set(8, value);
     }
 
     /**
      * Getter for <code>repetitions.end_date</code>.
      */
     public LocalDate getEndDate() {
-        return (LocalDate) get(9);
+        return (LocalDate) get(8);
     }
 
     /**
      * Setter for <code>repetitions.end_count</code>.
      */
     public void setEndCount(Integer value) {
-        set(10, value);
+        set(9, value);
     }
 
     /**
      * Getter for <code>repetitions.end_count</code>.
      */
     public Integer getEndCount() {
-        return (Integer) get(10);
+        return (Integer) get(9);
+    }
+
+    /**
+     * Setter for <code>repetitions.payee</code>.
+     */
+    public void setPayee(String value) {
+        set(10, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.payee</code>.
+     */
+    public String getPayee() {
+        return (String) get(10);
+    }
+
+    /**
+     * Setter for <code>repetitions.memo</code>.
+     */
+    public void setMemo(String value) {
+        set(11, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.memo</code>.
+     */
+    public String getMemo() {
+        return (String) get(11);
+    }
+
+    /**
+     * Setter for <code>repetitions.type</code>.
+     */
+    public void setType(TransactionType value) {
+        set(12, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.type</code>.
+     */
+    public TransactionType getType() {
+        return (TransactionType) get(12);
+    }
+
+    /**
+     * Setter for <code>repetitions.amount</code>.
+     */
+    public void setAmount(BigDecimal value) {
+        set(13, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.amount</code>.
+     */
+    public BigDecimal getAmount() {
+        return (BigDecimal) get(13);
+    }
+
+    /**
+     * Setter for <code>repetitions.category_id</code>.
+     */
+    public void setCategoryId(Long value) {
+        set(14, value);
+    }
+
+    /**
+     * Getter for <code>repetitions.category_id</code>.
+     */
+    public Long getCategoryId() {
+        return (Long) get(14);
     }
 
     // -------------------------------------------------------------------------
@@ -197,20 +255,24 @@ public class RepetitionsRecord extends UpdatableRecordImpl<RepetitionsRecord> {
     /**
      * Create a detached, initialised RepetitionsRecord
      */
-    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long transactionId, Long version, String frequencyUnit, Integer frequencyValue, String endType, LocalDate endDate, Integer endCount) {
+    public RepetitionsRecord(Long id, LocalDate startDate, LocalDate lastOccurrenceDate, Long accountId, Long version, String frequencyUnit, Integer frequencyValue, String endType, LocalDate endDate, Integer endCount, String payee, String memo, TransactionType type, BigDecimal amount, Long categoryId) {
         super(Repetitions.REPETITIONS);
 
         setId(id);
         setStartDate(startDate);
         setLastOccurrenceDate(lastOccurrenceDate);
         setAccountId(accountId);
-        setTransactionId(transactionId);
         setVersion(version);
         setFrequencyUnit(frequencyUnit);
         setFrequencyValue(frequencyValue);
         setEndType(endType);
         setEndDate(endDate);
         setEndCount(endCount);
+        setPayee(payee);
+        setMemo(memo);
+        setType(type);
+        setAmount(amount);
+        setCategoryId(categoryId);
         resetTouchedOnNotNull();
     }
 }

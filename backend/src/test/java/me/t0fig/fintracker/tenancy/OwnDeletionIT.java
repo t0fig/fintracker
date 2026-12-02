@@ -105,7 +105,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
   }
 
   @Test
-  void deletingARepetitionRemovesItAndItsTemplateButKeepsItsOccurrences() {
+  void deletingARepetitionRemovesItButKeepsItsOccurrences() {
     Long repetitionId =
         transactions.execute(status -> {
           Repetition repetition =
@@ -117,15 +117,12 @@ class OwnDeletionIT extends AbstractPostgresIT {
           return repetitionService.add(account(), repetition);
         });
 
-    Long templateId =
-        jdbc.queryForObject(
-            "select transaction_id from repetitions where id = ?", Long.class, repetitionId);
-
     transactions.executeWithoutResult(
         status -> repetitionService.deleteByIdAndAccount(repetitionId, account()));
 
     assertThat(count("select count(*) from repetitions where id = ?", repetitionId)).isZero();
-    assertThat(count("select count(*) from transactions where id = ?", templateId)).isZero();
+    assertThat(count("select count(*) from repetition_tags where repetition_id = ?", repetitionId))
+        .isZero();
     assertThat(count("select count(*) from transactions where account_id = ?", accountId))
         .isEqualTo(2);
   }
@@ -151,11 +148,10 @@ class OwnDeletionIT extends AbstractPostgresIT {
           repetition.setTransaction(template);
           return repetitionService.add(account(), repetition);
         });
-    Long templateId =
-        jdbc.queryForObject(
-            "select transaction_id from repetitions where id = ?", Long.class, repetitionId);
     assertThat(count("select count(*) from transactions where category_id = ?", groceriesId))
-        .isEqualTo(2);
+        .isOne();
+    assertThat(count("select count(*) from repetitions where category_id = ?", groceriesId))
+        .isOne();
 
     transactions.executeWithoutResult(
         status -> categoryService.deleteByIdAndAccount(groceriesId, account()));
@@ -163,10 +159,14 @@ class OwnDeletionIT extends AbstractPostgresIT {
     assertThat(count("select count(*) from categories where id = ?", groceriesId)).isZero();
     assertThat(
             count(
-                "select count(*) from transactions where id in (?, ?) and category_id is null",
-                transactionId,
-                templateId))
-        .isEqualTo(2);
+                "select count(*) from transactions where id = ? and category_id is null",
+                transactionId))
+        .isOne();
+    assertThat(
+            count(
+                "select count(*) from repetitions where id = ? and category_id is null",
+                repetitionId))
+        .isOne();
   }
 
   private Long categoryId(String name) {

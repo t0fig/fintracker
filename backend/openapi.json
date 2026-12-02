@@ -2181,6 +2181,41 @@
           }
         }
       },
+      "RecurringTransactionDTO" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "number",
+            "exclusiveMaximum" : 100000000000000000
+          },
+          "category_id" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "memo" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "payee" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "tags" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 255,
+              "minLength" : 0
+            }
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "income", "expense" ]
+          }
+        }
+      },
       "RepetitionDTO" : {
         "type" : "object",
         "properties" : {
@@ -2206,7 +2241,7 @@
             "format" : "date"
           },
           "transaction" : {
-            "$ref" : "#/components/schemas/TransactionDTO"
+            "$ref" : "#/components/schemas/RecurringTransactionDTO"
           }
         },
         "required" : [ "ending_condition", "frequency", "start_date", "transaction" ]
