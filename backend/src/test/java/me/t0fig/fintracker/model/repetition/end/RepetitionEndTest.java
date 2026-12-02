@@ -1,10 +1,10 @@
-package me.t0fig.fintracker.model.repetition_end;
+package me.t0fig.fintracker.model.repetition.end;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyDays;
 import org.junit.jupiter.api.Test;
 
 class RepetitionEndTest {

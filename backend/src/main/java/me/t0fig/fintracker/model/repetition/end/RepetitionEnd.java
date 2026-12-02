@@ -1,8 +1,8 @@
-package me.t0fig.fintracker.model.repetition_end;
+package me.t0fig.fintracker.model.repetition.end;
 
 import java.time.LocalDate;
 import me.t0fig.fintracker.exception.InvalidInputException;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequency;
 
 public abstract class RepetitionEnd {
 

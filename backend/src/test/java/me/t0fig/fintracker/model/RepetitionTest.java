@@ -6,13 +6,13 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyDays;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyMonths;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyYears;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEnd;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndAfterXTimes;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndDate;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyDays;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyMonths;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyYears;
 import org.junit.jupiter.api.Test;
 
 class RepetitionTest {

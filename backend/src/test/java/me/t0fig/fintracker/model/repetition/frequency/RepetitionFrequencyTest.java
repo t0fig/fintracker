@@ -1,4 +1,4 @@
-package me.t0fig.fintracker.model.repetition_frequency;
+package me.t0fig.fintracker.model.repetition.frequency;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

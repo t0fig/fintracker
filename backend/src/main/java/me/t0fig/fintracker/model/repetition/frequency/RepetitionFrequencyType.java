@@ -1,4 +1,4 @@
-package me.t0fig.fintracker.model.repetition_frequency;
+package me.t0fig.fintracker.model.repetition.frequency;
 
 public enum RepetitionFrequencyType {
   DAYS,

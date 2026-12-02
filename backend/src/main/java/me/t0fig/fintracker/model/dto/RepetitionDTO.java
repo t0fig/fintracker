@@ -1,9 +1,9 @@
 package me.t0fig.fintracker.model.dto;
 
-import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.DAYS;
-import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.MONTHS;
-import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.WEEKS;
-import static me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequencyType.YEARS;
+import static me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyType.DAYS;
+import static me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyType.MONTHS;
+import static me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyType.WEEKS;
+import static me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequencyType.YEARS;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,11 +12,11 @@ import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Repetition;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndAfterXTimes;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndDate;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEndNever;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEnd;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndAfterXTimes;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndDate;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEndNever;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequency;
 
 public record RepetitionDTO(
     Long id,

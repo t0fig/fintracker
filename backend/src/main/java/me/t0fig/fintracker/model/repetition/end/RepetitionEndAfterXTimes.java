@@ -1,9 +1,9 @@
-package me.t0fig.fintracker.model.repetition_end;
+package me.t0fig.fintracker.model.repetition.end;
 
 import java.time.LocalDate;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequency;
 
 @Getter
 @EqualsAndHashCode(callSuper = false)

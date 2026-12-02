@@ -10,8 +10,8 @@ import lombok.NoArgsConstructor;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
 import me.t0fig.fintracker.model.dto.RepetitionEndDTO;
 import me.t0fig.fintracker.model.dto.RepetitionFrequencyDTO;
-import me.t0fig.fintracker.model.repetition_end.RepetitionEnd;
-import me.t0fig.fintracker.model.repetition_frequency.RepetitionFrequency;
+import me.t0fig.fintracker.model.repetition.end.RepetitionEnd;
+import me.t0fig.fintracker.model.repetition.frequency.RepetitionFrequency;
 
 @Data
 @NoArgsConstructor
