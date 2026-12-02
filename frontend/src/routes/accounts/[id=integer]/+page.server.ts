@@ -3,6 +3,7 @@ import type { Actions, PageServerLoad } from "./$types";
 import { accountSchema } from "#lib/utils/schemas.ts";
 import { getAccessToken, safeReturnPath } from "#lib/utils/session.ts";
 import { invalid, loadOrFail, submit, unconfirmed } from "#lib/utils/actions.ts";
+import { accountOf } from "#lib/utils/accountPaths.ts";
 import { withParams } from "#lib/utils/flash.ts";
 import { getAccount, removeAccount, renameAccount } from "#lib/utils/accountRequests.ts";
 
@@ -27,7 +28,7 @@ export const actions = {
       "Account saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, withParams(backTo(event.url), { saved: "account-modified" }));
+    redirect(303, withParams(backTo(event.url), { saved: "account-modified" }, "/"));
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);
@@ -40,6 +41,8 @@ export const actions = {
       "Account deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/?saved=account-deleted");
+    const back = backTo(event.url);
+    const gone = accountOf(back) === Number(event.params.id);
+    redirect(303, withParams(gone ? "/" : back, { saved: "account-deleted" }, "/"));
   }
 } satisfies Actions;

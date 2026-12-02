@@ -19,6 +19,7 @@
   import RepetitionFields from "#lib/components/RepetitionFields.svelte";
   import { repetitionFromValues } from "#lib/utils/builders.ts";
   import { createForm, dialogForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
 
   type Result =
     | {
@@ -77,7 +78,7 @@
       />
     {/if}
     <FormFooter
-      cancelHref={resolve("/recurring")}
+      cancelHref={resolve("/a/[account=integer]/recurring", { account: pageAccount() })}
       deletion={data.repetition
         ? {
             formId: `${id}-delete`,

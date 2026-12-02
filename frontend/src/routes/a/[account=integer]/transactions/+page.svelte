@@ -109,7 +109,9 @@
 
   const openDialog = openTransactionDialog;
 
-  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
+  const currency = $derived(data.activeAccount.currency);
+  const account = $derived(String(data.activeAccount.id));
+  const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   const days = $derived(groupByDay(data.transactions));
   const net = $derived(data.income - data.spending);
@@ -119,7 +121,7 @@
   const href = (filter: Filter, extra: Record<string, string> = {}) => {
     const query = filterQuery(filter);
     for (const [key, value] of [...keep, ...Object.entries(extra)]) query.set(key, value);
-    return resolve("/transactions") + (query.size ? `?${query}` : "");
+    return list + (query.size ? `?${query}` : "");
   };
   const atMonth = (month: string) =>
     href({ ...data.filter, month: month === thisMonth ? "" : month, start: "", end: "" });
@@ -182,8 +184,7 @@
       {#if data.selecting}
         <Button
           class="min-w-24"
-          href={resolve("/transactions") +
-            (filterQuery(data.filter).size ? `?${filterQuery(data.filter)}` : "")}
+          href={list + (filterQuery(data.filter).size ? `?${filterQuery(data.filter)}` : "")}
         >
           Done
         </Button>
@@ -202,19 +203,29 @@
           <span>Import, export</span>
         {/snippet}
         <p class="menu-label">Import</p>
-        <a class="menu-item" href={resolve("/import")}>
+        <a class="menu-item" href={resolve("/a/[account=integer]/import", { account })}>
           <Landmark aria-hidden="true" size={16} /> Bank statement
         </a>
-        <a class="menu-item" href="{resolve('/import')}#fintracker-heading">
+        <a
+          class="menu-item"
+          href="{resolve('/a/[account=integer]/import', { account })}#fintracker-heading"
+        >
           <FileUp aria-hidden="true" size={16} /> Restore a Fintracker export
         </a>
         <hr />
         <p class="menu-label">Export the transactions shown</p>
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query -->
-        <a class="menu-item" href={resolve("/transactions/pdf") + `?${filterQuery(data.filter)}`}>
+        <a
+          class="menu-item"
+          href={resolve("/a/[account=integer]/transactions/pdf", { account }) +
+            `?${filterQuery(data.filter)}`}
+        >
           <FileText aria-hidden="true" size={16} /> PDF report
         </a>
-        <form action={resolve("/transactions/csv")} class="flex flex-col gap-2" method="post">
+        <form
+          action={resolve("/a/[account=integer]/transactions/csv", { account })}
+          class="flex flex-col gap-2"
+          method="post"
+        >
           {#each filterEntries(data.filter) as [name, value], index (index)}
             <input {name} type="hidden" {value} />
           {/each}
@@ -239,7 +250,9 @@
       </Menu>
       <Button
         class="hidden lg:inline-flex"
-        href="{resolve('/transactions/add')}?from={encodeURIComponent(returnTo)}"
+        href="{resolve('/a/[account=integer]/transactions/add', {
+          account
+        })}?from={encodeURIComponent(returnTo)}"
         onclick={openDialog}
         variant="primary"
       >
@@ -297,7 +310,7 @@
         {/each}
       </nav>
       <hr />
-      <form action={resolve("/transactions")} class="flex flex-col gap-3 p-2" method="get">
+      <form action={list} class="flex flex-col gap-3 p-2" method="get">
         <p class="menu-label px-0">Custom range</p>
         {#each keep as [name, value] (name)}
           <input {name} type="hidden" {value} />
@@ -351,7 +364,7 @@
   </div>
 
   <div class="flex flex-col gap-2">
-    <form action={resolve("/transactions")} class="relative" method="get" role="search">
+    <form action={list} class="relative" method="get" role="search">
       {#each keep as [name, value] (name)}
         <input {name} type="hidden" {value} />
       {/each}
@@ -525,7 +538,8 @@
                       row.type
                     )}, {category?.name ?? 'uncategorized'}, edit"
                     class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                    href="{resolve('/transactions/modify/[id=integer]', {
+                    href="{resolve('/a/[account=integer]/transactions/modify/[id=integer]', {
+                      account,
                       id: String(row.id)
                     })}?from={encodeURIComponent(returnTo)}"
                     onclick={openDialog}
@@ -569,7 +583,11 @@
             title="No transactions here"
           >
             {#snippet action()}
-              <Button href={resolve("/transactions/add")} onclick={openDialog} variant="primary">
+              <Button
+                href={resolve("/a/[account=integer]/transactions/add", { account })}
+                onclick={openDialog}
+                variant="primary"
+              >
                 Add transaction
               </Button>
             {/snippet}

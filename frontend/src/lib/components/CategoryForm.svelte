@@ -11,6 +11,7 @@
   import CategoryFields from "#lib/components/CategoryFields.svelte";
   import FormFooter from "#lib/components/FormFooter.svelte";
   import { createForm, dialogForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
 
   type Result =
     | {
@@ -66,7 +67,7 @@
       />
     {/if}
     <FormFooter
-      cancelHref="{resolve('/settings')}#categories"
+      cancelHref="{resolve('/a/[account=integer]/settings', { account: pageAccount() })}#categories"
       deletion={data.category
         ? {
             formId: `${id}-delete`,

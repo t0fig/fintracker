@@ -5,7 +5,7 @@
   import Menu from "#lib/ui/Menu.svelte";
   import { openDialog } from "#lib/utils/dialog.ts";
 
-  const current = $derived(page.data.currentAccount);
+  const current = $derived(page.data.activeAccount);
   const accounts = $derived(page.data.accounts ?? []);
   const returnTo = $derived(page.url.pathname + page.url.search);
 </script>

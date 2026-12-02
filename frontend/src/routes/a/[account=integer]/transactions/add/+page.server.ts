@@ -37,11 +37,15 @@ export const actions = {
     const id = Number(await outcome.response.json().catch(() => 0));
     redirect(
       303,
-      withParams(form.get("from"), {
-        saved: "added",
-        similar: result.data.category_id && id > 0 ? String(id) : undefined,
-        on: result.data.date
-      })
+      withParams(
+        form.get("from"),
+        {
+          saved: "added",
+          similar: result.data.category_id && id > 0 ? String(id) : undefined,
+          on: result.data.date
+        },
+        `/a/${event.params.account}/transactions`
+      )
     );
   }
 } satisfies Actions;

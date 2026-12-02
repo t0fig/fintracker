@@ -1,6 +1,5 @@
 import { API } from "$app/env/private";
 import { getRequestEvent } from "$app/server";
-import { ApiError, parseApiError } from "#lib/utils/apiError.ts";
 import { ACCOUNT_SCOPED } from "#lib/utils/accountScope.ts";
 
 const TIMEOUT_MS = 30_000;
@@ -22,21 +21,15 @@ const send = (method: string, path: string, accessToken: string, body?: unknown)
   });
 };
 
-const currentAccountId = async (accessToken: string): Promise<number> => {
-  const res = await send("GET", "/user/current-account", accessToken);
-  if (!res.ok) throw new ApiError(res.status, parseApiError(await res.text()));
-  return (await res.json()).id;
-};
-
-const withAccount = async (path: string, accessToken: string) => {
+const withAccount = (path: string) => {
   if (!ACCOUNT_SCOPED.test(path)) return path;
-  const { locals } = getRequestEvent();
-  locals.accountId ??= currentAccountId(accessToken);
-  return `/accounts/${await locals.accountId}${path}`;
+  const { account } = getRequestEvent().params as { account?: string };
+  if (!account) throw new Error(`${path} needs an account in the page URL`);
+  return `/accounts/${account}${path}`;
 };
 
-const request = async (method: string, path: string, accessToken: string, body?: unknown) =>
-  send(method, await withAccount(path, accessToken), accessToken, body);
+const request = (method: string, path: string, accessToken: string, body?: unknown) =>
+  send(method, withAccount(path), accessToken, body);
 
 export const get = (path: string, accessToken: string) => request("GET", path, accessToken);
 

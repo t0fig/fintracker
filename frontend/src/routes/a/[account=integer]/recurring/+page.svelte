@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { PageData } from "./$types";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
   import { Repeat } from "@lucide/svelte";
   import type { Repetition } from "#lib/api.ts";
   import Amount from "#lib/ui/Amount.svelte";
@@ -17,7 +16,8 @@
 
   let { data }: { data: PageData } = $props();
 
-  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
+  const currency = $derived(data.activeAccount.currency);
+  const account = $derived(String(data.activeAccount.id));
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   const sections = $derived(byNextDate(data.repetitions));
   const perMonth = $derived(monthlyTotals(data.repetitions, data.categories));
@@ -44,7 +44,7 @@
     {#snippet actions()}
       <Button
         class="hidden lg:inline-flex"
-        href={resolve("/recurring/add")}
+        href={resolve("/a/[account=integer]/recurring/add", { account })}
         onclick={openDialog}
         variant="primary"
       >
@@ -89,7 +89,10 @@
                 "flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
                 !row.next_date && "opacity-70"
               ]}
-              href={resolve("/recurring/modify/[id=integer]", { id: String(row.id) })}
+              href={resolve("/a/[account=integer]/recurring/modify/[id=integer]", {
+                account,
+                id: String(row.id)
+              })}
               onclick={openDialog}
             >
               <CategoryIcon {category} />
@@ -118,7 +121,11 @@
         title="Nothing recurring yet"
       >
         {#snippet action()}
-          <Button href={resolve("/recurring/add")} onclick={openDialog} variant="primary">
+          <Button
+            href={resolve("/a/[account=integer]/recurring/add", { account })}
+            onclick={openDialog}
+            variant="primary"
+          >
             Add recurring
           </Button>
         {/snippet}

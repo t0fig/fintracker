@@ -30,6 +30,7 @@
   import { transactionFromValues } from "#lib/utils/builders.ts";
   import { createForm, MESSAGES_ID } from "#lib/utils/forms.svelte.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
   import { todayIso } from "#lib/utils/period.ts";
   import { safeReturnPath } from "#lib/utils/session.ts";
 
@@ -51,7 +52,9 @@
   // svelte-ignore state_referenced_locally
   const messagesId = onDone ? "dialog-messages" : MESSAGES_ID;
   const editing = $derived(Boolean(data.transaction));
-  const from = $derived(safeReturnPath(page.url.searchParams.get("from")) ?? "/transactions");
+  const from = $derived(
+    safeReturnPath(page.url.searchParams.get("from")) ?? `/a/${pageAccount()}/transactions`
+  );
 
   let failure: TransactionFormResult = $state();
   const shown = $derived(failure ?? form);
@@ -98,7 +101,9 @@
     {#if data.transaction}
       <Button
         class="self-start"
-        href="{resolve('/recurring/add')}?from={data.transaction.id}"
+        href="{resolve('/a/[account=integer]/recurring/add', {
+          account: pageAccount()
+        })}?from={data.transaction.id}"
         onclick={openDialog}
         size="sm"
         variant="ghost"

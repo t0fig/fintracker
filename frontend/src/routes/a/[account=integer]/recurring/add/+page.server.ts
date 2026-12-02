@@ -52,6 +52,6 @@ export const actions = {
       "Recurring transaction added."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/recurring?saved=added");
+    redirect(303, `/a/${event.params.account}/recurring?saved=added`);
   }
 } satisfies Actions;

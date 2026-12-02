@@ -50,7 +50,10 @@ export const actions = {
       : { successMsg: "" };
     if (isActionFailure(outcome)) return outcome;
     if (event.request.headers.get("x-sveltekit-action") !== "true") {
-      redirect(303, `/settings?reorder=1#category-${Number(form.get("id"))}`);
+      redirect(
+        303,
+        `/a/${event.params.account}/settings?reorder=1#category-${Number(form.get("id"))}`
+      );
     }
     return { moved: true };
   },
@@ -66,7 +69,7 @@ export const actions = {
         ? fail(status, { data: data.data, errors: [{ field: "name", message: data.errorMsg }] })
         : outcome;
     }
-    redirect(303, "/settings?saved=tag-added");
+    redirect(303, `/a/${event.params.account}/settings?saved=tag-added`);
   },
   renameTag: async (event) => {
     const accessToken = getAccessToken(event);
@@ -89,7 +92,10 @@ export const actions = {
       }
       return fail(res.status >= 500 ? 502 : res.status, { renaming: id, errorMsg: message });
     }
-    redirect(303, `/settings?saved=${merge ? "tag-merged" : "tag-renamed"}`);
+    redirect(
+      303,
+      `/a/${event.params.account}/settings?saved=${merge ? "tag-merged" : "tag-renamed"}`
+    );
   },
   removeTag: async (event) => {
     const accessToken = getAccessToken(event);
@@ -98,6 +104,6 @@ export const actions = {
     if (unconfirmed(form)) return fail(409, { confirmDelete: id });
     const outcome = await submit(form, () => removeTag(id, accessToken), "");
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/settings?saved=tag-deleted");
+    redirect(303, `/a/${event.params.account}/settings?saved=tag-deleted`);
   }
 } satisfies Actions;

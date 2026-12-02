@@ -7,7 +7,8 @@ import { getAccessToken, safeReturnPath, tokenUsername } from "#lib/utils/sessio
 
 export const load: LayoutServerLoad = async (event) => {
   const signedIn = event.locals.session !== null;
-  let currentAccount: Account | undefined;
+  const routeAccount = event.params.account ? Number(event.params.account) : undefined;
+  let activeAccount: Account | undefined;
   let accounts: Account[] = [];
   let username: string | undefined;
   let prompt: Prompt | undefined;
@@ -30,11 +31,16 @@ export const load: LayoutServerLoad = async (event) => {
           });
         }
       }
-      [currentAccount, accounts, prompt] = await Promise.all([
-        getCurrentAccount(accessToken),
+      let current: Account | undefined;
+      [accounts, current, prompt] = await Promise.all([
         getAccounts(accessToken),
-        readPrompt(params, accessToken)
+        routeAccount ? undefined : getCurrentAccount(accessToken),
+        routeAccount ? readPrompt(params, accessToken) : undefined
       ]);
+      activeAccount =
+        current ??
+        accounts.find(({ id }) => id === routeAccount) ??
+        (await getCurrentAccount(accessToken));
     } catch (error) {
       console.error("Loading the accounts failed:", error);
     }
@@ -42,7 +48,7 @@ export const load: LayoutServerLoad = async (event) => {
   return {
     signedIn,
     username,
-    currentAccount,
+    activeAccount,
     accounts,
     prompt,
     returnTo: safeReturnPath(event.url.searchParams.get("returnTo")),

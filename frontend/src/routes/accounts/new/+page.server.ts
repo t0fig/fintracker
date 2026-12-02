@@ -17,6 +17,7 @@ export const actions = {
     const form = await event.request.formData();
     const result = accountSchema.safeParse(form);
     if (!result.success) return invalid(form, result.error.issues);
+    let id: number;
     try {
       const created = await addAccount(result.data.name, result.data.currency, accessToken);
       if (!created.ok) {
@@ -25,11 +26,12 @@ export const actions = {
           errorMsg: parseApiError(await created.text())
         });
       }
-      const switched = await switchAccount(Number(await created.json()), accessToken);
+      id = Number(await created.json());
+      const switched = await switchAccount(id, accessToken);
       if (!switched.ok) throw new Error(`Switching failed with ${switched.status}`);
     } catch (cause) {
       return failed(form, cause);
     }
-    redirect(303, "/?saved=account-added");
+    redirect(303, `/a/${id}?saved=account-added`);
   }
 } satisfies Actions;

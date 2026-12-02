@@ -1,5 +1,7 @@
+const HOME = /^(\/a\/\d+)?\/?$/;
+
 export const navCurrent = (path: string, href: string): "page" | "true" | undefined => {
-  const target = new URL(href, `http://app${path}`).pathname;
+  const target = new URL(href, `http://app${path}`).pathname.replace(/(.)\/$/, "$1");
   if (path === target) return "page";
-  return target !== "/" && path.startsWith(`${target}/`) ? "true" : undefined;
+  return !HOME.test(target) && path.startsWith(`${target}/`) ? "true" : undefined;
 };

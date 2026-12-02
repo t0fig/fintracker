@@ -99,7 +99,14 @@ export const actions = {
       "Category updated."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, withParams(form.get("return_to"), { saved: "categorised" }));
+    redirect(
+      303,
+      withParams(
+        form.get("return_to"),
+        { saved: "categorised" },
+        `/a/${event.params.account}/transactions`
+      )
+    );
   },
   similar: async (event) => {
     const accessToken = getAccessToken(event);
@@ -128,7 +135,14 @@ export const actions = {
       "Category updated."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, withParams(form.get("return_to"), { saved: "categorised" }));
+    redirect(
+      303,
+      withParams(
+        form.get("return_to"),
+        { saved: "categorised" },
+        `/a/${event.params.account}/transactions`
+      )
+    );
   },
   undo: async (event) => {
     const accessToken = getAccessToken(event);
@@ -150,6 +164,13 @@ export const actions = {
       "Transaction restored."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, withParams(form.get("return_to"), { saved: "restored" }));
+    redirect(
+      303,
+      withParams(
+        form.get("return_to"),
+        { saved: "restored" },
+        `/a/${event.params.account}/transactions`
+      )
+    );
   }
 } satisfies Actions;

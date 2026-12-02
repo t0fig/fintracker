@@ -8,10 +8,11 @@
     type TransactionFormData
   } from "#lib/components/TransactionForm.svelte";
   import Dialog from "#lib/ui/Dialog.svelte";
+  import { continuePath } from "#lib/utils/accountPaths.ts";
   import type { DialogKind } from "#lib/utils/dialog.ts";
   import { PROMPT_PARAMS } from "#lib/utils/flash.ts";
 
-  let pending: { kind: DialogKind; params: URLSearchParams } | undefined;
+  let pending: { kind: DialogKind; location: string } | undefined;
 
   const dialog = $derived(page.state.dialog);
   const action = $derived(dialog ? new URL(dialog.href, page.url.origin).pathname : "");
@@ -30,15 +31,17 @@
 
   const done = (location: string) => {
     if (!dialog) return;
-    pending = { kind: dialog.kind, params: new URL(location, page.url.origin).searchParams };
+    pending = { kind: dialog.kind, location };
     close();
   };
 
   $effect(() => {
     if (page.state.dialog || !pending) return;
-    const { kind, params } = pending;
+    const { kind, location } = pending;
     pending = undefined;
-    const url = new URL(page.url.href);
+    const params = new URL(location, page.url.origin).searchParams;
+    const path = continuePath(page.url.pathname, location);
+    const url = new URL(path === page.url.pathname ? page.url.href : path, page.url.origin);
     const saved = params.get("saved");
     for (const name of PROMPT_PARAMS) {
       const value =

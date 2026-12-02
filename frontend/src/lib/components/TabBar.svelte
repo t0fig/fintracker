@@ -3,20 +3,35 @@
   import { House, Plus, Receipt, Repeat, Settings } from "@lucide/svelte";
   import { resolve } from "$app/paths";
   import { navigating, page } from "$app/state";
+  import { sectionOf } from "#lib/utils/accountPaths.ts";
   import { navCurrent } from "#lib/utils/nav.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
 
   type Item = { href: string; label: string; icon: Component };
 
-  const before: Item[] = [
-    { href: resolve("/"), label: "Home", icon: House },
-    { href: resolve("/transactions"), label: "Transactions", icon: Receipt }
-  ];
-  const after: Item[] = [
-    { href: resolve("/recurring"), label: "Recurring", icon: Repeat },
-    { href: resolve("/settings"), label: "Settings", icon: Settings }
-  ];
-  const recurring = $derived(page.url.pathname.startsWith("/recurring"));
+  const account = $derived(pageAccount());
+  const before: Item[] = $derived([
+    { href: resolve("/a/[account=integer]", { account }), label: "Home", icon: House },
+    {
+      href: resolve("/a/[account=integer]/transactions", { account }),
+      label: "Transactions",
+      icon: Receipt
+    }
+  ]);
+  const after: Item[] = $derived([
+    {
+      href: resolve("/a/[account=integer]/recurring", { account }),
+      label: "Recurring",
+      icon: Repeat
+    },
+    {
+      href: resolve("/a/[account=integer]/settings", { account }),
+      label: "Settings",
+      icon: Settings
+    }
+  ]);
+  const recurring = $derived(sectionOf(page.url.pathname) === "recurring");
   const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>
 
@@ -24,13 +39,15 @@
   aria-label="Main"
   class="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
 >
-  {#each before as item (item.href)}
+  {#each before as item (item.label)}
     {@render tab(item)}
   {/each}
   <a
     aria-label={recurring ? "Add recurring transaction" : "Add transaction"}
     class="flex flex-col items-center justify-center py-1.5"
-    href={recurring ? resolve("/recurring/add") : resolve("/transactions/add")}
+    href={recurring
+      ? resolve("/a/[account=integer]/recurring/add", { account })
+      : resolve("/a/[account=integer]/transactions/add", { account })}
     onclick={openDialog}
     title={recurring ? "Add recurring transaction" : "Add transaction"}
   >
@@ -38,7 +55,7 @@
       <Plus aria-hidden="true" size={22} />
     </span>
   </a>
-  {#each after as item (item.href)}
+  {#each after as item (item.label)}
     {@render tab(item)}
   {/each}
 </nav>

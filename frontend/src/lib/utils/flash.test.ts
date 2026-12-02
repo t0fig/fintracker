@@ -4,28 +4,31 @@ import { decodeUndo, encodeUndo } from "#lib/utils/undo.ts";
 
 describe("flashMessage", () => {
   it("reads the key for the page it lands on", () => {
-    expect(flashMessage("/transactions", "added")).toBe("Transaction added.");
-    expect(flashMessage("/recurring", "added")).toBe("Recurring transaction added.");
-    expect(flashMessage("/settings", "tag-merged")).toBe("Tags merged.");
+    expect(flashMessage("/a/5/transactions", "added")).toBe("Transaction added.");
+    expect(flashMessage("/a/5/recurring", "added")).toBe("Recurring transaction added.");
+    expect(flashMessage("/a/5/settings", "tag-merged")).toBe("Tags merged.");
   });
 
   it("knows the dialog keys on any page and nothing else", () => {
-    expect(flashMessage("/", "category-added")).toBe("Category added.");
-    expect(flashMessage("/", "nonsense")).toBeUndefined();
-    expect(flashMessage("/", null)).toBeUndefined();
+    expect(flashMessage("/a/5", "category-added")).toBe("Category added.");
+    expect(flashMessage("/a/5", "added")).toBe("Transaction added.");
+    expect(flashMessage("/a/5", "nonsense")).toBeUndefined();
+    expect(flashMessage("/a/5", null)).toBeUndefined();
   });
 });
 
 describe("withParams", () => {
+  const list = "/a/5/transactions";
+
   it("replaces the prompt parameters and keeps the rest", () => {
     expect(
-      withParams("/transactions?month=all&saved=added&similar=3", { saved: "categorised" })
-    ).toBe("/transactions?month=all&saved=categorised");
+      withParams(`${list}?month=all&saved=added&similar=3`, { saved: "categorised" }, list)
+    ).toBe(`${list}?month=all&saved=categorised`);
   });
 
   it("only returns into the app", () => {
-    expect(withParams("//evil.example/x", { saved: "added" })).toBe("/transactions?saved=added");
-    expect(withParams("https://evil.example", {})).toBe("/transactions");
+    expect(withParams("//evil.example/x", { saved: "added" }, list)).toBe(`${list}?saved=added`);
+    expect(withParams("https://evil.example", {}, list)).toBe(list);
   });
 });
 

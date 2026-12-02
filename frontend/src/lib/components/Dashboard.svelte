@@ -20,6 +20,7 @@
 
   let {
     data,
+    account,
     currency
   }: {
     data: {
@@ -39,6 +40,7 @@
       uncategorised: number;
     };
     currency: string;
+    account: string;
   } = $props();
 
   const money = (value: number) => formatMoney(value, currency);
@@ -47,16 +49,18 @@
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   const net = $derived(data.income - data.spending);
   const categoryOf = (id: number | null) => (id === null ? undefined : categoryById.get(id));
-  const filterHref = (filter: string) =>
-    `${resolve("/transactions")}?${new URLSearchParams({ category_id: filter })}`;
+  const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
+  const addTransaction = $derived(resolve("/a/[account=integer]/transactions/add", { account }));
+  const filterHref = (filter: string) => `${list}?${new URLSearchParams({ category_id: filter })}`;
 </script>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader description="Your month so far" title={monthLabel(data.month)}>
     {#snippet actions()}
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
       <Button
         class="hidden lg:inline-flex"
-        href={resolve("/transactions/add")}
+        href={addTransaction}
         onclick={openTransactionDialog}
         variant="primary"
       >
@@ -70,7 +74,7 @@
       <h2>Get started</h2>
       <p class="mt-1 text-muted">Three steps to a month you can read at a glance.</p>
       <ol class="mt-4 grid gap-3 sm:grid-cols-3">
-        {#each [{ href: resolve("/transactions/add"), icon: Plus, title: "Add a transaction", text: "Amount, name and a category." }, { href: resolve("/import"), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: `${resolve("/settings")}#categories`, icon: Shapes, title: "Review categories", text: "Rename, recolor or add your own." }] as step, index (step.href)}
+        {#each [{ href: addTransaction, icon: Plus, title: "Add a transaction", text: "Amount, name and a category." }, { href: resolve( "/a/[account=integer]/import", { account } ), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: `${resolve("/a/[account=integer]/settings", { account })}#categories`, icon: Shapes, title: "Review categories", text: "Rename, recolor or add your own." }] as step, index (step.href)}
           <li>
             <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved above -->
             <a
@@ -95,9 +99,10 @@
     </Card>
   {:else}
     {#if data.uncategorised > 0}
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
       <a
         class="card flex items-center gap-3 p-3 hover:bg-subtle"
-        href="{resolve('/transactions')}?month=all&category_id=none&select=1"
+        href="{list}?month=all&category_id=none&select=1"
       >
         <span
           class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-fg"
@@ -189,7 +194,7 @@
             Nothing scheduled.
             <a
               class="text-accent-fg underline"
-              href={resolve("/recurring/add")}
+              href={resolve("/a/[account=integer]/recurring/add", { account })}
               onclick={openTransactionDialog}
             >
               Add a recurring transaction
@@ -204,7 +209,10 @@
                     ? formatDay(row.next_date, data.today)
                     : ''}, edit"
                   class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
-                  href={resolve("/recurring/modify/[id=integer]", { id: String(row.id) })}
+                  href={resolve("/a/[account=integer]/recurring/modify/[id=integer]", {
+                    account,
+                    id: String(row.id)
+                  })}
                   onclick={openTransactionDialog}
                 >
                   <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
@@ -225,9 +233,8 @@
       <Card aria-labelledby="recent-heading" class="p-0">
         <div class="flex items-center justify-between px-4 pt-4 pb-2">
           <h2 id="recent-heading">Recent</h2>
-          <a class="text-sm text-accent-fg underline" href={resolve("/transactions")}>
-            All transactions
-          </a>
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
+          <a class="text-sm text-accent-fg underline" href={list}>All transactions</a>
         </div>
         <ul>
           {#each data.recent as row (row.id)}
@@ -235,7 +242,10 @@
               <a
                 aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
                 class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
-                href={resolve("/transactions/modify/[id=integer]", { id: String(row.id) })}
+                href={resolve("/a/[account=integer]/transactions/modify/[id=integer]", {
+                  account,
+                  id: String(row.id)
+                })}
                 onclick={openTransactionDialog}
               >
                 <CategoryIcon category={categoryOf(row.category_id)} size="sm" />

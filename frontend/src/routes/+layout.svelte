@@ -56,7 +56,9 @@
     >
       <a
         class={["flex items-center gap-2 text-base font-bold", signedIn && "lg:hidden"]}
-        href={resolve("/")}
+        href={page.data.activeAccount
+          ? resolve("/a/[account=integer]", { account: String(page.data.activeAccount.id) })
+          : resolve("/")}
       >
         <img alt="" height="24" src="/mark.svg" width="24" />
         <span class={[signedIn && "sr-only sm:not-sr-only"]}>Fintracker</span>

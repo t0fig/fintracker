@@ -2,18 +2,32 @@
   import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import Button from "#lib/ui/Button.svelte";
+  import { sectionOf } from "#lib/utils/accountPaths.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
 
   const notFound = $derived(page.status === 404);
   const heading = $derived(notFound ? "Not found" : "Something went wrong");
+  const account = $derived(pageAccount() || undefined);
   const back = $derived.by(() => {
+    if (!account) return { href: resolve("/"), label: "Go to Home" };
     const path = page.url.pathname;
-    if (path.startsWith("/transactions"))
-      return { href: resolve("/transactions"), label: "Back to transactions" };
-    if (path.startsWith("/recurring"))
-      return { href: resolve("/recurring"), label: "Back to recurring" };
-    if (path.startsWith("/settings") || path.startsWith("/accounts"))
-      return { href: resolve("/settings"), label: "Back to settings" };
-    return { href: resolve("/"), label: "Go to Home" };
+    const section = sectionOf(path);
+    if (section === "transactions")
+      return {
+        href: resolve("/a/[account=integer]/transactions", { account }),
+        label: "Back to transactions"
+      };
+    if (section === "recurring")
+      return {
+        href: resolve("/a/[account=integer]/recurring", { account }),
+        label: "Back to recurring"
+      };
+    if (section === "settings" || path.startsWith("/accounts"))
+      return {
+        href: resolve("/a/[account=integer]/settings", { account }),
+        label: "Back to settings"
+      };
+    return { href: resolve("/a/[account=integer]", { account }), label: "Go to Home" };
   });
 </script>
 

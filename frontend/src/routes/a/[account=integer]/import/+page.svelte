@@ -3,7 +3,6 @@
   import type { SubmitFunction } from "$app/forms";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
   import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
   import Alerts from "#lib/components/Alerts.svelte";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
@@ -37,7 +36,8 @@
   const imported = $derived(form && "imported" in form ? form.imported : undefined);
   const mapping: BankMapping = $derived(bank?.mapping ?? {});
   const step = $derived(bank?.step ?? "file");
-  const currency = $derived(page.data.currentAccount?.currency ?? "USD");
+  const currency = $derived(data.activeAccount.currency);
+  const account = $derived(String(data.activeAccount.id));
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   let mode = $derived(amountMode(mapping));
 
@@ -116,14 +116,20 @@
       <div class="flex flex-wrap gap-3">
         {#if uncategorisedNew > 0}
           <Button
-            href="{resolve('/transactions')}?month=all&category_id=none&select=1"
+            href="{resolve('/a/[account=integer]/transactions', {
+              account
+            })}?month=all&category_id=none&select=1"
             variant="primary"
           >
             Review them
           </Button>
         {/if}
-        <Button href={resolve("/transactions")}>See transactions</Button>
-        <Button href={resolve("/import")} variant="ghost">Import another file</Button>
+        <Button href={resolve("/a/[account=integer]/transactions", { account })}>
+          See transactions
+        </Button>
+        <Button href={resolve("/a/[account=integer]/import", { account })} variant="ghost">
+          Import another file
+        </Button>
       </div>
     </Card>
   {:else if step === "file"}
@@ -264,7 +270,9 @@
           <Button aria-busy={mappingForm.pending} disabled={mappingForm.pending} variant="primary">
             {mappingForm.pending ? "Checking..." : "Next: check the rows"}
           </Button>
-          <Button href={resolve("/import")}>Choose another file</Button>
+          <Button href={resolve("/a/[account=integer]/import", { account })}>
+            Choose another file
+          </Button>
         </div>
       </form>
     </Card>

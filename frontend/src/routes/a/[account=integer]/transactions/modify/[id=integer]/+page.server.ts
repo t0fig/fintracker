@@ -45,11 +45,15 @@ export const actions = {
     if (isActionFailure(outcome)) return outcome;
     redirect(
       303,
-      withParams(form.get("from"), {
-        saved: "modified",
-        similar: result.data.category_id ? event.params.id : undefined,
-        on: result.data.date
-      })
+      withParams(
+        form.get("from"),
+        {
+          saved: "modified",
+          similar: result.data.category_id ? event.params.id : undefined,
+          on: result.data.date
+        },
+        `/a/${event.params.account}/transactions`
+      )
     );
   },
   remove: async (event) => {
@@ -67,6 +71,9 @@ export const actions = {
       "Transaction deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, withParams(form.get("from"), { undo: token }));
+    redirect(
+      303,
+      withParams(form.get("from"), { undo: token }, `/a/${event.params.account}/transactions`)
+    );
   }
 } satisfies Actions;

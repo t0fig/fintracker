@@ -2,7 +2,6 @@
   import type { ActionData, PageData } from "./$types";
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
-  import { page } from "$app/state";
   import { ArrowUpDown, ChevronDown, ChevronRight, ChevronUp, Plus } from "@lucide/svelte";
   import Alerts from "#lib/components/Alerts.svelte";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
@@ -20,8 +19,9 @@
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
-  const account = $derived(page.data.currentAccount);
-  const currency = $derived(account?.currency ?? "USD");
+  const account = $derived(data.activeAccount);
+  const accountId = $derived(String(data.activeAccount.id));
+  const currency = $derived(account.currency);
   const groups = $derived(groupCategories(data.categories));
   const moving = createForm({ focusMessages: false });
   const adding = createForm();
@@ -55,23 +55,23 @@
 
   <section aria-labelledby="account" class="flex flex-col gap-2">
     <h2 class="scroll-mt-20" id="account">Account</h2>
-    {#if account}
-      <Card class="flex flex-wrap items-center gap-3">
-        <span class="min-w-0 flex-1">
-          <span class="block font-semibold">{account.name}</span>
-          <span class="block text-sm text-muted">Amounts shown in {account.currency}</span>
-        </span>
-        <Button
-          href="{resolve('/accounts/[id=integer]', { id: String(account.id) })}?from=%2Fsettings"
-          onclick={openDialog}
-        >
-          Edit
-        </Button>
-        <Button href={resolve("/accounts/new")} onclick={openDialog}>
-          <Plus aria-hidden="true" size={16} /> Add account
-        </Button>
-      </Card>
-    {/if}
+    <Card class="flex flex-wrap items-center gap-3">
+      <span class="min-w-0 flex-1">
+        <span class="block font-semibold">{account.name}</span>
+        <span class="block text-sm text-muted">Amounts shown in {account.currency}</span>
+      </span>
+      <Button
+        href="{resolve('/accounts/[id=integer]', {
+          id: accountId
+        })}?from={encodeURIComponent(`/a/${accountId}/settings`)}"
+        onclick={openDialog}
+      >
+        Edit
+      </Button>
+      <Button href={resolve("/accounts/new")} onclick={openDialog}>
+        <Plus aria-hidden="true" size={16} /> Add account
+      </Button>
+    </Card>
   </section>
 
   <section aria-labelledby="tags" class="flex flex-col gap-2">
@@ -126,14 +126,27 @@
     <div class="flex flex-wrap items-center gap-2">
       <h2 class="flex-1 scroll-mt-20" id="categories">Categories</h2>
       {#if data.reordering}
-        <Button class="min-w-24" href="{resolve('/settings')}#categories" variant="primary">
+        <Button
+          class="min-w-24"
+          href="{resolve('/a/[account=integer]/settings', { account: accountId })}#categories"
+          variant="primary"
+        >
           Done
         </Button>
       {:else}
-        <Button class="min-w-24" href="{resolve('/settings')}?reorder=1#categories">
+        <Button
+          class="min-w-24"
+          href="{resolve('/a/[account=integer]/settings', {
+            account: accountId
+          })}?reorder=1#categories"
+        >
           <ArrowUpDown aria-hidden="true" size={16} /> Reorder
         </Button>
-        <Button href={resolve("/settings/categories/new")} onclick={openDialog} variant="primary">
+        <Button
+          href={resolve("/a/[account=integer]/settings/categories/new", { account: accountId })}
+          onclick={openDialog}
+          variant="primary"
+        >
           Add category
         </Button>
       {/if}
@@ -188,7 +201,10 @@
                 <a
                   aria-label="Edit {category.name}"
                   class="flex min-h-12 items-center gap-3 px-4 py-1.5 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                  href={resolve("/settings/categories/[id=integer]", { id: String(category.id) })}
+                  href={resolve("/a/[account=integer]/settings/categories/[id=integer]", {
+                    account: accountId,
+                    id: String(category.id)
+                  })}
                   onclick={openDialog}
                 >
                   <CategoryIcon {category} size="sm" />

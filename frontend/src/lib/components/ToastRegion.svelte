@@ -2,12 +2,14 @@
   import { onMount } from "svelte";
   import { enhance } from "$app/forms";
   import { afterNavigate, replaceState } from "$app/navigation";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
   import { X } from "@lucide/svelte";
   import Button from "#lib/ui/Button.svelte";
   import Toast from "#lib/ui/Toast.svelte";
   import { flashMessage, outsidePeriodAction, withoutParams } from "#lib/utils/flash.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
   import type { Prompt } from "#lib/utils/prompts.ts";
   import { toasts } from "#lib/utils/toasts.svelte.ts";
 
@@ -20,8 +22,8 @@
   }) => {
     const saved = url.searchParams.get("saved");
     const action =
-      url.pathname === "/transactions" && (saved === "added" || saved === "modified")
-        ? outsidePeriodAction(url.searchParams.get("on"), page.data.period)
+      /^\/a\/\d+\/transactions$/.test(url.pathname) && (saved === "added" || saved === "modified")
+        ? outsidePeriodAction(url.searchParams.get("on"), page.data.period, url.pathname)
         : undefined;
     return { message: flashMessage(url.pathname, saved), action };
   };
@@ -80,7 +82,9 @@
   </div>
   {#if prompt}
     <form
-      action="/transactions?/{prompt.kind}"
+      action="{resolve('/a/[account=integer]/transactions', {
+        account: pageAccount()
+      })}?/{prompt.kind}"
       class="pointer-events-auto card flex flex-wrap items-center gap-2 p-3 shadow-xl"
       method="post"
       use:enhance={acting.enhance}

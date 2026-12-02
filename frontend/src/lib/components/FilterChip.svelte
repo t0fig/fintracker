@@ -4,6 +4,7 @@
   import { resolve } from "$app/paths";
   import type { Filter, FilterKey } from "#lib/utils/filters.ts";
   import { filterEntries, filterQuery } from "#lib/utils/filters.ts";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
 
   let {
     label,
@@ -45,7 +46,8 @@
     <a
       aria-label="Clear {label.toLowerCase()} filter"
       class="chip chip-selected h-8 rounded-l-none border-l border-l-surface px-2"
-      href={resolve("/transactions") + (cleared ? `?${cleared}` : "")}
+      href={resolve("/a/[account=integer]/transactions", { account: pageAccount() }) +
+        (cleared ? `?${cleared}` : "")}
     >
       <X aria-hidden="true" size={14} />
     </a>
@@ -53,7 +55,11 @@
   {/if}
 </span>
 <div class="menu menu-start p-3" id="{id}-panel" popover style:position-anchor="--{id}">
-  <form action={resolve("/transactions")} class="flex flex-col gap-3" method="get">
+  <form
+    action={resolve("/a/[account=integer]/transactions", { account: pageAccount() })}
+    class="flex flex-col gap-3"
+    method="get"
+  >
     {#each kept as [name, keptValue], index (index)}
       <input {name} type="hidden" value={keptValue} />
     {/each}

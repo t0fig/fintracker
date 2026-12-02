@@ -41,7 +41,7 @@ export const actions = {
       "Recurring transaction saved."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/recurring?saved=modified");
+    redirect(303, `/a/${event.params.account}/recurring?saved=modified`);
   },
   remove: async (event) => {
     const accessToken = getAccessToken(event);
@@ -54,6 +54,6 @@ export const actions = {
       "Recurring transaction deleted."
     );
     if (isActionFailure(outcome)) return outcome;
-    redirect(303, "/recurring?saved=deleted");
+    redirect(303, `/a/${event.params.account}/recurring?saved=deleted`);
   }
 } satisfies Actions;

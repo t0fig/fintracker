@@ -4,9 +4,9 @@ import { page } from "$app/state";
 export type DialogKind = "transaction" | "recurring" | "category" | "account";
 
 const ROUTES: [RegExp, DialogKind][] = [
-  [/^\/transactions\/(add|modify\/\d+)$/, "transaction"],
-  [/^\/recurring\/(add|modify\/\d+)$/, "recurring"],
-  [/^\/settings\/categories\/(new|\d+)$/, "category"],
+  [/^\/a\/\d+\/transactions\/(add|modify\/\d+)$/, "transaction"],
+  [/^\/a\/\d+\/recurring\/(add|modify\/\d+)$/, "recurring"],
+  [/^\/a\/\d+\/settings\/categories\/(new|\d+)$/, "category"],
   [/^\/accounts\/(new|\d+)$/, "account"]
 ];
 
