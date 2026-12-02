@@ -3,6 +3,8 @@ package me.t0fig.fintracker.controller;
 import static me.t0fig.fintracker.controller.JwtFixture.bearer;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -147,7 +149,7 @@ class RequestValidationTest {
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
             + "\"transaction\":{\"payee\":\"rent\",\"amount\":1}}",
         "Repetition start date is not provided!");
-    verifyNoInteractions(repetitionService);
+    verify(repetitionService, never()).add(any(), any());
   }
 
   @Test
@@ -170,7 +172,7 @@ class RequestValidationTest {
             + template
             + "}",
         "Repetition end date must not be before its start date!");
-    verifyNoInteractions(repetitionService);
+    verify(repetitionService, never()).add(any(), any());
   }
 
   @Test
@@ -197,7 +199,7 @@ class RequestValidationTest {
             + template
             + "}",
         "Repetition start date must be at most 10 years in the past!");
-    verifyNoInteractions(repetitionService);
+    verify(repetitionService, never()).add(any(), any());
   }
 
   @Test
@@ -287,7 +289,7 @@ class RequestValidationTest {
             + LONG
             + "\",\"amount\":1}}",
         "Transaction name (payee) must be at most 255 characters!");
-    verifyNoInteractions(repetitionService);
+    verify(repetitionService, never()).add(any(), any());
   }
 
   // CSV import has no request DTO: the entity check fires at commit, wrapped in

@@ -24,6 +24,7 @@ import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.service.CategoryService;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +50,7 @@ class CategoryControllerTest {
 
   @MockitoBean private CategoryService categoryService;
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
 
   private Account account;
 

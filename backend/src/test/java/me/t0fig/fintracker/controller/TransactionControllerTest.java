@@ -33,6 +33,7 @@ import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionQueries;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
 import org.assertj.core.api.Assertions;
@@ -57,6 +58,7 @@ class TransactionControllerTest {
   @Autowired private MockMvc mockMvc;
 
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
   @MockitoBean private TransactionService transactionService;
 
   private Account account;

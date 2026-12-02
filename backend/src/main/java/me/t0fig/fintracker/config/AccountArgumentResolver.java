@@ -3,8 +3,12 @@ package me.t0fig.fintracker.config;
 import java.util.Map;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.MethodParameter;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
@@ -15,12 +19,16 @@ import org.springframework.web.servlet.HandlerMapping;
 
 public class AccountArgumentResolver implements HandlerMethodArgumentResolver {
 
+  private static final Logger log = LoggerFactory.getLogger(AccountArgumentResolver.class);
+
   public static final String ACCOUNT_ID = "accountId";
 
   private final UserService userService;
+  private final RepetitionService repetitionService;
 
-  public AccountArgumentResolver(UserService userService) {
+  public AccountArgumentResolver(UserService userService, RepetitionService repetitionService) {
     this.userService = userService;
+    this.repetitionService = repetitionService;
   }
 
   @Override
@@ -46,6 +54,13 @@ public class AccountArgumentResolver implements HandlerMethodArgumentResolver {
     } catch (NumberFormatException e) {
       throw new NotFoundException(String.format("Account with id %s not found!", raw));
     }
-    return userService.getAccount(SecurityContextHolder.getContext().getAuthentication(), id);
+    Account account =
+        userService.getAccount(SecurityContextHolder.getContext().getAuthentication(), id);
+    try {
+      repetitionService.catchUp(account);
+    } catch (OptimisticLockingFailureException e) {
+      log.warn("Catching up recurring items of account {} lost a race", id, e);
+    }
+    return account;
   }
 }

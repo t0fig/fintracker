@@ -90,6 +90,14 @@ public class RepetitionService {
     repetitionQueries.delete(getByIdAndAccount(id, account).getId());
   }
 
+  public void catchUp(Account account) {
+    for (Repetition repetition : repetitionQueries.all(account)) {
+      if (repetition.isDueBy(repetition.today(clock))) {
+        materializeById(repetition.getId());
+      }
+    }
+  }
+
   public void materializeById(Long id) {
     repetitionQueries
         .byId(id)

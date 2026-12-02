@@ -2,6 +2,7 @@ package me.t0fig.fintracker.config;
 
 import java.util.List;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Lazy;
@@ -13,9 +14,11 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
   private final UserService userService;
+  private final RepetitionService repetitionService;
 
-  public WebConfig(@Lazy UserService userService) {
+  public WebConfig(@Lazy UserService userService, @Lazy RepetitionService repetitionService) {
     this.userService = userService;
+    this.repetitionService = repetitionService;
   }
 
   @Override
@@ -25,6 +28,6 @@ public class WebConfig implements WebMvcConfigurer {
 
   @Override
   public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
-    resolvers.add(new AccountArgumentResolver(userService));
+    resolvers.add(new AccountArgumentResolver(userService, repetitionService));
   }
 }

@@ -19,6 +19,7 @@ import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ class TagControllerTest {
 
   @MockitoBean private TagService tagService;
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
 
   private Account account;
 

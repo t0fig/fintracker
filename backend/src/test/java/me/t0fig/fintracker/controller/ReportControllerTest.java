@@ -17,6 +17,7 @@ import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.ReportService;
 import me.t0fig.fintracker.service.UserService;
 import org.hamcrest.Matchers;
@@ -38,6 +39,7 @@ class ReportControllerTest {
 
   @MockitoBean private ReportService reportService;
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
 
   private Account account;
 

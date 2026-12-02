@@ -22,6 +22,7 @@ import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,7 @@ class CSVImportExportControllerTest {
 
   @MockitoBean private CSVImportExportService csvImportExportService;
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
 
   private Account account;
 

@@ -19,6 +19,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.service.BankImportService;
+import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,6 +42,7 @@ class ImportControllerTest {
 
   @MockitoBean private BankImportService bankImportService;
   @MockitoBean private UserService userService;
+  @MockitoBean private RepetitionService repetitionService;
 
   private Account account;
 

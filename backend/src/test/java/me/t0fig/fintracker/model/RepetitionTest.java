@@ -25,6 +25,26 @@ class RepetitionTest {
   }
 
   @Test
+  void anItemIsDueOnceItsNextDateHasCome() {
+    Repetition monthly =
+        new Repetition(START, new RepetitionFrequencyMonths(1), new RepetitionEndNever());
+
+    assertThat(monthly.isDueBy(START.minusDays(1))).isFalse();
+    assertThat(monthly.isDueBy(START)).isTrue();
+    monthly.setLastOccurrenceDate(START);
+    assertThat(monthly.isDueBy(LocalDate.of(2026, 1, 31))).isFalse();
+    assertThat(monthly.isDueBy(LocalDate.of(2026, 2, 1))).isTrue();
+  }
+
+  @Test
+  void anItemPastItsEndIsNeverDue() {
+    Repetition twice = daily(new RepetitionEndAfterXTimes(2));
+    twice.setLastOccurrenceDate(LocalDate.of(2026, 1, 2));
+
+    assertThat(twice.isDueBy(FAR_LIMIT)).isFalse();
+  }
+
+  @Test
   void dateGenerationStopsAtTheEndDate() {
     Repetition repetition = daily(new RepetitionEndDate(LocalDate.of(2026, 1, 5)));
 

@@ -61,6 +61,11 @@ public class Repetition {
     return repetitionEnd.hasEndedBefore(date, startDate, repetitionFrequency);
   }
 
+  public boolean isDueBy(LocalDate today) {
+    LocalDate after = lastOccurrenceDate == null ? startDate.minusDays(1) : lastOccurrenceDate;
+    return nextDateAfter(after).filter(date -> !date.isAfter(today)).isPresent();
+  }
+
   public Optional<LocalDate> nextDateAfter(LocalDate day) {
     for (int index = 0; ; index++) {
       LocalDate date = repetitionFrequency.getNthDate(startDate, index);
