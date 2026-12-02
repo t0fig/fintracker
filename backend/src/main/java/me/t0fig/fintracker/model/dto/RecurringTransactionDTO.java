@@ -22,9 +22,9 @@ public record RecurringTransactionDTO(
             format = "int64")
         Long categoryId,
     @DecimalMax(
-            value = "100000000000000000",
+            value = Transaction.MAX_AMOUNT,
             inclusive = false,
-            message = "Transaction amount must be less than 100000000000000000!")
+            message = "Transaction amount must be less than " + Transaction.MAX_AMOUNT + "!")
         BigDecimal amount,
     List<@Size(max = 255, message = "Tag name must be at most 255 characters!") String> tags) {
 

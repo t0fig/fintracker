@@ -2184,7 +2184,7 @@
         "properties" : {
           "amount" : {
             "type" : "number",
-            "exclusiveMaximum" : 100000000000000000
+            "exclusiveMaximum" : 1000000000
           },
           "category_id" : {
             "type" : [ "integer", "null" ],
@@ -2313,7 +2313,7 @@
         "properties" : {
           "amount" : {
             "type" : "number",
-            "exclusiveMaximum" : 100000000000000000
+            "exclusiveMaximum" : 1000000000
           },
           "category_id" : {
             "type" : [ "integer", "null" ],

@@ -19,7 +19,7 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 @AllArgsConstructor
 public class Transaction {
 
-  public static final String MAX_AMOUNT = "100000000000000000";
+  public static final String MAX_AMOUNT = "1000000000";
 
   private Long id;
 

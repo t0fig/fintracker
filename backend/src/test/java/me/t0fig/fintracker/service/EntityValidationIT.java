@@ -86,6 +86,10 @@ class EntityValidationIT extends AbstractPostgresIT {
     for (String[] row :
         new String[][] {
           {"Refund,EXPENSE,-5.00,,,01.11.2026", "Transaction amount must be greater than 0!"},
+          {
+            "Yacht,EXPENSE,1000000000.00,,,01.11.2026",
+            "Transaction amount must be less than 1000000000!"
+          },
           {" ,EXPENSE,1.00,,,01.11.2026", "Transaction name (payee) is not provided!"}
         }) {
       String csv = "Name,Category,Amount,Tags,Description,Date\n" + row[0] + "\n";

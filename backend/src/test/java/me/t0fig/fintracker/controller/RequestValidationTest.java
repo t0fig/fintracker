@@ -129,11 +129,19 @@ class RequestValidationTest {
   }
 
   @Test
-  void aTransactionAmountFitsItsColumn() throws Exception {
+  void anAmountIsUnderTheFormsLimitOfOneBillion() throws Exception {
     rejects(
         post("/api/v1/accounts/1/transactions"),
-        "{\"payee\":\"a\",\"amount\":100000000000000000}",
-        "Transaction amount must be less than 100000000000000000!");
+        "{\"payee\":\"a\",\"amount\":1000000000}",
+        "Transaction amount must be less than 1000000000!");
+    rejects(
+        post("/api/v1/accounts/1/repetitions"),
+        "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"monthly\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},"
+            + "\"transaction\":{\"payee\":\"rent\",\"amount\":1000000000}}",
+        "Transaction amount must be less than 1000000000!");
+    verifyNoInteractions(transactionService);
+    verify(repetitionService, never()).add(any(), any());
   }
 
   @Test
