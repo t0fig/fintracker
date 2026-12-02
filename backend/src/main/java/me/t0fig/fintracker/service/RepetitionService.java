@@ -1,8 +1,5 @@
 package me.t0fig.fintracker.service;
 
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
@@ -29,7 +26,6 @@ public class RepetitionService {
   private final TagService tagService;
   private final CategoryService categoryService;
   private final AccountLocks accountLocks;
-  private final Validator validator;
   private final Clock clock;
 
   public RepetitionService(
@@ -39,7 +35,6 @@ public class RepetitionService {
       TagService tagService,
       CategoryService categoryService,
       AccountLocks accountLocks,
-      Validator validator,
       Clock clock) {
     this.repetitionQueries = repetitionQueries;
     this.transactionQueries = transactionQueries;
@@ -47,7 +42,6 @@ public class RepetitionService {
     this.tagService = tagService;
     this.categoryService = categoryService;
     this.accountLocks = accountLocks;
-    this.validator = validator;
     this.clock = clock;
   }
 
@@ -66,7 +60,6 @@ public class RepetitionService {
 
   public Long add(Account account, Repetition repetition) {
     Transaction template = repetition.getTransaction();
-    validate(template);
     categoryService.resolve(account, template);
     repetition.setAccountId(account.getId());
     Long id =
@@ -79,7 +72,6 @@ public class RepetitionService {
   public void updateByIdAndAccount(Long id, Account account, Repetition changes) {
     Repetition stored = getByIdAndAccount(id, account);
     Transaction template = changes.getTransaction();
-    validate(template);
     categoryService.resolve(account, template);
     repetitionQueries.update(
         stored, changes, tagService.resolve(account.getId(), template.getTags()));
@@ -127,12 +119,5 @@ public class RepetitionService {
         tagService.resolve(repetition.getAccountId(), repetition.getTransaction().getTags());
     transactionWriter.insertAll(repetition.getAccountId(), occurrences, tagIds);
     repetitionQueries.recordOccurrence(repetition, dates.getLast());
-  }
-
-  private void validate(Transaction template) {
-    Set<ConstraintViolation<Transaction>> violations = validator.validate(template);
-    if (!violations.isEmpty()) {
-      throw new ConstraintViolationException(violations);
-    }
   }
 }

@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
@@ -12,7 +11,6 @@ public class Tag {
 
   private Long id;
 
-  @Size(max = 255, message = "Tag name must be at most 255 characters!")
   private String name;
 
   public Tag(@NonNull String name) {

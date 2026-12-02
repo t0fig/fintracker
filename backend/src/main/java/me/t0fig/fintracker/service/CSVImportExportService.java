@@ -6,6 +6,9 @@ import static me.t0fig.fintracker.utility.CryptoUtilAesGcm.encrypt;
 import de.siegmar.fastcsv.reader.CsvReader;
 import de.siegmar.fastcsv.reader.CsvRecord;
 import de.siegmar.fastcsv.writer.CsvWriter;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validator;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.io.UncheckedIOException;
@@ -26,11 +29,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.dto.CsvRowDTO;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -70,9 +73,11 @@ public class CSVImportExportService {
   }
 
   private final TransactionService transactionService;
+  private final Validator validator;
 
-  public CSVImportExportService(TransactionService transactionService) {
+  public CSVImportExportService(TransactionService transactionService, Validator validator) {
     this.transactionService = transactionService;
+    this.validator = validator;
   }
 
   public String export(
@@ -124,11 +129,16 @@ public class CSVImportExportService {
         throw new InvalidInputException("The CSV file is empty!");
       }
       Columns columns = columns(records.next().getFields());
-      List<Transaction> parsed = new ArrayList<>();
+      List<CsvRowDTO> rows = new ArrayList<>();
       while (records.hasNext()) {
-        parsed.add(toTransaction(records.next(), columns));
+        rows.add(toRow(records.next(), columns));
       }
-      transactionService.addAll(account, parsed);
+      Set<ConstraintViolation<CsvRowDTO>> violations = new LinkedHashSet<>();
+      rows.forEach(row -> violations.addAll(validator.validate(row)));
+      if (!violations.isEmpty()) {
+        throw new ConstraintViolationException(violations);
+      }
+      transactionService.addAll(account, rows.stream().map(CsvRowDTO::toTransaction).toList());
     } catch (IOException e) {
       throw new UncheckedIOException("The CSV file could not be read!", e);
     }
@@ -160,31 +170,26 @@ public class CSVImportExportService {
             + "!");
   }
 
-  private static Transaction toTransaction(CsvRecord row, Columns columns) {
+  private static CsvRowDTO toRow(CsvRecord row, Columns columns) {
     long line = row.getStartingLineNumber();
     Layout layout = columns.layout();
     if (row.getFieldCount() < layout.header().size()) {
       throw new InvalidInputException(String.format("CSV line %d has missing fields!", line));
     }
-    String category =
+    return new CsvRowDTO(
+        parse(line, DATE, columns.get(row, DATE), date -> LocalDate.parse(date, FILE_DATE)),
+        unguardFormula(columns.get(row, layout.payee())),
+        parse(line, layout.type(), columns.get(row, layout.type()), TransactionType::fromFile),
         layout.category() == null
             ? ""
-            : unguardFormula(columns.get(row, layout.category())).strip();
-    return Transaction.builder()
-        .payee(unguardFormula(columns.get(row, layout.payee())))
-        .type(
-            parse(line, layout.type(), columns.get(row, layout.type()), TransactionType::fromFile))
-        .category(category.isEmpty() ? null : Category.named(category))
-        .amount(
-            parse(
-                line,
-                AMOUNT,
-                columns.get(row, AMOUNT),
-                amount -> new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP)))
-        .tags(splitTags(unguardFormula(columns.get(row, TAGS))))
-        .memo(unguardFormula(columns.get(row, layout.memo())))
-        .date(parse(line, DATE, columns.get(row, DATE), date -> LocalDate.parse(date, FILE_DATE)))
-        .build();
+            : unguardFormula(columns.get(row, layout.category())).strip(),
+        parse(
+            line,
+            AMOUNT,
+            columns.get(row, AMOUNT),
+            amount -> new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP)),
+        splitTags(unguardFormula(columns.get(row, TAGS))).stream().map(Tag::getName).toList(),
+        unguardFormula(columns.get(row, layout.memo())));
   }
 
   private static <T> T parse(

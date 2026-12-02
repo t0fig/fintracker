@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -38,6 +39,7 @@ class CsvRoundTripPropertyTest {
   @Provide
   Arbitrary<List<Transaction>> ledgers() {
     Arbitrary<String> text = Arbitraries.strings().withChars(AWKWARD).ofMaxLength(20);
+    Arbitrary<String> payee = text.filter(name -> !name.isBlank());
     Arbitrary<Set<String>> tags =
         Arbitraries.strings()
             .withChars(TAG_CHARS)
@@ -55,7 +57,7 @@ class CsvRoundTripPropertyTest {
             .injectNull(0.3);
     Arbitrary<Transaction> transaction =
         Combinators.combine(
-                text,
+                payee,
                 Arbitraries.of(TransactionType.class),
                 Arbitraries.bigDecimals()
                     .between(new BigDecimal("0.01"), new BigDecimal("1000000"))
@@ -85,7 +87,9 @@ class CsvRoundTripPropertyTest {
       throws Exception {
     TransactionService transactionService = mock(TransactionService.class);
     when(transactionService.list(any(), any())).thenReturn(originals);
-    CSVImportExportService service = new CSVImportExportService(transactionService);
+    CSVImportExportService service =
+        new CSVImportExportService(
+            transactionService, Validation.buildDefaultValidatorFactory().getValidator());
     Account account = new Account("main");
 
     String csv = service.export(account, TransactionFilter.NONE, null, null, null, null);

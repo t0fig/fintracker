@@ -1,9 +1,5 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
@@ -23,6 +19,8 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 @AllArgsConstructor
 public class Transaction {
 
+  public static final String MAX_AMOUNT = "100000000000000000";
+
   private Long id;
 
   private Category category;
@@ -31,28 +29,13 @@ public class Transaction {
 
   @NonNull private LocalDate date;
 
-  @NonNull
-  @NotBlank(message = "Transaction name (payee) is not provided!")
-  @Size(max = 255, message = "Transaction name (payee) must be at most 255 characters!")
-  private String payee;
+  @NonNull private String payee;
 
   @NonNull @Builder.Default private TransactionType type = TransactionType.EXPENSE;
 
-  @NonNull
-  @DecimalMin(
-      value = "0",
-      inclusive = false,
-      message = "Transaction amount must be greater than 0!")
-  @DecimalMax(
-      value = "100000000000000000",
-      inclusive = false,
-      message = "Transaction amount must be less than 100000000000000000!")
-  private BigDecimal amount;
+  @NonNull private BigDecimal amount;
 
-  @NonNull
-  @Builder.Default
-  @Size(max = 255, message = "Transaction note (memo) must be at most 255 characters!")
-  private String memo = "";
+  @NonNull @Builder.Default private String memo = "";
 
   public void applyFrom(Transaction changes) {
     payee = changes.payee;

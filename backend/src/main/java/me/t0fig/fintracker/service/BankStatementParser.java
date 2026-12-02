@@ -18,12 +18,14 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 
 public final class BankStatementParser {
 
   public static final String SEPARATORS = ",;\t";
   private static final int TEXT_LIMIT = 255;
+  private static final BigDecimal MAX_AMOUNT = new BigDecimal(Transaction.MAX_AMOUNT);
   private static final String UTF8_BOM = "\uFEFF";
   private static final Pattern NUMBER_NOISE = Pattern.compile("[\\s\\u00A0'€$£¥]|[A-Z]{3}");
   private static final Pattern DECIMAL_COMMA = Pattern.compile(".*\\d,\\d{1,2}$");
@@ -148,6 +150,10 @@ public final class BankStatementParser {
         signed = signed.negate();
       }
       TransactionType type = signed.signum() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME;
+      if (signed.abs().compareTo(MAX_AMOUNT) >= 0) {
+        throw new InvalidInputException(
+            String.format("Line %d has an amount of %s or more!", line, Transaction.MAX_AMOUNT));
+      }
       rows.add(
           new BankRow(
               day,

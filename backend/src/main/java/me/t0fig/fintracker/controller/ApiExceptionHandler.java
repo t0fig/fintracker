@@ -8,7 +8,6 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
-import org.springframework.core.NestedExceptionUtils;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
@@ -16,7 +15,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
-import org.springframework.transaction.TransactionSystemException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -71,15 +69,6 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         HttpStatus.BAD_REQUEST,
         alphabeticallyFirst(
             e.getConstraintViolations().stream().map(ConstraintViolation::getMessage)));
-  }
-
-  @ExceptionHandler
-  ProblemDetail handleTransactionSystemException(TransactionSystemException e) {
-    if (NestedExceptionUtils.getMostSpecificCause(e)
-        instanceof ConstraintViolationException violation) {
-      return handleConstraintViolation(violation);
-    }
-    return handleUnexpected(e);
   }
 
   @ExceptionHandler

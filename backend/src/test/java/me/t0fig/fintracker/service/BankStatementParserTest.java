@@ -54,6 +54,17 @@ class BankStatementParserTest {
   }
 
   @Test
+  void anAmountTheLedgerCannotHoldIsRefusedWithItsLine() {
+    String csv = "Date;Payee;Amount\n03.11.2026;Lottery;100.000.000.000.000.000,00\n";
+    BankStatementParser.Table table = BankStatementParser.read(csv, ';');
+
+    assertThatThrownBy(
+            () -> BankStatementParser.parse(table, BankStatementParser.guess(table, ';')))
+        .isInstanceOf(InvalidInputException.class)
+        .hasMessage("Line 2 has an amount of 100000000000000000 or more!");
+  }
+
+  @Test
   void signedAmountsWithADecimalCommaBecomeTypedPositiveAmounts() {
     BankStatementParser.Table table = BankStatementParser.read(DECIMAL_COMMA, ';');
 

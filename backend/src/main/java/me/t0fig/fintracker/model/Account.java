@@ -1,6 +1,5 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.validation.constraints.Size;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -22,12 +21,10 @@ public class Account {
 
   private Long id;
 
-  @Size(max = 255, message = "Account name must be at most 255 characters!")
   private String name;
 
   private User owner;
 
-  @Size(min = 3, max = 3, message = "Account currency must be a 3-letter ISO code!")
   private String currency = DEFAULT_CURRENCY;
 
   private List<Category> categories = new ArrayList<>();

@@ -10,7 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import jakarta.validation.Validation;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -68,7 +67,6 @@ class RepetitionServiceTest {
             tagService,
             categoryService,
             accountLocks,
-            Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(TODAY.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC));
     account = new Account("main");
     account.setId(ACCOUNT_ID);
@@ -235,7 +233,6 @@ class RepetitionServiceTest {
             tagService,
             categoryService,
             accountLocks,
-            Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(evening, ZoneOffset.UTC));
     Repetition repetition = scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());
     repetition.setTimeZone("Pacific/Kiritimati");
@@ -256,7 +253,6 @@ class RepetitionServiceTest {
             tagService,
             categoryService,
             accountLocks,
-            Validation.buildDefaultValidatorFactory().getValidator(),
             Clock.fixed(evening, ZoneOffset.UTC));
     scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());
 

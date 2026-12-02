@@ -18,10 +18,11 @@ import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.model.dto.CsvRowDTO;
 import me.t0fig.fintracker.service.AccountService;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.CategoryService;
@@ -40,7 +41,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.springframework.transaction.TransactionSystemException;
 
 // Lengths match the varchar(255) columns, so an oversized value is a 400, not a
 // database error.
@@ -292,23 +292,21 @@ class RequestValidationTest {
     verify(repetitionService, never()).add(any(), any());
   }
 
-  // CSV import has no request DTO: the entity check fires at commit, wrapped in
-  // a TransactionSystemException, and must still surface as a 400.
   @Test
-  void anEntityViolationAtCommitIsABadRequest() throws Exception {
+  void aRejectedCsvRowIsABadRequest() throws Exception {
     var violations =
         Validation.buildDefaultValidatorFactory()
             .getValidator()
             .validate(
-                Transaction.builder()
-                    .payee(LONG)
-                    .type(TransactionType.EXPENSE)
-                    .amount(BigDecimal.ONE)
-                    .date(LocalDate.now())
-                    .build());
-    doThrow(
-            new TransactionSystemException(
-                "Could not commit JPA transaction", new ConstraintViolationException(violations)))
+                new CsvRowDTO(
+                    LocalDate.now(),
+                    LONG,
+                    TransactionType.EXPENSE,
+                    "",
+                    BigDecimal.ONE,
+                    List.of(),
+                    ""));
+    doThrow(new ConstraintViolationException(violations))
         .when(csvService)
         .importCSV(any(), any(), any(), any(), any());
 

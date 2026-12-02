@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import jakarta.validation.Validation;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -43,7 +44,9 @@ class CSVImportExportServiceTest {
 
   @BeforeEach
   void setUp() {
-    service = new CSVImportExportService(transactionService);
+    service =
+        new CSVImportExportService(
+            transactionService, Validation.buildDefaultValidatorFactory().getValidator());
     account = new Account("main");
   }
 

@@ -1,7 +1,5 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -19,20 +17,14 @@ public class Category {
 
   private Long id;
 
-  @NotBlank(message = "Category name is not provided!")
-  @Size(max = 255, message = "Category name must be at most 255 characters!")
   private String name;
 
-  @NotBlank(message = "Category group is not provided!")
-  @Size(max = 255, message = "Category group must be at most 255 characters!")
   private String groupName;
 
   private CategoryKind kind;
 
   private CategoryColor color;
 
-  @NotBlank(message = "Category icon is not provided!")
-  @Size(max = MAX_ICON_LENGTH, message = "Category icon must be at most 16 characters!")
   private String icon;
 
   private Integer position;

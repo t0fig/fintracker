@@ -12,8 +12,8 @@ import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-// CSV import has no request DTO, so column limits are checked on the entities before any row
-// is written. One bad row rejects the file.
+// A CSV restore has no request body, so its rows are checked as CsvRowDTOs before any row is
+// written. One bad row rejects the file.
 class EntityValidationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
@@ -55,6 +55,24 @@ class EntityValidationIT extends AbstractPostgresIT {
     assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
         .isInstanceOf(ConstraintViolationException.class)
         .hasMessageContaining("Tag name must be at most 255 characters!");
+    assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
+  }
+
+  @Test
+  void anOversizedCategoryRejectsTheWholeImport() {
+    Account account =
+        userRepository
+            .save(new User("entity-validation-4", "kc-entity-validation-4"))
+            .getAccounts()
+            .getFirst();
+    String csv =
+        "Date,Payee,Type,Category,Amount,Tags,Memo\n01.11.2026,Shop,expense,"
+            + "c".repeat(256)
+            + ",1.00,,\n";
+
+    assertThatThrownBy(() -> csvService.importCSV(account, csv, ",", false, null))
+        .isInstanceOf(ConstraintViolationException.class)
+        .hasMessageContaining("Category name must be at most 255 characters!");
     assertThat(transactionService.list(account, TransactionFilter.NONE)).isEmpty();
   }
 

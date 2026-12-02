@@ -1,8 +1,5 @@
 package me.t0fig.fintracker.service;
 
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validator;
 import java.math.BigDecimal;
 import java.time.YearMonth;
 import java.util.LinkedHashSet;
@@ -38,21 +35,18 @@ public class TransactionService {
   private final TagService tagService;
   private final CategoryService categoryService;
   private final AccountLocks accountLocks;
-  private final Validator validator;
 
   public TransactionService(
       TransactionQueries transactionQueries,
       TransactionWriter transactionWriter,
       TagService tagService,
       CategoryService categoryService,
-      AccountLocks accountLocks,
-      Validator validator) {
+      AccountLocks accountLocks) {
     this.transactionQueries = transactionQueries;
     this.transactionWriter = transactionWriter;
     this.tagService = tagService;
     this.categoryService = categoryService;
     this.accountLocks = accountLocks;
-    this.validator = validator;
   }
 
   public Transaction getByIdAndAccount(Long id, Account account) {
@@ -101,7 +95,6 @@ public class TransactionService {
 
   @Transactional
   public Long add(Account account, Transaction transaction) {
-    validate(List.of(transaction));
     categoryService.resolve(account, transaction);
     return transactionWriter.insert(
         account.getId(), transaction, tagService.resolve(account.getId(), transaction.getTags()));
@@ -110,7 +103,6 @@ public class TransactionService {
   @Transactional
   public void addAll(Account account, List<Transaction> transactions) {
     accountLocks.lockUntilCommit(account.getId());
-    validate(transactions);
     categoryService.resolveAll(account, transactions);
     Map<String, Long> tagIds =
         tagService.resolve(
@@ -121,7 +113,6 @@ public class TransactionService {
   @Transactional
   public void updateByIdAndAccount(Long id, Account account, Transaction changes) {
     getByIdAndAccount(id, account);
-    validate(List.of(changes));
     categoryService.resolve(account, changes);
     transactionWriter.update(id, changes, tagService.resolve(account.getId(), changes.getTags()));
   }
@@ -142,17 +133,6 @@ public class TransactionService {
     }
     categoryService.categoriseAll(account, found, categoryId);
     transactionWriter.categorise(wanted, categoryId);
-  }
-
-  private void validate(List<Transaction> transactions) {
-    Set<ConstraintViolation<?>> violations = new LinkedHashSet<>();
-    for (Transaction transaction : transactions) {
-      violations.addAll(validator.validate(transaction));
-      transaction.getTags().forEach(tag -> violations.addAll(validator.validate(tag)));
-    }
-    if (!violations.isEmpty()) {
-      throw new ConstraintViolationException(violations);
-    }
   }
 
   public List<Payee> latestPayees(Account account) {

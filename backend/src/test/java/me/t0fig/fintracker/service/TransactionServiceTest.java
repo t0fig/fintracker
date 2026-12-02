@@ -7,13 +7,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import jakarta.validation.ConstraintViolationException;
-import jakarta.validation.Validation;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -50,12 +47,7 @@ class TransactionServiceTest {
   void setUp() {
     service =
         new TransactionService(
-            transactionQueries,
-            transactionWriter,
-            tagService,
-            categoryService,
-            accountLocks,
-            Validation.buildDefaultValidatorFactory().getValidator());
+            transactionQueries, transactionWriter, tagService, categoryService, accountLocks);
     account = new Account("main");
     account.setId(3L);
   }
@@ -109,16 +101,6 @@ class TransactionServiceTest {
 
     assertThat(service.add(account, incoming)).isEqualTo(5L);
     verify(categoryService).resolve(account, incoming);
-  }
-
-  @Test
-  void anInvalidTransactionIsRefusedBeforeAnythingIsWritten() {
-    Transaction blank = transaction(" ", TransactionType.EXPENSE, 10.0, LocalDate.of(2026, 1, 1));
-
-    assertThatThrownBy(() -> service.addAll(account, List.of(blank)))
-        .isInstanceOf(ConstraintViolationException.class)
-        .hasMessageContaining("Transaction name (payee) is not provided!");
-    verify(transactionWriter, never()).insertAll(any(), any(), any());
   }
 
   @Test
