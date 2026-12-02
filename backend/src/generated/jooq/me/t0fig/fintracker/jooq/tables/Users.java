@@ -77,6 +77,11 @@ public class Users extends TableImpl<UsersRecord> {
      */
     public final TableField<UsersRecord, Long> CURRENT_ACCOUNT_ID = createField(DSL.name("current_account_id"), SQLDataType.BIGINT, this, "");
 
+    /**
+     * The column <code>users.time_zone</code>.
+     */
+    public final TableField<UsersRecord, String> TIME_ZONE = createField(DSL.name("time_zone"), SQLDataType.VARCHAR(64).nullable(false).defaultValue(DSL.field(DSL.raw("'UTC'::character varying"), SQLDataType.VARCHAR)), this, "");
+
     private Users(Name alias, Table<UsersRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

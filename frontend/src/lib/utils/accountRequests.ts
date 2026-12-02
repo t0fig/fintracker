@@ -24,5 +24,8 @@ export const renameAccount = (
 export const switchAccount = (id: number, accessToken: string) =>
   put("/user/current-account", { id }, accessToken);
 
+export const setTimeZone = (timeZone: string, accessToken: string) =>
+  put("/user/time-zone", { time_zone: timeZone }, accessToken);
+
 export const removeAccount = (id: string, accessToken: string) =>
   remove(`/accounts/${id}`, accessToken);

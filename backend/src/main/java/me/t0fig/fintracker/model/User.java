@@ -1,16 +1,9 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.persistence.CascadeType;
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
-import jakarta.persistence.Table;
+import java.time.DateTimeException;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Data;
@@ -19,29 +12,24 @@ import lombok.NonNull;
 import lombok.ToString;
 import me.t0fig.fintracker.model.dto.UserDTO;
 
-@Entity
-@Table(name = "users")
 @Data
 @NoArgsConstructor
 @ToString(exclude = {"accounts", "currentAccount"})
 public class User {
 
   public static final String FIRST_ACCOUNT_NAME = "Personal";
+  public static final String DEFAULT_TIME_ZONE = "UTC";
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
 
-  @Column(unique = true)
   private String keycloakId;
 
   private String username;
 
-  @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, orphanRemoval = true)
+  private String timeZone = DEFAULT_TIME_ZONE;
+
   private List<Account> accounts = new ArrayList<>();
 
-  @OneToOne
-  @JoinColumn(name = "current_account_id")
   private Account currentAccount;
 
   public User(@NonNull String username, @NonNull String keycloakId) {
@@ -57,9 +45,16 @@ public class User {
     account.setOwner(this);
   }
 
-  public void removeAccount(Account account) {
-    accounts.remove(account);
-    account.setOwner(null);
+  public ZoneId zone() {
+    return zoneOf(timeZone);
+  }
+
+  public static ZoneId zoneOf(String timeZone) {
+    try {
+      return ZoneId.of(timeZone);
+    } catch (DateTimeException | NullPointerException e) {
+      return ZoneOffset.UTC;
+    }
   }
 
   public UserDTO toDTO(Instant sessionExpiryTime) {

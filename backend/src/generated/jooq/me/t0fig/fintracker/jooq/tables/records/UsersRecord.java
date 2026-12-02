@@ -74,6 +74,20 @@ public class UsersRecord extends UpdatableRecordImpl<UsersRecord> {
         return (Long) get(3);
     }
 
+    /**
+     * Setter for <code>users.time_zone</code>.
+     */
+    public void setTimeZone(String value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>users.time_zone</code>.
+     */
+    public String getTimeZone() {
+        return (String) get(4);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -97,13 +111,14 @@ public class UsersRecord extends UpdatableRecordImpl<UsersRecord> {
     /**
      * Create a detached, initialised UsersRecord
      */
-    public UsersRecord(Long id, String keycloakId, String username, Long currentAccountId) {
+    public UsersRecord(Long id, String keycloakId, String username, Long currentAccountId, String timeZone) {
         super(Users.USERS);
 
         setId(id);
         setKeycloakId(keycloakId);
         setUsername(username);
         setCurrentAccountId(currentAccountId);
+        setTimeZone(timeZone);
         resetTouchedOnNotNull();
     }
 }

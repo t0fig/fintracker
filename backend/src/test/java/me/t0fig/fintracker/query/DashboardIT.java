@@ -109,7 +109,7 @@ class DashboardIT extends AbstractPostgresIT {
             random.nextBoolean() ? TransactionType.INCOME : TransactionType.EXPENSE;
         if (category != null) {
           Category chosen =
-              managed.getCategories().stream()
+              target.getCategories().stream()
                   .filter(c -> c.getId().equals(category))
                   .findFirst()
                   .orElseThrow();
@@ -180,16 +180,15 @@ class DashboardIT extends AbstractPostgresIT {
     TransactionFilter uncategorised =
         TransactionFilter.of(null, null, null, List.of("none"), null, null, null, null);
     assertThat((long) dashboard().uncategorised())
-        .isEqualTo(transactionService.page(account, uncategorised, 0, 1).getTotalElements());
+        .isEqualTo(transactionService.page(account, uncategorised, 0, 1).total());
   }
 
   @Test
   void recentTransactionsMatchTheFirstPageWithTheirTags() {
     List<TransactionDTO> expected =
-        transactions.execute(status ->
-            transactionService.page(account, TransactionFilter.NONE, 0, 5).stream()
-                .map(Transaction::toDTO)
-                .toList());
+        transactionService.page(account, TransactionFilter.NONE, 0, 5).transactions().stream()
+            .map(Transaction::toDTO)
+            .toList();
     List<TransactionDTO> actual = dashboard().recent().stream().map(Transaction::toDTO).toList();
 
     assertThat(actual)

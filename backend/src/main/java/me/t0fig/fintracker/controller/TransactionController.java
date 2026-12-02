@@ -19,12 +19,9 @@ import me.t0fig.fintracker.model.dto.CategoryTotalDTO;
 import me.t0fig.fintracker.model.dto.MonthTotalDTO;
 import me.t0fig.fintracker.model.dto.PayeeDTO;
 import me.t0fig.fintracker.model.dto.TransactionDTO;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.service.TransactionService;
 import me.t0fig.fintracker.service.UserService;
-import org.springdoc.core.annotations.ParameterObject;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -70,15 +67,15 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal max,
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String payee,
-      @ParameterObject @PageableDefault(size = DEFAULT_PAGE_SIZE) Pageable pageable) {
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
     Account account = userService.getCurrentAccountOfUser(auth);
     TransactionFilter filter =
         TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q).withPayee(payee);
-    Page<Transaction> result =
-        transactionService.page(account, filter, pageable.getPageNumber(), pageable.getPageSize());
+    TransactionQueries.Slice result = transactionService.page(account, filter, page, size);
     return ResponseEntity.ok()
-        .header("X-Total-Count", String.valueOf(result.getTotalElements()))
-        .body(result.getContent().stream().map(Transaction::toDTO).toList());
+        .header("X-Total-Count", String.valueOf(result.total()))
+        .body(result.transactions().stream().map(Transaction::toDTO).toList());
   }
 
   @GetMapping("/{id}")
@@ -93,10 +90,8 @@ public class TransactionController {
   @PostMapping
   public ResponseEntity<Long> add(
       Authentication auth, @Valid @RequestBody TransactionDTO transactionDTO) {
-    Long id =
-        transactionService.add(
-            userService.getCurrentAccountOfUser(auth),
-            transactionDTO.toTransaction(LocalDate.now(clock)));
+    Account account = userService.getCurrentAccountOfUser(auth);
+    Long id = transactionService.add(account, transactionDTO.toTransaction(account.today(clock)));
     return ResponseEntity.created(URI.create("/api/v1/transactions/" + id)).body(id);
   }
 
@@ -106,10 +101,9 @@ public class TransactionController {
       Authentication auth,
       @PathVariable Long id,
       @Valid @RequestBody TransactionDTO transactionDTO) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     transactionService.updateByIdAndAccount(
-        id,
-        userService.getCurrentAccountOfUser(auth),
-        transactionDTO.toTransaction(LocalDate.now(clock)));
+        id, account, transactionDTO.toTransaction(account.today(clock)));
     return ResponseEntity.noContent().build();
   }
 
@@ -201,9 +195,10 @@ public class TransactionController {
   @GetMapping("/monthly-totals")
   public ResponseEntity<List<MonthTotalDTO>> getMonthlyTotals(
       Authentication auth, @RequestParam(defaultValue = "6") int months) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     return ResponseEntity.ok(
         transactionService
-            .monthlyTotals(userService.getCurrentAccountOfUser(auth), YearMonth.now(clock), months)
+            .monthlyTotals(account, YearMonth.from(account.today(clock)), months)
             .stream()
             .map(MonthTotal::toDTO)
             .toList());

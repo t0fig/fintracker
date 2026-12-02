@@ -31,12 +31,12 @@ import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
+import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import me.t0fig.fintracker.service.TransactionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -270,14 +270,14 @@ class TransactionQueryIT extends AbstractPostgresIT {
       add("d" + day, TransactionType.EXPENSE, day, LocalDate.of(2026, 1, day));
     }
 
-    Page<Transaction> first = service.page(account, TransactionFilter.NONE, 0, 3);
-    Page<Transaction> last = service.page(account, TransactionFilter.NONE, 2, 3);
+    TransactionQueries.Slice first = service.page(account, TransactionFilter.NONE, 0, 3);
+    TransactionQueries.Slice last = service.page(account, TransactionFilter.NONE, 2, 3);
 
-    assertThat(first.getTotalElements()).isEqualTo(7);
-    assertThat(first.getContent())
+    assertThat(first.total()).isEqualTo(7);
+    assertThat(first.transactions())
         .extracting(Transaction::getPayee)
         .containsExactly("d7", "d6", "d5");
-    assertThat(last.getContent()).extracting(Transaction::getPayee).containsExactly("d1");
+    assertThat(last.transactions()).extracting(Transaction::getPayee).containsExactly("d1");
   }
 
   @Test

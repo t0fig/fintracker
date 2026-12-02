@@ -1,6 +1,7 @@
 import type { LayoutServerLoad } from "./$types";
 import type { Account } from "#lib/api.ts";
-import { getAccounts, getCurrentAccount } from "#lib/utils/accountRequests.ts";
+import { getAccounts, getCurrentAccount, setTimeZone } from "#lib/utils/accountRequests.ts";
+import { TIME_ZONE_COOKIE, TIME_ZONE_SYNCED_COOKIE } from "#lib/utils/period.ts";
 import { readPrompt, type Prompt } from "#lib/utils/prompts.ts";
 import { getAccessToken, safeReturnPath, tokenUsername } from "#lib/utils/session.ts";
 
@@ -17,7 +18,18 @@ export const load: LayoutServerLoad = async (event) => {
   if (signedIn) {
     const accessToken = getAccessToken(event);
     username = tokenUsername(accessToken);
+    const zone = event.cookies.get(TIME_ZONE_COOKIE);
     try {
+      if (zone && zone !== event.cookies.get(TIME_ZONE_SYNCED_COOKIE)) {
+        const res = await setTimeZone(zone, accessToken);
+        if (res.ok) {
+          event.cookies.set(TIME_ZONE_SYNCED_COOKIE, zone, {
+            path: "/",
+            maxAge: 60 * 60 * 24 * 365,
+            sameSite: "lax"
+          });
+        }
+      }
       [currentAccount, accounts, prompt] = await Promise.all([
         getCurrentAccount(accessToken),
         getAccounts(accessToken),

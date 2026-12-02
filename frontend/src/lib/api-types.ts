@@ -436,6 +436,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/user/time-zone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["userUpdateTimeZone"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -613,6 +629,10 @@ export interface components {
             name: string;
             /** Format: int64 */
             readonly transaction_count?: number | null;
+        };
+        TimeZoneDTO: {
+            /** @example Europe/Berlin */
+            time_zone: string;
         };
         TransactionDTO: {
             amount?: number;
@@ -1299,12 +1319,8 @@ export interface operations {
                 max?: number;
                 q?: string;
                 payee?: string;
-                /** @description Zero-based page index (0..N) */
                 page?: number;
-                /** @description The size of the page to be returned */
                 size?: number;
-                /** @description Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported. */
-                sort?: string[];
             };
             header?: never;
             path?: never;
@@ -1649,6 +1665,28 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["CurrentAccountDTO"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    userUpdateTimeZone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimeZoneDTO"];
             };
         };
         responses: {

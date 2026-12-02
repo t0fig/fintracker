@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.model;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,11 +33,17 @@ public class Repetition {
 
   private Transaction transaction;
 
+  private String timeZone = User.DEFAULT_TIME_ZONE;
+
   public Repetition(
       LocalDate startDate, RepetitionFrequency repetitionFrequency, RepetitionEnd repetitionEnd) {
     this.startDate = startDate;
     this.repetitionFrequency = repetitionFrequency;
     this.repetitionEnd = repetitionEnd;
+  }
+
+  public LocalDate today(Clock clock) {
+    return LocalDate.now(clock.withZone(User.zoneOf(timeZone)));
   }
 
   public List<LocalDate> getRepeatingDates(LocalDate limit) {

@@ -21,9 +21,6 @@ import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import me.t0fig.fintracker.repository.TransactionWriter;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,13 +62,13 @@ public class TransactionService {
     return transactionQueries.list(account, filter);
   }
 
-  public Page<Transaction> page(Account account, TransactionFilter filter, int page, int size) {
+  public TransactionQueries.Slice page(
+      Account account, TransactionFilter filter, int page, int size) {
     if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
       throw new InvalidInputException(
           String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
     }
-    TransactionQueries.Slice slice = transactionQueries.page(account, filter, page, size);
-    return new PageImpl<>(slice.transactions(), PageRequest.of(page, size), slice.total());
+    return transactionQueries.page(account, filter, page, size);
   }
 
   public BigDecimal income(Account account, TransactionFilter filter) {

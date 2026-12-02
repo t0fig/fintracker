@@ -12,7 +12,6 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.RepetitionQueries;
 import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +19,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -34,15 +32,12 @@ class UserServiceTest {
 
   @Mock private UserRepository userRepository;
   @Mock private AccountRepository accountRepository;
-  @Mock private UserProvisioner userProvisioner;
-  @Mock private RepetitionQueries repetitionQueries;
 
   private UserService service;
 
   @BeforeEach
   void setUp() {
-    service =
-        new UserService(userRepository, accountRepository, userProvisioner, repetitionQueries);
+    service = new UserService(userRepository, accountRepository);
   }
 
   private static JwtAuthenticationToken token(String subject, String preferredUsername) {
@@ -57,27 +52,30 @@ class UserServiceTest {
   }
 
   @Test
-  void anUnknownSubjectIsProvisioned() {
+  void anUnknownSubjectIsProvisionedWithAFirstAccount() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
-    User created = new User(USERNAME, KEYCLOAK_ID);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.empty(), Optional.of(created));
+    User created = new User();
+    created.setKeycloakId(KEYCLOAK_ID);
+    created.setUsername(USERNAME);
+    when(userRepository.insertIfAbsent(USERNAME, KEYCLOAK_ID)).thenReturn(true);
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(created));
+    when(userRepository.save(created)).thenReturn(created);
 
-    assertThat(service.getUser(auth)).isSameAs(created);
-    verify(userProvisioner).create(USERNAME, KEYCLOAK_ID);
+    User user = service.getUser(auth);
+
+    assertThat(user.getCurrentAccount().getName()).isEqualTo(User.FIRST_ACCOUNT_NAME);
+    verify(accountRepository).insert(user.getCurrentAccount(), created);
   }
 
   @Test
   void aConcurrentFirstRequestUsesTheRowTheOtherOneCreated() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
     User createdElsewhere = new User(USERNAME, KEYCLOAK_ID);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
-        .thenReturn(Optional.empty(), Optional.of(createdElsewhere));
-    Mockito.doThrow(new DataIntegrityViolationException("duplicate keycloak_id"))
-        .when(userProvisioner)
-        .create(USERNAME, KEYCLOAK_ID);
+    when(userRepository.insertIfAbsent(USERNAME, KEYCLOAK_ID)).thenReturn(false);
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(createdElsewhere));
 
     assertThat(service.getUser(auth)).isSameAs(createdElsewhere);
+    verify(accountRepository, Mockito.never()).insert(Mockito.any(), Mockito.any());
   }
 
   @Test
@@ -89,16 +87,18 @@ class UserServiceTest {
     service.getUser(auth);
 
     assertThat(stored.getUsername()).isEqualTo("jane.renamed");
+    verify(userRepository).save(stored);
   }
 
   @Test
-  void resolvingAKnownUserReadsTheRowOnceAndWritesNothing() {
+  void resolvingAKnownUserWritesNothing() {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
     when(userRepository.findByKeycloakId(KEYCLOAK_ID))
         .thenReturn(Optional.of(new User(USERNAME, KEYCLOAK_ID)));
 
     service.getUser(auth);
 
+    verify(userRepository).insertIfAbsent(USERNAME, KEYCLOAK_ID);
     verify(userRepository, Mockito.times(1)).findByKeycloakId(KEYCLOAK_ID);
     Mockito.verifyNoMoreInteractions(userRepository);
   }
@@ -142,6 +142,7 @@ class UserServiceTest {
     service.setCurrentAccountOfUser(1L, user);
 
     assertThat(user.getCurrentAccount()).isSameAs(owned);
+    verify(userRepository).save(user);
   }
 
   @Test

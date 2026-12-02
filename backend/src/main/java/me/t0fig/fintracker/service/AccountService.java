@@ -7,7 +7,7 @@ import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.RepetitionQueries;
+import me.t0fig.fintracker.repository.UserRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,11 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
   private final AccountRepository accountRepository;
-  private final RepetitionQueries repetitionQueries;
+  private final UserRepository userRepository;
 
-  public AccountService(AccountRepository accountRepository, RepetitionQueries repetitionQueries) {
+  public AccountService(AccountRepository accountRepository, UserRepository userRepository) {
     this.accountRepository = accountRepository;
-    this.repetitionQueries = repetitionQueries;
+    this.userRepository = userRepository;
   }
 
   @Transactional(readOnly = true)
@@ -45,8 +45,9 @@ public class AccountService {
     if (currency != null) {
       account.setCurrency(validCurrency(currency));
     }
+    Long id = accountRepository.insert(account, user);
     user.addAccount(account);
-    return accountRepository.save(account).getId();
+    return id;
   }
 
   public void updateByIdAndOwner(Long id, String newName, String currency, User user) {
@@ -60,6 +61,7 @@ public class AccountService {
     if (currency != null) {
       account.setCurrency(validCurrency(currency));
     }
+    accountRepository.update(account);
   }
 
   private static String validCurrency(String code) {
@@ -73,11 +75,7 @@ public class AccountService {
   }
 
   public void deleteByIdAndOwner(Long id, User user) {
-    Account account =
-        accountRepository
-            .findByIdAndOwner(id, user)
-            .orElseThrow(
-                () -> new NotFoundException(String.format("Account with id %d not found!", id)));
+    Account account = getByIdAndOwner(id, user);
     if (account.equals(user.getCurrentAccount())) {
       Account next =
           user.getAccounts().stream()
@@ -85,8 +83,9 @@ public class AccountService {
               .findFirst()
               .orElseThrow(() -> new InvalidInputException("You cannot delete your only account!"));
       user.setCurrentAccount(next);
+      userRepository.save(user);
     }
-    repetitionQueries.deleteAllFor(account.getId());
-    user.removeAccount(account);
+    accountRepository.delete(account.getId());
+    user.getAccounts().remove(account);
   }
 }

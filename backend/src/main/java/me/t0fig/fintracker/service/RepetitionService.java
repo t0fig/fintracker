@@ -86,10 +86,6 @@ public class RepetitionService {
     repetitionQueries.delete(getByIdAndAccount(id, account).getId());
   }
 
-  public void deleteAllFor(Account account) {
-    repetitionQueries.deleteAllFor(account.getId());
-  }
-
   public void materializeById(Long id) {
     repetitionQueries.byId(id).ifPresent(this::materialize);
   }
@@ -97,7 +93,7 @@ public class RepetitionService {
   private void materialize(Repetition repetition) {
     LocalDate lastOccurrence = repetition.getLastOccurrenceDate();
     List<LocalDate> dates =
-        repetition.getRepeatingDates(LocalDate.now(clock)).stream()
+        repetition.getRepeatingDates(repetition.today(clock)).stream()
             .filter(date -> lastOccurrence == null || date.isAfter(lastOccurrence))
             .toList();
     if (dates.isEmpty()) {

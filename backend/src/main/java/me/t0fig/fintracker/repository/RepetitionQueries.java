@@ -1,9 +1,11 @@
 package me.t0fig.fintracker.repository;
 
 import static me.t0fig.fintracker.jooq.Sequences.REPETITIONS_SEQ;
+import static me.t0fig.fintracker.jooq.Tables.ACCOUNTS;
 import static me.t0fig.fintracker.jooq.Tables.CATEGORIES;
 import static me.t0fig.fintracker.jooq.Tables.REPETITIONS;
 import static me.t0fig.fintracker.jooq.Tables.TRANSACTIONS;
+import static me.t0fig.fintracker.jooq.Tables.USERS;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -102,25 +104,7 @@ public class RepetitionQueries {
   }
 
   public void delete(Long id) {
-    Long template =
-        db.deleteFrom(REPETITIONS)
-            .where(REPETITIONS.ID.eq(id))
-            .returning(REPETITIONS.TRANSACTION_ID)
-            .fetchOne(REPETITIONS.TRANSACTION_ID);
-    if (template != null) {
-      transactionWriter.delete(List.of(template));
-    }
-  }
-
-  public void deleteAllFor(Long accountId) {
-    List<Long> templates =
-        db.deleteFrom(REPETITIONS)
-            .where(REPETITIONS.ACCOUNT_ID.eq(accountId))
-            .returning(REPETITIONS.TRANSACTION_ID)
-            .fetch(REPETITIONS.TRANSACTION_ID);
-    if (!templates.isEmpty()) {
-      transactionWriter.delete(templates);
-    }
+    db.deleteFrom(REPETITIONS).where(REPETITIONS.ID.eq(id)).execute();
   }
 
   private List<Repetition> select(Condition condition) {
@@ -130,6 +114,10 @@ public class RepetitionQueries {
         .on(TRANSACTIONS.ID.eq(REPETITIONS.TRANSACTION_ID))
         .leftJoin(CATEGORIES)
         .on(CATEGORIES.ID.eq(TRANSACTIONS.CATEGORY_ID))
+        .join(ACCOUNTS)
+        .on(ACCOUNTS.ID.eq(REPETITIONS.ACCOUNT_ID))
+        .join(USERS)
+        .on(USERS.ID.eq(ACCOUNTS.OWNER_ID))
         .where(condition)
         .orderBy(REPETITIONS.ID)
         .fetch(RepetitionQueries::toRepetition);
@@ -155,7 +143,8 @@ public class RepetitionQueries {
             REPETITIONS.FREQUENCY_VALUE,
             REPETITIONS.END_TYPE,
             REPETITIONS.END_DATE,
-            REPETITIONS.END_COUNT));
+            REPETITIONS.END_COUNT,
+            USERS.TIME_ZONE));
     return fields;
   }
 
@@ -173,6 +162,7 @@ public class RepetitionQueries {
     repetition.setAccountId(record.get(REPETITIONS.ACCOUNT_ID));
     repetition.setLastOccurrenceDate(record.get(REPETITIONS.LAST_OCCURRENCE_DATE));
     repetition.setVersion(record.get(REPETITIONS.VERSION));
+    repetition.setTimeZone(record.get(USERS.TIME_ZONE));
     repetition.setTransaction(TransactionQueries.toTransaction(record));
     return repetition;
   }

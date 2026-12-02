@@ -31,6 +31,7 @@ class BankImportIT extends AbstractPostgresIT {
   @Autowired private AccountRepository accountRepository;
   @Autowired private TransactionService transactionService;
   @Autowired private BankImportService bankImportService;
+  @Autowired private CategoryService categoryService;
   @Autowired private TransactionTemplate transactions;
   @Autowired private JdbcTemplate jdbc;
 
@@ -156,12 +157,11 @@ class BankImportIT extends AbstractPostgresIT {
   @Test
   void anEarlierIncomeDoesNotCategoriseASpendingRow() {
     Long salary =
-        transactions.execute(status ->
-            account().getCategories().stream()
-                .filter(category -> category.getName().equals("Salary"))
-                .findFirst()
-                .orElseThrow()
-                .getId());
+        categoryService.getAllByAccount(account()).stream()
+            .filter(category -> category.getName().equals("Salary"))
+            .findFirst()
+            .orElseThrow()
+            .getId();
     existing("Employer Inc", TransactionType.INCOME, "3200.00", LocalDate.of(2026, 10, 1), salary);
 
     BankImportService.Result result =

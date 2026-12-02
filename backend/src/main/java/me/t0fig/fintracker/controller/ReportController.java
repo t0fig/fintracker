@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.service.ReportService;
@@ -45,16 +46,16 @@ public class ReportController {
       @RequestParam(required = false) BigDecimal min,
       @RequestParam(required = false) BigDecimal max,
       @RequestParam(required = false) String q) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     byte[] pdf =
         reportService.generateReport(
-            userService.getCurrentAccountOfUser(auth),
-            TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q));
+            account, TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q));
     return ResponseEntity.ok()
         .contentType(MediaType.APPLICATION_PDF)
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.attachment()
-                .filename(LocalDate.now(clock) + "-fintracker-report.pdf")
+                .filename(account.today(clock) + "-fintracker-report.pdf")
                 .build()
                 .toString())
         .body(pdf);

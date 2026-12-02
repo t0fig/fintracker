@@ -80,7 +80,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
   void deletingATagRemovesItAndItsLinksButKeepsTheTransaction() {
     Long transactionId =
         transactions.execute(status -> transactionService.add(account(), coffee("food")));
-    Long tagId = transactions.execute(status -> account().getTags().getFirst().getId());
+    Long tagId = tagService.getAllByAccount(account()).getFirst().getId();
 
     transactions.executeWithoutResult(status -> tagService.deleteByIdAndAccount(tagId, account()));
 
@@ -170,7 +170,7 @@ class OwnDeletionIT extends AbstractPostgresIT {
   }
 
   private Long categoryId(String name) {
-    return account().getCategories().stream()
+    return categoryService.getAllByAccount(account()).stream()
         .filter(category -> category.getName().equals(name))
         .findFirst()
         .orElseThrow()

@@ -5,10 +5,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.util.Locale;
 import java.util.Set;
 import me.t0fig.fintracker.exception.InvalidInputException;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
 import me.t0fig.fintracker.service.UserService;
@@ -49,9 +49,10 @@ public class CSVImportExportController {
   @PostMapping(value = "/export", produces = "text/csv")
   public ResponseEntity<String> export(
       Authentication auth, @Valid @RequestBody CsvExportDTO request) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     String csv =
         csvImportExportService.export(
-            userService.getCurrentAccountOfUser(auth),
+            account,
             request.filter(),
             request.fieldSeparator(),
             request.includeHeader(),
@@ -62,7 +63,7 @@ public class CSVImportExportController {
         .header(
             HttpHeaders.CONTENT_DISPOSITION,
             ContentDisposition.attachment()
-                .filename(LocalDate.now(clock) + "-fintracker-export.csv")
+                .filename(account.today(clock) + "-fintracker-export.csv")
                 .build()
                 .toString())
         .body(csv);

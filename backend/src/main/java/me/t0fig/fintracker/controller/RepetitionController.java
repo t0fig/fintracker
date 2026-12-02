@@ -5,6 +5,7 @@ import java.net.URI;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
@@ -38,28 +39,27 @@ public class RepetitionController {
 
   @GetMapping
   public ResponseEntity<List<RepetitionDTO>> getAll(Authentication auth) {
+    Account account = userService.getCurrentAccountOfUser(auth);
+    LocalDate today = account.today(clock);
     return ResponseEntity.ok(
-        repetitionService.getRepetitions(userService.getCurrentAccountOfUser(auth)).stream()
-            .map(repetition -> repetition.toDTO(LocalDate.now(clock)))
+        repetitionService.getRepetitions(account).stream()
+            .map(repetition -> repetition.toDTO(today))
             .toList());
   }
 
   @GetMapping("/{id}")
   public ResponseEntity<RepetitionDTO> get(Authentication auth, @PathVariable Long id) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     return ResponseEntity.ok(
-        repetitionService
-            .getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth))
-            .toDTO(LocalDate.now(clock)));
+        repetitionService.getByIdAndAccount(id, account).toDTO(account.today(clock)));
   }
 
   @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(
       Authentication auth, @Valid @RequestBody RepetitionDTO repetitionDTO) {
-    Long id =
-        repetitionService.add(
-            userService.getCurrentAccountOfUser(auth),
-            repetitionDTO.toRepetition(LocalDate.now(clock)));
+    Account account = userService.getCurrentAccountOfUser(auth);
+    Long id = repetitionService.add(account, repetitionDTO.toRepetition(account.today(clock)));
     return ResponseEntity.created(URI.create("/api/v1/repetitions/" + id)).body(id);
   }
 
@@ -67,10 +67,9 @@ public class RepetitionController {
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
       Authentication auth, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
+    Account account = userService.getCurrentAccountOfUser(auth);
     repetitionService.updateByIdAndAccount(
-        id,
-        userService.getCurrentAccountOfUser(auth),
-        repetitionDTO.toRepetition(LocalDate.now(clock)));
+        id, account, repetitionDTO.toRepetition(account.today(clock)));
     return ResponseEntity.noContent().build();
   }
 

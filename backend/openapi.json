@@ -899,35 +899,22 @@
             "type" : "string"
           }
         }, {
-          "description" : "Zero-based page index (0..N)",
           "in" : "query",
           "name" : "page",
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "default" : 0,
-            "minimum" : 0
+            "format" : "int32",
+            "default" : 0
           }
         }, {
-          "description" : "The size of the page to be returned",
           "in" : "query",
           "name" : "size",
           "required" : false,
           "schema" : {
             "type" : "integer",
-            "default" : 50,
-            "minimum" : 1
-          }
-        }, {
-          "description" : "Sorting criteria in the format: property,(asc|desc). Default sort order is ascending. Multiple sort criteria are supported.",
-          "in" : "query",
-          "name" : "sort",
-          "required" : false,
-          "schema" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
+            "format" : "int32",
+            "default" : 50
           }
         } ],
         "responses" : {
@@ -1433,6 +1420,27 @@
         },
         "tags" : [ "user-controller" ]
       }
+    },
+    "/api/v1/user/time-zone" : {
+      "put" : {
+        "operationId" : "userUpdateTimeZone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeZoneDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "user-controller" ]
+      }
     }
   },
   "components" : {
@@ -1924,6 +1932,18 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "TimeZoneDTO" : {
+        "type" : "object",
+        "properties" : {
+          "time_zone" : {
+            "type" : "string",
+            "example" : "Europe/Berlin",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "time_zone" ]
       },
       "TransactionDTO" : {
         "type" : "object",

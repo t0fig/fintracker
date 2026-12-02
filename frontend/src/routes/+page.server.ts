@@ -9,7 +9,6 @@ import { getDashboard } from "#lib/utils/transactionRequests.ts";
 
 export const load: PageServerLoad = async (event) => {
   if (event.locals.session === null) return { dashboard: null };
-  await event.parent();
   const accessToken = getAccessToken(event);
   const today = todayIso(event.cookies.get(TIME_ZONE_COOKIE));
   const month = today.slice(0, 7);

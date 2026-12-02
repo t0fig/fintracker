@@ -3,6 +3,7 @@ package me.t0fig.fintracker.controller;
 import jakarta.validation.Valid;
 import me.t0fig.fintracker.model.dto.AccountDTO;
 import me.t0fig.fintracker.model.dto.CurrentAccountDTO;
+import me.t0fig.fintracker.model.dto.TimeZoneDTO;
 import me.t0fig.fintracker.model.dto.UserDTO;
 import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.HttpStatus;
@@ -42,6 +43,14 @@ public class UserController {
   public ResponseEntity<Void> updateCurrentAccount(
       Authentication auth, @Valid @RequestBody CurrentAccountDTO currentAccount) {
     userService.setCurrentAccountOfUser(currentAccount.id(), userService.getUser(auth));
+    return ResponseEntity.noContent().build();
+  }
+
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  @PutMapping("/time-zone")
+  public ResponseEntity<Void> updateTimeZone(
+      Authentication auth, @Valid @RequestBody TimeZoneDTO timeZone) {
+    userService.setTimeZone(userService.getUser(auth), timeZone.timeZone());
     return ResponseEntity.noContent().build();
   }
 

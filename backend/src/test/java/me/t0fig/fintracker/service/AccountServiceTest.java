@@ -14,7 +14,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.User;
 import me.t0fig.fintracker.repository.AccountRepository;
-import me.t0fig.fintracker.repository.RepetitionQueries;
+import me.t0fig.fintracker.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,14 +25,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 class AccountServiceTest {
 
   @Mock private AccountRepository accountRepository;
-  @Mock private RepetitionQueries repetitionQueries;
+  @Mock private UserRepository userRepository;
 
   private AccountService service;
   private User user;
 
   @BeforeEach
   void setUp() {
-    service = new AccountService(accountRepository, repetitionQueries);
+    service = new AccountService(accountRepository, userRepository);
     user = new User("jane", "kc-jane");
   }
 
@@ -43,17 +43,12 @@ class AccountServiceTest {
     assertThatThrownBy(() -> service.add("SAVINGS", null, user))
         .isInstanceOf(IllegalArgumentException.class)
         .hasMessageContaining("already exists");
-    verify(accountRepository, never()).save(any());
+    verify(accountRepository, never()).insert(any(), any());
   }
 
   @Test
   void aNewAccountIsAttachedToItsOwner() {
-    when(accountRepository.save(any(Account.class)))
-        .thenAnswer(invocation -> {
-          Account account = invocation.getArgument(0);
-          account.setId(9L);
-          return account;
-        });
+    when(accountRepository.insert(any(Account.class), any())).thenReturn(9L);
 
     assertThat(service.add("SAVINGS", null, user)).isEqualTo(9L);
     assertThat(user.getAccounts()).extracting(Account::getName).contains("SAVINGS");
@@ -61,8 +56,6 @@ class AccountServiceTest {
 
   @Test
   void aNewAccountDefaultsToDollarsAndAcceptsAnotherIsoCurrency() {
-    when(accountRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
-
     service.add("DOLLAR", null, user);
     service.add("EURO", "EUR", user);
 
@@ -90,8 +83,6 @@ class AccountServiceTest {
     assertThat(account.getCategories())
         .extracting(Category::getName)
         .containsExactlyElementsOf(Category.defaults().stream().map(Category::getName).toList());
-    assertThat(account.getCategories())
-        .allSatisfy(c -> assertThat(c.getAccount()).isSameAs(account));
     assertThat(account.getCategories())
         .extracting(Category::getGroupName)
         .containsOnly("Income", "Housing", "Food", "Transport", "Leisure", "Other");
@@ -151,6 +142,7 @@ class AccountServiceTest {
 
     assertThat(user.getCurrentAccount()).isSameAs(other);
     assertThat(user.getAccounts()).containsExactly(other);
+    verify(userRepository).save(user);
   }
 
   @Test

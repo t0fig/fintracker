@@ -22,6 +22,7 @@ export const todayIso = (timeZone?: string, now = new Date()): string => {
 };
 
 export const TIME_ZONE_COOKIE = "tz";
+export const TIME_ZONE_SYNCED_COOKIE = "tz_synced";
 
 const pad = (value: number) => String(value).padStart(2, "0");
 

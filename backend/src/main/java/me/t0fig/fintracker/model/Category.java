@@ -1,29 +1,15 @@
 package me.t0fig.fintracker.model;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.NonNull;
-import lombok.ToString;
 import me.t0fig.fintracker.model.dto.CategoryDTO;
 
-@Entity
-@Table(name = "categories")
 @Data
 @NoArgsConstructor
-@ToString(exclude = {"account"})
 public class Category {
 
   public static final int MAX_ICON_LENGTH = 16;
@@ -31,13 +17,7 @@ public class Category {
   private static final String IMPORTED_GROUP = "Imported";
   private static final String IMPORTED_ICON = "📥";
 
-  @Id
-  @GeneratedValue(strategy = GenerationType.AUTO)
   private Long id;
-
-  @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "account_id")
-  private Account account;
 
   @NotBlank(message = "Category name is not provided!")
   @Size(max = 255, message = "Category name must be at most 255 characters!")
@@ -47,10 +27,8 @@ public class Category {
   @Size(max = 255, message = "Category group must be at most 255 characters!")
   private String groupName;
 
-  @Enumerated(EnumType.STRING)
   private CategoryKind kind;
 
-  @Enumerated(EnumType.STRING)
   private CategoryColor color;
 
   @NotBlank(message = "Category icon is not provided!")

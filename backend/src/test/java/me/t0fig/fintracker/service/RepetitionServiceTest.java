@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import jakarta.validation.Validation;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -218,6 +219,45 @@ class RepetitionServiceTest {
 
     assertThat(writtenDates()).containsExactly(TODAY.minusDays(2), TODAY);
     verify(repetitionQueries).recordOccurrence(repetition, TODAY);
+  }
+
+  @Test
+  void todayIsTheOwnersDayNotTheServers() {
+    Instant evening = LocalDate.of(2026, 12, 1).atTime(20, 0).toInstant(ZoneOffset.UTC);
+    RepetitionService late =
+        new RepetitionService(
+            repetitionQueries,
+            transactionQueries,
+            transactionWriter,
+            tagService,
+            categoryService,
+            Validation.buildDefaultValidatorFactory().getValidator(),
+            Clock.fixed(evening, ZoneOffset.UTC));
+    Repetition repetition = scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());
+    repetition.setTimeZone("Pacific/Kiritimati");
+
+    late.materializeById(1L);
+
+    assertThat(writtenDates()).containsExactly(LocalDate.of(2026, 12, 2));
+  }
+
+  @Test
+  void anOwnerInUtcWaitsForTheirOwnMidnight() {
+    Instant evening = LocalDate.of(2026, 12, 1).atTime(20, 0).toInstant(ZoneOffset.UTC);
+    RepetitionService late =
+        new RepetitionService(
+            repetitionQueries,
+            transactionQueries,
+            transactionWriter,
+            tagService,
+            categoryService,
+            Validation.buildDefaultValidatorFactory().getValidator(),
+            Clock.fixed(evening, ZoneOffset.UTC));
+    scheduled(LocalDate.of(2026, 12, 2), new RepetitionEndNever());
+
+    late.materializeById(1L);
+
+    verify(transactionWriter, never()).insertAll(anyLong(), any(), any());
   }
 
   @Test
