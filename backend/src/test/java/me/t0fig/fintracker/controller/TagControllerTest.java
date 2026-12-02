@@ -44,7 +44,8 @@ class TagControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   @Test
@@ -57,7 +58,7 @@ class TagControllerTest {
     when(tagService.transactionCounts(account)).thenReturn(java.util.Map.of(3L, 12L));
 
     mockMvc
-        .perform(get("/api/v1/tags").with(bearer()))
+        .perform(get("/api/v1/accounts/1/tags").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(3))
         .andExpect(jsonPath("$[0].name").value("food"))
@@ -69,14 +70,14 @@ class TagControllerTest {
   void renamingPassesTheNameAndWhetherToMerge() throws Exception {
     mockMvc
         .perform(
-            put("/api/v1/tags/3")
+            put("/api/v1/accounts/1/tags/3")
                 .contentType("application/json")
                 .content("{\"name\":\"groceries\"}")
                 .with(bearer()))
         .andExpect(status().isNoContent());
     mockMvc
         .perform(
-            put("/api/v1/tags/3")
+            put("/api/v1/accounts/1/tags/3")
                 .param("merge", "true")
                 .contentType("application/json")
                 .content("{\"name\":\"food\"}")
@@ -91,7 +92,7 @@ class TagControllerTest {
   void tagsAreScopedToTheCurrentAccount() throws Exception {
     when(tagService.getAllByAccount(account)).thenReturn(List.of());
 
-    mockMvc.perform(get("/api/v1/tags").with(bearer())).andExpect(status().isOk());
+    mockMvc.perform(get("/api/v1/accounts/1/tags").with(bearer())).andExpect(status().isOk());
 
     verify(tagService).getAllByAccount(account);
     verify(tagService).transactionCounts(account);
@@ -103,19 +104,19 @@ class TagControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/tags")
+            post("/api/v1/accounts/1/tags")
                 .contentType("application/json")
                 .content("{\"name\":\"food\"}")
                 .with(bearer()))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/tags/4"))
+        .andExpect(header().string("Location", "/api/v1/accounts/1/tags/4"))
         .andExpect(content().string("4"));
   }
 
   @Test
   void deletingReturnsNoContent() throws Exception {
     mockMvc
-        .perform(delete("/api/v1/tags/3").with(bearer()))
+        .perform(delete("/api/v1/accounts/1/tags/3").with(bearer()))
         .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
@@ -129,7 +130,7 @@ class TagControllerTest {
     when(tagService.getByIdAndAccount(3L, account)).thenReturn(tag);
 
     mockMvc
-        .perform(get("/api/v1/tags/3").with(bearer()))
+        .perform(get("/api/v1/accounts/1/tags/3").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.name").value("food"));
   }
@@ -139,6 +140,8 @@ class TagControllerTest {
     when(tagService.getByIdAndAccount(4L, account))
         .thenThrow(new NotFoundException("Tag with id 4 not found!"));
 
-    mockMvc.perform(get("/api/v1/tags/4").with(bearer())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/v1/accounts/1/tags/4").with(bearer()))
+        .andExpect(status().isNotFound());
   }
 }

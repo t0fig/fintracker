@@ -64,7 +64,8 @@ class TransactionControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   private static Transaction stored() {
@@ -88,7 +89,7 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(stored()), 1));
 
     mockMvc
-        .perform(get("/api/v1/transactions").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(1))
         .andExpect(jsonPath("$[0].payee").value("coffee"))
@@ -107,7 +108,7 @@ class TransactionControllerTest {
     when(transactionService.getByIdAndAccount(1L, account)).thenReturn(transaction);
 
     mockMvc
-        .perform(get("/api/v1/transactions/1").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/1").with(bearer()))
         .andExpect(jsonPath("$.category_id").value(12));
   }
 
@@ -118,7 +119,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .contentType("application/json")
                 .content(
                     "{\"payee\":\"salary\",\"amount\":10,\"type\":\"income\",\"category_id\":3,"
@@ -138,7 +139,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            get("/api/v1/transactions")
+            get("/api/v1/accounts/1/transactions")
                 .param("start", "2026-01-01")
                 .param("end", "2026-01-31")
                 .with(bearer()))
@@ -157,7 +158,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            get("/api/v1/transactions")
+            get("/api/v1/accounts/1/transactions")
                 .param("type", "income")
                 .param("category_id", "3", "none")
                 .param("q", " rewe ")
@@ -175,10 +176,10 @@ class TransactionControllerTest {
   @Test
   void anUnknownTypeOrCategoryIdIsABadRequest() throws Exception {
     mockMvc
-        .perform(get("/api/v1/transactions").param("type", "sideways").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("type", "sideways").with(bearer()))
         .andExpect(status().isBadRequest());
     mockMvc
-        .perform(get("/api/v1/transactions").param("category_id", "food").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("category_id", "food").with(bearer()))
         .andExpect(status().isBadRequest())
         .andExpect(jsonPath("$.detail").value("Invalid category id food!"));
   }
@@ -189,7 +190,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            get("/api/v1/transactions/spending")
+            get("/api/v1/accounts/1/transactions/spending")
                 .param("category_id", "none")
                 .param("q", "kiosk")
                 .with(bearer()))
@@ -204,14 +205,14 @@ class TransactionControllerTest {
   @Test
   void aDayFirstFilterDateIsRejected() throws Exception {
     mockMvc
-        .perform(get("/api/v1/transactions").param("start", "02.01.2026").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("start", "02.01.2026").with(bearer()))
         .andExpect(status().isBadRequest());
   }
 
   @Test
   void anUnparseableFilterDateIsRejected() throws Exception {
     mockMvc
-        .perform(get("/api/v1/transactions").param("start", "not-a-date").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("start", "not-a-date").with(bearer()))
         .andExpect(status().is4xxClientError());
   }
 
@@ -221,7 +222,11 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(stored()), 5));
 
     mockMvc
-        .perform(get("/api/v1/transactions").param("page", "1").param("size", "2").with(bearer()))
+        .perform(
+            get("/api/v1/accounts/1/transactions")
+                .param("page", "1")
+                .param("size", "2")
+                .with(bearer()))
         .andExpect(status().isOk())
         .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "5"))
         .andExpect(jsonPath("$[0].payee").value("coffee"));
@@ -233,7 +238,7 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(stored()), 120));
 
     mockMvc
-        .perform(get("/api/v1/transactions").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(MockMvcResultMatchers.header().string("X-Total-Count", "120"));
   }
@@ -244,7 +249,7 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(), 0));
 
     mockMvc
-        .perform(get("/api/v1/transactions").param("sort", "amount,asc").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("sort", "amount,asc").with(bearer()))
         .andExpect(status().isOk());
 
     verify(transactionService).page(eq(account), any(), eq(0), eq(50));
@@ -255,7 +260,9 @@ class TransactionControllerTest {
     when(transactionService.page(eq(account), eq(TransactionFilter.NONE), eq(0), eq(50)))
         .thenReturn(new TransactionQueries.Slice(List.of(), 0));
 
-    mockMvc.perform(get("/api/v1/transactions").with(bearer())).andExpect(status().isOk());
+    mockMvc
+        .perform(get("/api/v1/accounts/1/transactions").with(bearer()))
+        .andExpect(status().isOk());
   }
 
   @Test
@@ -263,7 +270,7 @@ class TransactionControllerTest {
     when(transactionService.getByIdAndAccount(1L, account)).thenReturn(stored());
 
     mockMvc
-        .perform(get("/api/v1/transactions/1").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/1").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.payee").value("coffee"));
   }
@@ -274,7 +281,7 @@ class TransactionControllerTest {
         .thenThrow(new NotFoundException("Transaction with id 99 not found!"));
 
     mockMvc
-        .perform(get("/api/v1/transactions/99").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/99").with(bearer()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.status").value(404))
         .andExpect(jsonPath("$.title").value("Not Found"))
@@ -287,13 +294,13 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .contentType("application/json")
                 .content(
                     "{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\",\"date\":\"2026-03-09\"}")
                 .with(bearer()))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/transactions/7"))
+        .andExpect(header().string("Location", "/api/v1/accounts/1/transactions/7"))
         .andExpect(content().string("7"));
   }
 
@@ -311,7 +318,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            get("/api/v1/transactions/spending-by-category")
+            get("/api/v1/accounts/1/transactions/spending-by-category")
                 .param("start", "2026-11-01")
                 .with(bearer()))
         .andExpect(status().isOk())
@@ -319,7 +326,10 @@ class TransactionControllerTest {
         .andExpect(jsonPath("$[0].amount").value(800))
         .andExpect(jsonPath("$[1].category_id").value(Matchers.nullValue()));
     mockMvc
-        .perform(get("/api/v1/transactions/monthly-totals").param("months", "2").with(bearer()))
+        .perform(
+            get("/api/v1/accounts/1/transactions/monthly-totals")
+                .param("months", "2")
+                .with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[1].month").value("2026-11"))
         .andExpect(jsonPath("$[1].income").value(3000))
@@ -332,7 +342,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .contentType("application/json")
                 .content(
                     "{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\",\"date\":\"2026-03-09\"}")
@@ -348,7 +358,7 @@ class TransactionControllerTest {
   void aNonPositiveAmountIsRejected() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .contentType("application/json")
                 .content("{\"payee\":\"coffee\",\"amount\":0,\"type\":\"expense\"}")
                 .with(bearer()))
@@ -360,7 +370,7 @@ class TransactionControllerTest {
   void aBlankNameIsRejected() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .contentType("application/json")
                 .content("{\"payee\":\"  \",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
@@ -372,7 +382,7 @@ class TransactionControllerTest {
   void updatingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
-            put("/api/v1/transactions/1")
+            put("/api/v1/accounts/1/transactions/1")
                 .contentType("application/json")
                 .content("{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
@@ -391,7 +401,7 @@ class TransactionControllerTest {
 
     mockMvc
         .perform(
-            put("/api/v1/transactions/99")
+            put("/api/v1/accounts/1/transactions/99")
                 .contentType("application/json")
                 .content("{\"payee\":\"coffee\",\"amount\":4.5,\"type\":\"expense\"}")
                 .with(bearer()))
@@ -401,7 +411,7 @@ class TransactionControllerTest {
   @Test
   void deletingReturnsNoContent() throws Exception {
     mockMvc
-        .perform(delete("/api/v1/transactions/1").with(bearer()))
+        .perform(delete("/api/v1/accounts/1/transactions/1").with(bearer()))
         .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
@@ -415,13 +425,13 @@ class TransactionControllerTest {
     when(transactionService.balance(account)).thenReturn(Money.money(74.5));
 
     mockMvc
-        .perform(get("/api/v1/transactions/spending").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/spending").with(bearer()))
         .andExpect(content().string("25.50"));
     mockMvc
-        .perform(get("/api/v1/transactions/income").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/income").with(bearer()))
         .andExpect(content().string("100.00"));
     mockMvc
-        .perform(get("/api/v1/transactions/balance").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/balance").with(bearer()))
         .andExpect(content().string("74.50"));
   }
 
@@ -429,14 +439,14 @@ class TransactionControllerTest {
   void categorisingPassesTheIdsAndCategoryAndReturnsNoContent() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/transactions/categorise")
+            post("/api/v1/accounts/1/transactions/categorise")
                 .contentType("application/json")
                 .content("{\"ids\": [4, 5], \"category_id\": 7}")
                 .with(bearer()))
         .andExpect(status().isNoContent());
     mockMvc
         .perform(
-            post("/api/v1/transactions/categorise")
+            post("/api/v1/accounts/1/transactions/categorise")
                 .contentType("application/json")
                 .content("{\"ids\": [4], \"category_id\": null}")
                 .with(bearer()))
@@ -450,7 +460,7 @@ class TransactionControllerTest {
   void categorisingNothingIsABadRequest() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/transactions/categorise")
+            post("/api/v1/accounts/1/transactions/categorise")
                 .contentType("application/json")
                 .content("{\"ids\": [], \"category_id\": 7}")
                 .with(bearer()))
@@ -468,7 +478,7 @@ class TransactionControllerTest {
                 new Payee("Employer", TransactionType.INCOME, null)));
 
     mockMvc
-        .perform(get("/api/v1/transactions/payees").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions/payees").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].payee").value("REWE"))
         .andExpect(jsonPath("$[0].type").value("expense"))
@@ -483,7 +493,8 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(), 0));
 
     mockMvc
-        .perform(get("/api/v1/transactions").param("payee", " Uber Trip ").with(bearer()))
+        .perform(
+            get("/api/v1/accounts/1/transactions").param("payee", " Uber Trip ").with(bearer()))
         .andExpect(status().isOk());
 
     ArgumentCaptor<TransactionFilter> filter = ArgumentCaptor.forClass(TransactionFilter.class);
@@ -497,7 +508,7 @@ class TransactionControllerTest {
         .thenReturn(new TransactionQueries.Slice(List.of(), 0));
 
     mockMvc
-        .perform(get("/api/v1/transactions").param("account", "999").with(bearer()))
+        .perform(get("/api/v1/accounts/1/transactions").param("account", "999").with(bearer()))
         .andExpect(status().isOk());
 
     verify(transactionService).page(ArgumentMatchers.same(account), any(), anyInt(), anyInt());

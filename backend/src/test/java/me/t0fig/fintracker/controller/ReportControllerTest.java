@@ -44,14 +44,15 @@ class ReportControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
     when(reportService.generateReport(eq(account), any())).thenReturn("%PDF-1.7 fake".getBytes());
   }
 
   @Test
   void theReportIsServedAsAPdfAttachment() throws Exception {
     mockMvc
-        .perform(get("/api/v1/report").with(bearer()))
+        .perform(get("/api/v1/accounts/1/report").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(header().string("Content-Type", "application/pdf"))
         .andExpect(header().string("Content-Length", "13"))
@@ -64,7 +65,7 @@ class ReportControllerTest {
   @Test
   void theFilenameCarriesTheIsoDate() throws Exception {
     mockMvc
-        .perform(get("/api/v1/report").with(bearer()))
+        .perform(get("/api/v1/accounts/1/report").with(bearer()))
         .andExpect(
             header()
                 .string(
@@ -76,7 +77,7 @@ class ReportControllerTest {
   void theFilterParametersAreForwarded() throws Exception {
     mockMvc
         .perform(
-            get("/api/v1/report")
+            get("/api/v1/accounts/1/report")
                 .param("start", "2026-01-01")
                 .param("end", "2026-01-31")
                 .param("type", "expense")
@@ -108,7 +109,7 @@ class ReportControllerTest {
   @Test
   void anUnknownTypeIsABadRequest() throws Exception {
     mockMvc
-        .perform(get("/api/v1/report").param("type", "sideways").with(bearer()))
+        .perform(get("/api/v1/accounts/1/report").param("type", "sideways").with(bearer()))
         .andExpect(status().isBadRequest());
     Mockito.verifyNoInteractions(reportService);
   }

@@ -7,10 +7,8 @@ import java.util.Map;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.TagDTO;
 import me.t0fig.fintracker.service.TagService;
-import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,21 +21,17 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/tags")
+@RequestMapping("/api/v1/accounts/{accountId}/tags")
 public class TagController {
 
   private final TagService tagService;
 
-  private final UserService userService;
-
-  public TagController(TagService tagService, UserService userService) {
+  public TagController(TagService tagService) {
     this.tagService = tagService;
-    this.userService = userService;
   }
 
   @GetMapping
-  public ResponseEntity<List<TagDTO>> getAll(Authentication auth) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+  public ResponseEntity<List<TagDTO>> getAll(Account account) {
     Map<Long, Long> counts = tagService.transactionCounts(account);
     return ResponseEntity.ok(
         tagService.getAllByAccount(account).stream()
@@ -48,31 +42,31 @@ public class TagController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> rename(
-      Authentication auth,
+      Account account,
       @PathVariable Long id,
       @RequestParam(defaultValue = "false") boolean merge,
       @Valid @RequestBody TagDTO tagDTO) {
-    tagService.rename(id, tagDTO.name(), merge, userService.getCurrentAccountOfUser(auth));
+    tagService.rename(id, tagDTO.name(), merge, account);
     return ResponseEntity.noContent().build();
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<TagDTO> get(Authentication auth, @PathVariable Long id) {
-    return ResponseEntity.ok(
-        tagService.getByIdAndAccount(id, userService.getCurrentAccountOfUser(auth)).toDTO());
+  public ResponseEntity<TagDTO> get(Account account, @PathVariable Long id) {
+    return ResponseEntity.ok(tagService.getByIdAndAccount(id, account).toDTO());
   }
 
   @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
-  public ResponseEntity<Long> add(Authentication auth, @Valid @RequestBody TagDTO tagDTO) {
-    Long id = tagService.add(tagDTO.name(), userService.getCurrentAccountOfUser(auth));
-    return ResponseEntity.created(URI.create("/api/v1/tags/" + id)).body(id);
+  public ResponseEntity<Long> add(Account account, @Valid @RequestBody TagDTO tagDTO) {
+    Long id = tagService.add(tagDTO.name(), account);
+    return ResponseEntity.created(URI.create("/api/v1/accounts/" + account.getId() + "/tags/" + id))
+        .body(id);
   }
 
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
-    tagService.deleteByIdAndAccount(id, userService.getCurrentAccountOfUser(auth));
+  public ResponseEntity<Void> delete(Account account, @PathVariable Long id) {
+    tagService.deleteByIdAndAccount(id, account);
     return ResponseEntity.noContent().build();
   }
 }

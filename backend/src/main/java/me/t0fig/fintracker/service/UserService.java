@@ -50,6 +50,13 @@ public class UserService {
     return getUser(auth).getCurrentAccount();
   }
 
+  public Account getAccount(Authentication auth, Long accountId) {
+    return accountRepository
+        .findByIdAndOwner(accountId, getUser(auth))
+        .orElseThrow(
+            () -> new NotFoundException(String.format("Account with id %d not found!", accountId)));
+  }
+
   public void setCurrentAccountOfUser(Long accountId, User user) {
     user.setCurrentAccount(
         accountRepository

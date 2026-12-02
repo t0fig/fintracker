@@ -69,7 +69,7 @@ class RequestValidationTest {
 
   @BeforeEach
   void setUp() {
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(new Account("main"));
+    when(userService.getAccount(any(), any())).thenReturn(new Account("main"));
   }
 
   private void rejects(MockHttpServletRequestBuilder request, String body, String detail)
@@ -97,14 +97,14 @@ class RequestValidationTest {
 
   @Test
   void aTagNeedsAName() throws Exception {
-    rejects(post("/api/v1/tags"), "{\"name\":\"\"}", "Tag name is not provided!");
+    rejects(post("/api/v1/accounts/1/tags"), "{\"name\":\"\"}", "Tag name is not provided!");
     verifyNoInteractions(tagService);
   }
 
   @Test
   void aTagNameFitsItsColumn() throws Exception {
     rejects(
-        post("/api/v1/tags"),
+        post("/api/v1/accounts/1/tags"),
         "{\"name\":\"" + LONG + "\"}",
         "Tag name must be at most 255 characters!");
   }
@@ -112,15 +112,15 @@ class RequestValidationTest {
   @Test
   void transactionTextFieldsFitTheirColumns() throws Exception {
     rejects(
-        post("/api/v1/transactions"),
+        post("/api/v1/accounts/1/transactions"),
         "{\"payee\":\"" + LONG + "\",\"amount\":1}",
         "Transaction name (payee) must be at most 255 characters!");
     rejects(
-        put("/api/v1/transactions/1"),
+        put("/api/v1/accounts/1/transactions/1"),
         "{\"payee\":\"a\",\"amount\":1,\"memo\":\"" + LONG + "\"}",
         "Transaction note (memo) must be at most 255 characters!");
     rejects(
-        post("/api/v1/transactions"),
+        post("/api/v1/accounts/1/transactions"),
         "{\"payee\":\"a\",\"amount\":1,\"tags\":[\"" + LONG + "\"]}",
         "Tag name must be at most 255 characters!");
     verifyNoInteractions(transactionService);
@@ -129,7 +129,7 @@ class RequestValidationTest {
   @Test
   void aTransactionAmountFitsItsColumn() throws Exception {
     rejects(
-        post("/api/v1/transactions"),
+        post("/api/v1/accounts/1/transactions"),
         "{\"payee\":\"a\",\"amount\":100000000000000000}",
         "Transaction amount must be less than 100000000000000000!");
   }
@@ -137,12 +137,12 @@ class RequestValidationTest {
   @Test
   void missingRepetitionPartsAreABadRequestNotAServerError() throws Exception {
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"ending_condition\":{\"ending_type\":\"never\"},"
             + "\"transaction\":{\"payee\":\"rent\",\"amount\":1}}",
         "Repetition frequency is not provided!");
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"frequency\":{\"type\":\"monthly\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
             + "\"transaction\":{\"payee\":\"rent\",\"amount\":1}}",
@@ -155,7 +155,7 @@ class RequestValidationTest {
     String frequency = "\"frequency\":{\"type\":\"monthly\",\"value\":1},";
     String template = "\"transaction\":{\"payee\":\"rent\",\"amount\":1}";
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\","
             + frequency
             + "\"ending_condition\":{\"ending_type\":\"count\",\"count\":0},"
@@ -163,7 +163,7 @@ class RequestValidationTest {
             + "}",
         "Repetition count is not provided or is invalid (it should be at least 1)!");
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\","
             + frequency
             + "\"ending_condition\":{\"ending_type\":\"date\",\"ending_date\":\"2026-02-01\"},"
@@ -177,21 +177,21 @@ class RequestValidationTest {
   void repetitionSizeIsBounded() throws Exception {
     String template = "\"transaction\":{\"payee\":\"rent\",\"amount\":1}";
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"daily\",\"value\":1001},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
             + template
             + "}",
         "Repetition frequency value must be at most 1000!");
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"daily\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"count\",\"count\":10001},"
             + template
             + "}",
         "Repetition count must be at most 10000!");
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"1900-01-01\",\"frequency\":{\"type\":\"daily\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
             + template
@@ -204,7 +204,7 @@ class RequestValidationTest {
   void anUnknownTypeIsRejectedInsteadOfBecomingAnExpense() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/transactions")
+            post("/api/v1/accounts/1/transactions")
                 .with(bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"payee\":\"a\",\"amount\":1,\"type\":\"sideways\"}"))
@@ -215,19 +215,19 @@ class RequestValidationTest {
   @Test
   void aCategoryNeedsANameGroupKindColorAndIcon() throws Exception {
     rejects(
-        post("/api/v1/categories"),
+        post("/api/v1/accounts/1/categories"),
         "{\"name\":\" \",\"group\":\"Food\",\"kind\":\"expense\",\"color\":\"amber\",\"icon\":\"x\"}",
         "Category name is not provided!");
     rejects(
-        post("/api/v1/categories"),
+        post("/api/v1/accounts/1/categories"),
         "{\"name\":\"Food\",\"group\":\"Food\",\"color\":\"amber\",\"icon\":\"x\"}",
         "Category kind is not provided!");
     rejects(
-        put("/api/v1/categories/1"),
+        put("/api/v1/accounts/1/categories/1"),
         "{\"name\":\"Food\",\"group\":\"Food\",\"kind\":\"expense\",\"icon\":\"x\"}",
         "Category color is not provided!");
     rejects(
-        post("/api/v1/categories"),
+        post("/api/v1/accounts/1/categories"),
         "{\"name\":\"Food\",\"group\":\"Food\",\"kind\":\"expense\",\"color\":\"amber\","
             + "\"icon\":\"12345678901234567\"}",
         "Category icon must be at most 16 characters!");
@@ -255,7 +255,7 @@ class RequestValidationTest {
 
     mockMvc
         .perform(
-            post("/api/v1/tags")
+            post("/api/v1/accounts/1/tags")
                 .with(bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"food\"}"))
@@ -269,7 +269,7 @@ class RequestValidationTest {
 
     mockMvc
         .perform(
-            post("/api/v1/tags")
+            post("/api/v1/accounts/1/tags")
                 .with(bearer())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"name\":\"food\"}"))
@@ -280,7 +280,7 @@ class RequestValidationTest {
   @Test
   void aRepetitionValidatesItsTemplateTransaction() throws Exception {
     rejects(
-        post("/api/v1/repetitions"),
+        post("/api/v1/accounts/1/repetitions"),
         "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"monthly\",\"value\":1},"
             + "\"ending_condition\":{\"ending_type\":\"never\"},"
             + "\"transaction\":{\"payee\":\""
@@ -312,7 +312,7 @@ class RequestValidationTest {
 
     mockMvc
         .perform(
-            multipart("/api/v1/csv")
+            multipart("/api/v1/accounts/1/csv")
                 .file(new MockMultipartFile("file", "a.csv", "text/csv", new byte[] {1}))
                 .with(bearer()))
         .andExpect(status().isBadRequest())

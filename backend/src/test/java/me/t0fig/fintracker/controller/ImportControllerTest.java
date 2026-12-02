@@ -47,14 +47,15 @@ class ImportControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   @Test
   void thePreviewDetectsTheSeparatorAndGuessesTheMapping() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/imports/bank/preview")
+            post("/api/v1/accounts/1/imports/bank/preview")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"content\":\"" + CSV + "\"}")
                 .with(bearer()))
@@ -75,7 +76,7 @@ class ImportControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/imports/bank")
+            post("/api/v1/accounts/1/imports/bank")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"content\":\""
@@ -107,7 +108,7 @@ class ImportControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/imports/bank/check")
+            post("/api/v1/accounts/1/imports/bank/check")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"content\":\""
@@ -132,7 +133,7 @@ class ImportControllerTest {
   void aBadRowIsABadRequestNamingTheLine() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/imports/bank")
+            post("/api/v1/accounts/1/imports/bank")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"content\":\"Date;Payee;Amount\\n31.02.2026;Corner Market;1\\n\",\"mapping\":"

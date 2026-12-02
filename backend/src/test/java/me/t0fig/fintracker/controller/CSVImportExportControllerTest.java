@@ -53,7 +53,8 @@ class CSVImportExportControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   @Test
@@ -101,7 +102,7 @@ class CSVImportExportControllerTest {
   @Test
   void theExportIsNoLongerAGetWithTheFiltersInTheUrl() throws Exception {
     mockMvc
-        .perform(get("/api/v1/csv").param("password", "secret").with(bearer()))
+        .perform(get("/api/v1/accounts/1/csv").param("password", "secret").with(bearer()))
         .andExpect(status().is4xxClientError());
     Mockito.verifyNoInteractions(csvImportExportService);
   }
@@ -121,7 +122,7 @@ class CSVImportExportControllerTest {
         new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
 
     mockMvc
-        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
         .andExpect(status().isNoContent());
 
     verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
@@ -136,7 +137,7 @@ class CSVImportExportControllerTest {
 
     mockMvc
         .perform(
-            multipart("/api/v1/csv")
+            multipart("/api/v1/accounts/1/csv")
                 .file(file)
                 .file(password)
                 .param("encrypted", "true")
@@ -152,14 +153,18 @@ class CSVImportExportControllerTest {
         new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
 
     mockMvc
-        .perform(multipart("/api/v1/csv").file(file).param("password", "secret").with(bearer()))
+        .perform(
+            multipart("/api/v1/accounts/1/csv")
+                .file(file)
+                .param("password", "secret")
+                .with(bearer()))
         .andExpect(status().isNoContent());
 
     verify(csvImportExportService).importCSV(eq(account), any(), isNull(), isNull(), isNull());
   }
 
   private static MockHttpServletRequestBuilder exportRequest(String json) {
-    return post("/api/v1/csv/export")
+    return post("/api/v1/accounts/1/csv/export")
         .contentType(MediaType.APPLICATION_JSON)
         .content(json)
         .with(bearer());
@@ -171,7 +176,7 @@ class CSVImportExportControllerTest {
         new MockMultipartFile("file", "data.txt", "text/plain", "x".getBytes());
 
     mockMvc
-        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
         .andExpect(status().isBadRequest())
         .andExpect(
             MockMvcResultMatchers.jsonPath("$.detail").value("The file type should be csv!"));
@@ -184,7 +189,7 @@ class CSVImportExportControllerTest {
         new MockMultipartFile("file", "export.CSV", "application/octet-stream", "x".getBytes());
 
     mockMvc
-        .perform(multipart("/api/v1/csv").file(file).with(bearer()))
+        .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
         .andExpect(status().isNoContent());
   }
 }

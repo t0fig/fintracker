@@ -86,6 +86,31 @@ class SecurityChainIT extends AbstractPostgresIT {
   }
 
   @Test
+  void anotherUsersAccountIsNotFoundOnEveryScopedEndpoint() throws Exception {
+    var owner = converter.convert(token("kc-chain-owner", "chain-owner"));
+    var stranger = converter.convert(token("kc-chain-stranger", "chain-stranger"));
+    String body =
+        mockMvc
+            .perform(get("/api/v1/user/current-account").with(authentication(owner)))
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    long accountId = Long.parseLong(body.replaceAll(".*\"id\":(\\d+).*", "$1"));
+
+    for (String path : List.of("transactions", "categories", "tags", "repetitions")) {
+      String url = "/api/v1/accounts/" + accountId + "/" + path;
+      mockMvc.perform(get(url).with(authentication(owner))).andExpect(status().isOk());
+      mockMvc
+          .perform(get(url).with(authentication(stranger)))
+          .andExpect(status().isNotFound())
+          .andExpect(jsonPath("$.detail").value("Account with id " + accountId + " not found!"));
+    }
+    mockMvc
+        .perform(get("/api/v1/accounts/abc/tags").with(authentication(owner)))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void realmRolesBecomeAuthorities() {
     var auth = converter.convert(token("kc-chain-2", "chain-joe"));
 

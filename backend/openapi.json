@@ -56,82 +56,19 @@
         "tags" : [ "account-controller" ]
       }
     },
-    "/api/v1/accounts/{id}" : {
-      "delete" : {
-        "operationId" : "accountDelete",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "account-controller" ]
-      },
-      "get" : {
-        "operationId" : "accountGet",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AccountDTO"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "account-controller" ]
-      },
-      "put" : {
-        "operationId" : "accountUpdate",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/AccountDTO"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "account-controller" ]
-      }
-    },
-    "/api/v1/categories" : {
+    "/api/v1/accounts/{accountId}/categories" : {
       "get" : {
         "operationId" : "categoryGetAll",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -151,6 +88,16 @@
       },
       "post" : {
         "operationId" : "categoryAdd",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -177,9 +124,19 @@
         "tags" : [ "category-controller" ]
       }
     },
-    "/api/v1/categories/order" : {
+    "/api/v1/accounts/{accountId}/categories/order" : {
       "put" : {
         "operationId" : "categoryReorder",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -198,12 +155,21 @@
         "tags" : [ "category-controller" ]
       }
     },
-    "/api/v1/categories/{id}" : {
+    "/api/v1/accounts/{accountId}/categories/{id}" : {
       "delete" : {
         "operationId" : "categoryDelete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -222,6 +188,15 @@
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -252,6 +227,15 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -271,7 +255,7 @@
         "tags" : [ "category-controller" ]
       }
     },
-    "/api/v1/csv" : {
+    "/api/v1/accounts/{accountId}/csv" : {
       "post" : {
         "operationId" : "CSVImportExportImportCSV",
         "parameters" : [ {
@@ -287,6 +271,15 @@
           "required" : false,
           "schema" : {
             "type" : "boolean"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "requestBody" : {
@@ -316,9 +309,19 @@
         "tags" : [ "csv-import-export-controller" ]
       }
     },
-    "/api/v1/csv/export" : {
+    "/api/v1/accounts/{accountId}/csv/export" : {
       "post" : {
         "operationId" : "CSVImportExportExport",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -344,7 +347,7 @@
         "tags" : [ "csv-import-export-controller" ]
       }
     },
-    "/api/v1/dashboard" : {
+    "/api/v1/accounts/{accountId}/dashboard" : {
       "get" : {
         "operationId" : "dashboardGet",
         "parameters" : [ {
@@ -388,6 +391,15 @@
             "format" : "int32",
             "default" : 6
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -404,9 +416,19 @@
         "tags" : [ "dashboard-controller" ]
       }
     },
-    "/api/v1/imports/bank" : {
+    "/api/v1/accounts/{accountId}/imports/bank" : {
       "post" : {
         "operationId" : "importImportStatement",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -432,9 +454,19 @@
         "tags" : [ "import-controller" ]
       }
     },
-    "/api/v1/imports/bank/check" : {
+    "/api/v1/accounts/{accountId}/imports/bank/check" : {
       "post" : {
         "operationId" : "importCheck",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -460,9 +492,19 @@
         "tags" : [ "import-controller" ]
       }
     },
-    "/api/v1/imports/bank/preview" : {
+    "/api/v1/accounts/{accountId}/imports/bank/preview" : {
       "post" : {
         "operationId" : "importPreview",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -488,9 +530,19 @@
         "tags" : [ "import-controller" ]
       }
     },
-    "/api/v1/repetitions" : {
+    "/api/v1/accounts/{accountId}/repetitions" : {
       "get" : {
         "operationId" : "repetitionGetAll",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -510,6 +562,16 @@
       },
       "post" : {
         "operationId" : "repetitionAdd",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -536,12 +598,21 @@
         "tags" : [ "repetition-controller" ]
       }
     },
-    "/api/v1/repetitions/{id}" : {
+    "/api/v1/accounts/{accountId}/repetitions/{id}" : {
       "delete" : {
         "operationId" : "repetitionDelete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -560,6 +631,15 @@
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -590,6 +670,15 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -609,7 +698,7 @@
         "tags" : [ "repetition-controller" ]
       }
     },
-    "/api/v1/report" : {
+    "/api/v1/accounts/{accountId}/report" : {
       "get" : {
         "operationId" : "reportGetReport",
         "parameters" : [ {
@@ -677,6 +766,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -694,9 +792,19 @@
         "tags" : [ "report-controller" ]
       }
     },
-    "/api/v1/tags" : {
+    "/api/v1/accounts/{accountId}/tags" : {
       "get" : {
         "operationId" : "tagGetAll",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -716,6 +824,16 @@
       },
       "post" : {
         "operationId" : "tagAdd",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -742,12 +860,21 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/api/v1/tags/{id}" : {
+    "/api/v1/accounts/{accountId}/tags/{id}" : {
       "delete" : {
         "operationId" : "tagDelete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -766,6 +893,15 @@
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -804,6 +940,15 @@
             "type" : "boolean",
             "default" : false
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -823,7 +968,7 @@
         "tags" : [ "tag-controller" ]
       }
     },
-    "/api/v1/transactions" : {
+    "/api/v1/accounts/{accountId}/transactions" : {
       "get" : {
         "operationId" : "transactionGetAllFiltered",
         "parameters" : [ {
@@ -916,6 +1061,15 @@
             "format" : "int32",
             "default" : 50
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -936,6 +1090,16 @@
       },
       "post" : {
         "operationId" : "transactionAdd",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -962,9 +1126,19 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/balance" : {
+    "/api/v1/accounts/{accountId}/transactions/balance" : {
       "get" : {
         "operationId" : "transactionGetBalance",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -980,9 +1154,19 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/categorise" : {
+    "/api/v1/accounts/{accountId}/transactions/categorise" : {
       "post" : {
         "operationId" : "transactionCategorise",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1001,7 +1185,7 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/income" : {
+    "/api/v1/accounts/{accountId}/transactions/income" : {
       "get" : {
         "operationId" : "transactionGetIncome",
         "parameters" : [ {
@@ -1061,6 +1245,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1077,7 +1270,7 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/monthly-totals" : {
+    "/api/v1/accounts/{accountId}/transactions/monthly-totals" : {
       "get" : {
         "operationId" : "transactionGetMonthlyTotals",
         "parameters" : [ {
@@ -1088,6 +1281,15 @@
             "type" : "integer",
             "format" : "int32",
             "default" : 6
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         } ],
         "responses" : {
@@ -1108,9 +1310,19 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/payees" : {
+    "/api/v1/accounts/{accountId}/transactions/payees" : {
       "get" : {
         "operationId" : "transactionGetPayees",
+        "parameters" : [ {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -1129,7 +1341,7 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/spending" : {
+    "/api/v1/accounts/{accountId}/transactions/spending" : {
       "get" : {
         "operationId" : "transactionGetSpending",
         "parameters" : [ {
@@ -1189,6 +1401,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1205,7 +1426,7 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/spending-by-category" : {
+    "/api/v1/accounts/{accountId}/transactions/spending-by-category" : {
       "get" : {
         "operationId" : "transactionGetSpendingByCategory",
         "parameters" : [ {
@@ -1265,6 +1486,15 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -1284,12 +1514,21 @@
         "tags" : [ "transaction-controller" ]
       }
     },
-    "/api/v1/transactions/{id}" : {
+    "/api/v1/accounts/{accountId}/transactions/{id}" : {
       "delete" : {
         "operationId" : "transactionDelete",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -1308,6 +1547,15 @@
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
           "required" : true,
           "schema" : {
             "type" : "integer",
@@ -1338,6 +1586,15 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "description" : "An account of the signed-in user",
+          "in" : "path",
+          "name" : "accountId",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -1355,6 +1612,79 @@
           }
         },
         "tags" : [ "transaction-controller" ]
+      }
+    },
+    "/api/v1/accounts/{id}" : {
+      "delete" : {
+        "operationId" : "accountDelete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      },
+      "get" : {
+        "operationId" : "accountGet",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AccountDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "account-controller" ]
+      },
+      "put" : {
+        "operationId" : "accountUpdate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AccountDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "account-controller" ]
       }
     },
     "/api/v1/user" : {

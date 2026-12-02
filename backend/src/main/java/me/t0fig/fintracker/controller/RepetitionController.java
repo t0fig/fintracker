@@ -8,10 +8,8 @@ import java.util.List;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.RepetitionDTO;
 import me.t0fig.fintracker.service.RepetitionService;
-import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,23 +21,19 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/repetitions")
+@RequestMapping("/api/v1/accounts/{accountId}/repetitions")
 public class RepetitionController {
 
   private final RepetitionService repetitionService;
-  private final UserService userService;
   private final Clock clock;
 
-  public RepetitionController(
-      RepetitionService repetitionService, UserService userService, Clock clock) {
+  public RepetitionController(RepetitionService repetitionService, Clock clock) {
     this.clock = clock;
     this.repetitionService = repetitionService;
-    this.userService = userService;
   }
 
   @GetMapping
-  public ResponseEntity<List<RepetitionDTO>> getAll(Authentication auth) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+  public ResponseEntity<List<RepetitionDTO>> getAll(Account account) {
     LocalDate today = account.today(clock);
     return ResponseEntity.ok(
         repetitionService.getRepetitions(account).stream()
@@ -48,8 +42,7 @@ public class RepetitionController {
   }
 
   @GetMapping("/{id}")
-  public ResponseEntity<RepetitionDTO> get(Authentication auth, @PathVariable Long id) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+  public ResponseEntity<RepetitionDTO> get(Account account, @PathVariable Long id) {
     return ResponseEntity.ok(
         repetitionService.getByIdAndAccount(id, account).toDTO(account.today(clock)));
   }
@@ -57,17 +50,17 @@ public class RepetitionController {
   @ResponseStatus(HttpStatus.CREATED)
   @PostMapping
   public ResponseEntity<Long> add(
-      Authentication auth, @Valid @RequestBody RepetitionDTO repetitionDTO) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+      Account account, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     Long id = repetitionService.add(account, repetitionDTO.toRepetition(account.today(clock)));
-    return ResponseEntity.created(URI.create("/api/v1/repetitions/" + id)).body(id);
+    return ResponseEntity.created(
+            URI.create("/api/v1/accounts/" + account.getId() + "/repetitions/" + id))
+        .body(id);
   }
 
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @PutMapping("/{id}")
   public ResponseEntity<Void> update(
-      Authentication auth, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+      Account account, @PathVariable Long id, @Valid @RequestBody RepetitionDTO repetitionDTO) {
     repetitionService.updateByIdAndAccount(
         id, account, repetitionDTO.toRepetition(account.today(clock)));
     return ResponseEntity.noContent().build();
@@ -75,8 +68,8 @@ public class RepetitionController {
 
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @DeleteMapping("/{id}")
-  public ResponseEntity<Void> delete(Authentication auth, @PathVariable Long id) {
-    repetitionService.deleteByIdAndAccount(id, userService.getCurrentAccountOfUser(auth));
+  public ResponseEntity<Void> delete(Account account, @PathVariable Long id) {
+    repetitionService.deleteByIdAndAccount(id, account);
     return ResponseEntity.noContent().build();
   }
 }

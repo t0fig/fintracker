@@ -11,13 +11,11 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.dto.CsvExportDTO;
 import me.t0fig.fintracker.service.CSVImportExportService;
-import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
-@RequestMapping("/api/v1/csv")
+@RequestMapping("/api/v1/accounts/{accountId}/csv")
 public class CSVImportExportController {
 
   private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
@@ -36,20 +34,15 @@ public class CSVImportExportController {
       Set.of("text/csv", "application/csv", "application/vnd.ms-excel");
 
   private final CSVImportExportService csvImportExportService;
-  private final UserService userService;
   private final Clock clock;
 
-  public CSVImportExportController(
-      CSVImportExportService csvImportExportService, UserService userService, Clock clock) {
+  public CSVImportExportController(CSVImportExportService csvImportExportService, Clock clock) {
     this.csvImportExportService = csvImportExportService;
-    this.userService = userService;
     this.clock = clock;
   }
 
   @PostMapping(value = "/export", produces = "text/csv")
-  public ResponseEntity<String> export(
-      Authentication auth, @Valid @RequestBody CsvExportDTO request) {
-    Account account = userService.getCurrentAccountOfUser(auth);
+  public ResponseEntity<String> export(Account account, @Valid @RequestBody CsvExportDTO request) {
     String csv =
         csvImportExportService.export(
             account,
@@ -72,7 +65,7 @@ public class CSVImportExportController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   @PostMapping
   public ResponseEntity<Void> importCSV(
-      Authentication auth,
+      Account account,
       @RequestParam("file") MultipartFile file,
       @RequestParam(name = "field_separator", required = false) String fieldSeparator,
       @RequestParam(required = false) Boolean encrypted,
@@ -80,8 +73,7 @@ public class CSVImportExportController {
     if (!looksLikeCsv(file)) {
       throw new InvalidInputException("The file type should be csv!");
     }
-    csvImportExportService.importCSV(
-        userService.getCurrentAccountOfUser(auth), read(file), fieldSeparator, encrypted, password);
+    csvImportExportService.importCSV(account, read(file), fieldSeparator, encrypted, password);
     return ResponseEntity.noContent().build();
   }
 

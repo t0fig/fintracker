@@ -55,7 +55,8 @@ class CategoryControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   @Test
@@ -66,7 +67,7 @@ class CategoryControllerTest {
     when(categoryService.getAllByAccount(account)).thenReturn(List.of(salary));
 
     mockMvc
-        .perform(get("/api/v1/categories").with(bearer()))
+        .perform(get("/api/v1/accounts/1/categories").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(3))
         .andExpect(jsonPath("$[0].name").value("Salary"))
@@ -84,12 +85,12 @@ class CategoryControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/categories")
+            post("/api/v1/accounts/1/categories")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(PETS)
                 .with(bearer()))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/categories/9"))
+        .andExpect(header().string("Location", "/api/v1/accounts/1/categories/9"))
         .andExpect(content().string("9"));
 
     assertThat(created.getValue().getName()).isEqualTo("Pets");
@@ -102,7 +103,7 @@ class CategoryControllerTest {
   void anUnknownColorIsABadRequest() throws Exception {
     mockMvc
         .perform(
-            post("/api/v1/categories")
+            post("/api/v1/accounts/1/categories")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(PETS.replace("teal", "gold"))
                 .with(bearer()))
@@ -113,13 +114,13 @@ class CategoryControllerTest {
   void updatingAndDeletingReturnNoContent() throws Exception {
     mockMvc
         .perform(
-            put("/api/v1/categories/4")
+            put("/api/v1/accounts/1/categories/4")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(PETS)
                 .with(bearer()))
         .andExpect(status().isNoContent());
     mockMvc
-        .perform(delete("/api/v1/categories/4").with(bearer()))
+        .perform(delete("/api/v1/accounts/1/categories/4").with(bearer()))
         .andExpect(status().isNoContent());
 
     verify(categoryService).updateByIdAndAccount(eq(4L), eq(account), any());
@@ -132,7 +133,7 @@ class CategoryControllerTest {
         .thenThrow(new NotFoundException("Category with id 7 not found!"));
 
     mockMvc
-        .perform(get("/api/v1/categories/7").with(bearer()))
+        .perform(get("/api/v1/accounts/1/categories/7").with(bearer()))
         .andExpect(status().isNotFound())
         .andExpect(jsonPath("$.detail").value("Category with id 7 not found!"));
   }

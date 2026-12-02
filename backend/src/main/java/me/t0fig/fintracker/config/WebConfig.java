@@ -1,15 +1,30 @@
 package me.t0fig.fintracker.config;
 
+import java.util.List;
 import me.t0fig.fintracker.model.TransactionType;
+import me.t0fig.fintracker.service.UserService;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.format.FormatterRegistry;
+import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
+  private final UserService userService;
+
+  public WebConfig(@Lazy UserService userService) {
+    this.userService = userService;
+  }
+
   @Override
   public void addFormatters(FormatterRegistry registry) {
     registry.addConverter(String.class, TransactionType.class, TransactionType::fromWire);
+  }
+
+  @Override
+  public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
+    resolvers.add(new AccountArgumentResolver(userService));
   }
 }

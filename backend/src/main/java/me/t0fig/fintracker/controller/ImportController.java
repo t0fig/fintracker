@@ -2,6 +2,7 @@ package me.t0fig.fintracker.controller;
 
 import jakarta.validation.Valid;
 import java.util.List;
+import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.PlannedRow;
@@ -13,26 +14,22 @@ import me.t0fig.fintracker.model.dto.BankPreviewDTO;
 import me.t0fig.fintracker.model.dto.BankPreviewRequestDTO;
 import me.t0fig.fintracker.service.BankImportService;
 import me.t0fig.fintracker.service.BankStatementParser;
-import me.t0fig.fintracker.service.UserService;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/imports")
+@RequestMapping("/api/v1/accounts/{accountId}/imports")
 public class ImportController {
 
   private static final int PREVIEW_ROWS = 8;
 
   private final BankImportService bankImportService;
-  private final UserService userService;
 
-  public ImportController(BankImportService bankImportService, UserService userService) {
+  public ImportController(BankImportService bankImportService) {
     this.bankImportService = bankImportService;
-    this.userService = userService;
   }
 
   @PostMapping("/bank/preview")
@@ -52,9 +49,8 @@ public class ImportController {
 
   @PostMapping("/bank/check")
   public ResponseEntity<BankCheckDTO> check(
-      Authentication auth, @Valid @RequestBody BankImportRequestDTO request) {
-    List<PlannedRow> planned =
-        bankImportService.plan(userService.getCurrentAccountOfUser(auth), rows(request));
+      Account account, @Valid @RequestBody BankImportRequestDTO request) {
+    List<PlannedRow> planned = bankImportService.plan(account, rows(request));
     BankImportService.Result result = BankImportService.Result.of(planned);
     return ResponseEntity.ok(
         new BankCheckDTO(
@@ -67,9 +63,8 @@ public class ImportController {
 
   @PostMapping("/bank")
   public ResponseEntity<BankImportResultDTO> importStatement(
-      Authentication auth, @Valid @RequestBody BankImportRequestDTO request) {
-    BankImportService.Result result =
-        bankImportService.importRows(userService.getCurrentAccountOfUser(auth), rows(request));
+      Account account, @Valid @RequestBody BankImportRequestDTO request) {
+    BankImportService.Result result = bankImportService.importRows(account, rows(request));
     return ResponseEntity.ok(
         new BankImportResultDTO(
             result.imported(), result.duplicates(), result.zero(), result.categorised()));

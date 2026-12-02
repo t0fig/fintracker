@@ -65,7 +65,8 @@ class RepetitionControllerTest {
   @BeforeEach
   void setUp() {
     account = new Account("main");
-    when(userService.getCurrentAccountOfUser(any())).thenReturn(account);
+    account.setId(1L);
+    when(userService.getAccount(any(), any())).thenReturn(account);
   }
 
   private static Repetition stored() {
@@ -91,7 +92,7 @@ class RepetitionControllerTest {
     when(repetitionService.getRepetitions(account)).thenReturn(List.of(stored()));
 
     mockMvc
-        .perform(get("/api/v1/repetitions").with(bearer()))
+        .perform(get("/api/v1/accounts/1/repetitions").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$[0].id").value(5))
         .andExpect(jsonPath("$[0].start_date").value("2026-03-01"))
@@ -110,12 +111,12 @@ class RepetitionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/repetitions")
+            post("/api/v1/accounts/1/repetitions")
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
         .andExpect(status().isCreated())
-        .andExpect(header().string("Location", "/api/v1/repetitions/11"))
+        .andExpect(header().string("Location", "/api/v1/accounts/1/repetitions/11"))
         .andExpect(content().string("11"));
   }
 
@@ -125,7 +126,7 @@ class RepetitionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/repetitions")
+            post("/api/v1/accounts/1/repetitions")
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
@@ -152,7 +153,7 @@ class RepetitionControllerTest {
 
     mockMvc
         .perform(
-            post("/api/v1/repetitions")
+            post("/api/v1/accounts/1/repetitions")
                 .contentType("application/json")
                 .content(body)
                 .with(bearer()))
@@ -164,7 +165,7 @@ class RepetitionControllerTest {
   void updatingReturnsNoContent() throws Exception {
     mockMvc
         .perform(
-            put("/api/v1/repetitions/5")
+            put("/api/v1/accounts/1/repetitions/5")
                 .contentType("application/json")
                 .content(BODY)
                 .with(bearer()))
@@ -178,7 +179,7 @@ class RepetitionControllerTest {
   @Test
   void deletingReturnsNoContent() throws Exception {
     mockMvc
-        .perform(delete("/api/v1/repetitions/5").with(bearer()))
+        .perform(delete("/api/v1/accounts/1/repetitions/5").with(bearer()))
         .andExpect(status().isNoContent())
         .andExpect(content().string(""));
 
@@ -190,7 +191,7 @@ class RepetitionControllerTest {
     when(repetitionService.getByIdAndAccount(5L, account)).thenReturn(stored());
 
     mockMvc
-        .perform(get("/api/v1/repetitions/5").with(bearer()))
+        .perform(get("/api/v1/accounts/1/repetitions/5").with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.id").value(5))
         .andExpect(jsonPath("$.start_date").value("2026-03-01"));
@@ -201,6 +202,8 @@ class RepetitionControllerTest {
     when(repetitionService.getByIdAndAccount(6L, account))
         .thenThrow(new NotFoundException("Repetition with id 6 not found!"));
 
-    mockMvc.perform(get("/api/v1/repetitions/6").with(bearer())).andExpect(status().isNotFound());
+    mockMvc
+        .perform(get("/api/v1/accounts/1/repetitions/6").with(bearer()))
+        .andExpect(status().isNotFound());
   }
 }
