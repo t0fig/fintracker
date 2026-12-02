@@ -42,4 +42,31 @@ class OpenApiSnapshotIT extends AbstractPostgresIT {
         .as("backend/openapi.json is stale; rerun with -PupdateOpenApi and commit it")
         .isEqualTo(rendered);
   }
+
+  @Test
+  void theTransactionListDocumentsItsPagingHeadersAndItsBody() throws Exception {
+    JsonNode ok =
+        JSON.readTree(
+                mockMvc
+                    .perform(get("/v3/api-docs").with(jwt()))
+                    .andReturn()
+                    .getResponse()
+                    .getContentAsString(StandardCharsets.UTF_8))
+            .path("paths")
+            .path("/api/v1/accounts/{accountId}/transactions")
+            .path("get")
+            .path("responses")
+            .path("200");
+
+    assertThat(ok.path("headers").has("X-Total-Count")).as("X-Total-Count").isTrue();
+    assertThat(ok.path("headers").has("X-Next-Cursor")).as("X-Next-Cursor").isTrue();
+    assertThat(
+            ok.path("content")
+                .path("application/json")
+                .path("schema")
+                .path("items")
+                .path("$ref")
+                .asString())
+        .isEqualTo("#/components/schemas/TransactionDTO");
+  }
 }

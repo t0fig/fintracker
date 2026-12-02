@@ -1338,6 +1338,10 @@ export interface operations {
             /** @description OK */
             200: {
                 headers: {
+                    /** @description Pass as after to get the next page; absent on the last page */
+                    "X-Next-Cursor"?: string;
+                    /** @description Rows matching the filters; sent only for the first page */
+                    "X-Total-Count"?: number;
                     [name: string]: unknown;
                 };
                 content: {

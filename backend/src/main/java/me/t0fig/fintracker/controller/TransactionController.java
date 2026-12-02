@@ -1,5 +1,8 @@
 package me.t0fig.fintracker.controller;
 
+import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
 import java.net.URI;
@@ -51,6 +54,19 @@ public class TransactionController {
   }
 
   @GetMapping
+  @ApiResponse(
+      responseCode = "200",
+      useReturnTypeSchema = true,
+      headers = {
+        @Header(
+            name = "X-Total-Count",
+            description = "Rows matching the filters; sent only for the first page",
+            schema = @Schema(type = "integer", format = "int64")),
+        @Header(
+            name = "X-Next-Cursor",
+            description = "Pass as after to get the next page; absent on the last page",
+            schema = @Schema(type = "string"))
+      })
   public ResponseEntity<List<TransactionDTO>> getAllFiltered(
       Account account,
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)

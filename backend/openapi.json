@@ -1081,7 +1081,24 @@
                 }
               }
             },
-            "description" : "OK"
+            "description" : "OK",
+            "headers" : {
+              "X-Next-Cursor" : {
+                "description" : "Pass as after to get the next page; absent on the last page",
+                "schema" : {
+                  "type" : "string"
+                },
+                "style" : "simple"
+              },
+              "X-Total-Count" : {
+                "description" : "Rows matching the filters; sent only for the first page",
+                "schema" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                },
+                "style" : "simple"
+              }
+            }
           }
         },
         "tags" : [ "transaction-controller" ]
