@@ -6,6 +6,7 @@
   import ConfirmDelete from "#lib/components/ConfirmDelete.svelte";
   import { MAX_TEXT } from "#lib/api.ts";
   import { createForm } from "#lib/utils/forms.svelte.ts";
+  import { tagDeleteQuestion, tagUses, tagUsesLabel } from "#lib/utils/tagUses.ts";
 
   let {
     tag,
@@ -34,9 +35,6 @@
   });
   let input: HTMLInputElement | undefined = $state();
   const saving = createForm({ focusMessages: false });
-  const uses = $derived(
-    tag.transaction_count === 1 ? "1 transaction" : `${tag.transaction_count ?? 0} transactions`
-  );
 
   const startRename = async (event: MouseEvent) => {
     event.preventDefault();
@@ -58,7 +56,7 @@
         role="alertdialog"
       >
         <p class="min-w-0 flex-1 text-sm" id="{id}-merge">
-          A tag named <strong>{mergeName}</strong> exists. Move the {uses} of
+          A tag named <strong>{mergeName}</strong> exists. Move the {tagUses(tag)} of
           <strong>{tag.name}</strong> to it?
         </p>
         <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the current page -->
@@ -98,7 +96,7 @@
     </form>
   {:else}
     <span class="min-w-0 flex-1 truncate font-medium">#{tag.name}</span>
-    <span class="text-sm text-muted">{uses}</span>
+    <span class="text-sm text-muted">{tagUsesLabel(tag)}</span>
     <!-- eslint-disable svelte/no-navigation-without-resolve -- the current page -->
     <a
       aria-label="Rename {tag.name}"
@@ -115,7 +113,7 @@
       asked={deleteAsked}
       fields={{ id: tag.id }}
       label="Delete {tag.name}"
-      question={tag.transaction_count ? `Remove ${tag.name} from ${uses}?` : `Delete ${tag.name}?`}
+      question={tagDeleteQuestion(tag)}
     />
   {/if}
 </li>

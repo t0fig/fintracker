@@ -15,10 +15,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.util.List;
+import java.util.Map;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.TagUses;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.TagService;
 import me.t0fig.fintracker.service.UserService;
@@ -57,7 +59,7 @@ class TagControllerTest {
     Tag unused = new Tag("old");
     unused.setId(4L);
     when(tagService.getAllByAccount(account)).thenReturn(List.of(tag, unused));
-    when(tagService.useCounts(account)).thenReturn(java.util.Map.of(3L, 12L));
+    when(tagService.useCounts(account)).thenReturn(Map.of(3L, new TagUses(12, 1)));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/tags").with(bearer()))
@@ -65,7 +67,9 @@ class TagControllerTest {
         .andExpect(jsonPath("$[0].id").value(3))
         .andExpect(jsonPath("$[0].name").value("food"))
         .andExpect(jsonPath("$[0].transaction_count").value(12))
-        .andExpect(jsonPath("$[1].transaction_count").value(0));
+        .andExpect(jsonPath("$[0].recurring_count").value(1))
+        .andExpect(jsonPath("$[1].transaction_count").value(0))
+        .andExpect(jsonPath("$[1].recurring_count").value(0));
   }
 
   @Test

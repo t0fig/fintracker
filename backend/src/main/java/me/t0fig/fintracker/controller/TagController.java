@@ -5,6 +5,7 @@ import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.TagUses;
 import me.t0fig.fintracker.model.dto.TagDTO;
 import me.t0fig.fintracker.service.TagService;
 import org.springframework.http.HttpStatus;
@@ -32,10 +33,10 @@ public class TagController {
 
   @GetMapping
   public ResponseEntity<List<TagDTO>> getAll(Account account) {
-    Map<Long, Long> counts = tagService.useCounts(account);
+    Map<Long, TagUses> counts = tagService.useCounts(account);
     return ResponseEntity.ok(
         tagService.getAllByAccount(account).stream()
-            .map(tag -> tag.toDTO(counts.getOrDefault(tag.getId(), 0L)))
+            .map(tag -> tag.toDTO(counts.getOrDefault(tag.getId(), TagUses.NONE)))
             .toList());
   }
 

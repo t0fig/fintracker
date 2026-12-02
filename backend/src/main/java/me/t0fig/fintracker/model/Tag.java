@@ -18,11 +18,11 @@ public class Tag {
   }
 
   public TagDTO toDTO() {
-    return new TagDTO(id, name, null);
+    return new TagDTO(id, name, null, null);
   }
 
-  public TagDTO toDTO(long transactionCount) {
-    return new TagDTO(id, name, transactionCount);
+  public TagDTO toDTO(TagUses uses) {
+    return new TagDTO(id, name, uses.transactions(), uses.recurring());
   }
 
   @Override

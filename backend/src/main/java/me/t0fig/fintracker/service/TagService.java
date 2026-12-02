@@ -11,6 +11,7 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.exception.NotFoundException;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.TagUses;
 import me.t0fig.fintracker.repository.TagQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,7 +59,7 @@ public class TagService {
   }
 
   @Transactional(readOnly = true)
-  public Map<Long, Long> useCounts(Account account) {
+  public Map<Long, TagUses> useCounts(Account account) {
     return tagQueries.useCounts(account);
   }
 

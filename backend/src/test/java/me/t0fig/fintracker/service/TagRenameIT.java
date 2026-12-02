@@ -17,6 +17,7 @@ import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.RecurringTemplate;
 import me.t0fig.fintracker.model.Repetition;
 import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.TagUses;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
@@ -76,10 +77,15 @@ class TagRenameIT extends AbstractPostgresIT {
         .getId();
   }
 
-  private Map<String, Long> countsByName() {
-    Map<Long, Long> counts = tagService.useCounts(account());
+  private Map<String, TagUses> countsByName() {
+    Map<Long, TagUses> counts = tagService.useCounts(account());
     return tagService.getAllByAccount(account()).stream()
-        .collect(Collectors.toMap(Tag::getName, tag -> counts.getOrDefault(tag.getId(), 0L)));
+        .collect(
+            Collectors.toMap(Tag::getName, tag -> counts.getOrDefault(tag.getId(), TagUses.NONE)));
+  }
+
+  private static TagUses transactionsOnly(long count) {
+    return new TagUses(count, 0);
   }
 
   private List<String> tagsOf(String payee) {
@@ -99,7 +105,11 @@ class TagRenameIT extends AbstractPostgresIT {
     transactions.executeWithoutResult(status -> tagService.add("spare", account()));
 
     assertThat(countsByName())
-        .containsExactlyInAnyOrderEntriesOf(Map.of("food", 2L, "work", 1L, "spare", 0L));
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of(
+                "food", transactionsOnly(2),
+                "work", transactionsOnly(1),
+                "spare", transactionsOnly(0)));
   }
 
   @Test
@@ -124,7 +134,7 @@ class TagRenameIT extends AbstractPostgresIT {
     transactions.executeWithoutResult(
         status -> tagService.rename(groceries, "food", true, account()));
 
-    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("food", 3L));
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("food", transactionsOnly(3)));
     assertThat(tagsOf("b")).containsExactly("food");
     assertThat(tagsOf("c")).containsExactly("food");
   }
@@ -156,11 +166,11 @@ class TagRenameIT extends AbstractPostgresIT {
     tagService.deleteByIdAndAccount(tagId("food"), account());
 
     assertThat(tagsOf("a")).containsExactly("work");
-    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("work", 1L));
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("work", transactionsOnly(1)));
   }
 
   @Test
-  void aRecurringItemCountsAsAUseAndFollowsAMerge() {
+  void aRecurringItemIsCountedApartFromTransactionsAndFollowsAMerge() {
     Repetition rent =
         new Repetition(
             LocalDate.now().plusYears(1),
@@ -176,11 +186,13 @@ class TagRenameIT extends AbstractPostgresIT {
     Long id = transactions.execute(status -> repetitionService.add(account(), rent));
     add("a", "house");
 
-    assertThat(countsByName()).containsExactlyInAnyOrderEntriesOf(Map.of("home", 1L, "house", 1L));
+    assertThat(countsByName())
+        .containsExactlyInAnyOrderEntriesOf(
+            Map.of("home", new TagUses(0, 1), "house", new TagUses(1, 0)));
     transactions.executeWithoutResult(
         status -> tagService.rename(tagId("home"), "house", true, account()));
 
-    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("house", 2L));
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("house", new TagUses(1, 1)));
     assertThat(repetitionService.getByIdAndAccount(id, account()).getTemplate().getTags())
         .extracting(Tag::getName)
         .containsExactly("house");
@@ -202,6 +214,6 @@ class TagRenameIT extends AbstractPostgresIT {
 
     add("a", "food");
 
-    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("food", 1L));
+    assertThat(countsByName()).containsExactlyEntriesOf(Map.of("food", transactionsOnly(1)));
   }
 }

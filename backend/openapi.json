@@ -2307,6 +2307,11 @@
             "maxLength" : 255,
             "minLength" : 0
           },
+          "recurring_count" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "readOnly" : true
+          },
           "transaction_count" : {
             "type" : [ "integer", "null" ],
             "format" : "int64",

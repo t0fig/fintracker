@@ -13,4 +13,10 @@ public record TagDTO(
             types = {"integer", "null"},
             format = "int64",
             accessMode = Schema.AccessMode.READ_ONLY)
-        Long transactionCount) {}
+        Long transactionCount,
+    @JsonProperty("recurring_count")
+        @Schema(
+            types = {"integer", "null"},
+            format = "int64",
+            accessMode = Schema.AccessMode.READ_ONLY)
+        Long recurringCount) {}

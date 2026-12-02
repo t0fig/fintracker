@@ -638,6 +638,8 @@ export interface components {
             id?: number;
             name: string;
             /** Format: int64 */
+            readonly recurring_count?: number | null;
+            /** Format: int64 */
             readonly transaction_count?: number | null;
         };
         TimeZoneDTO: {

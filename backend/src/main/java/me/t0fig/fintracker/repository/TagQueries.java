@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Optional;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.Tag;
+import me.t0fig.fintracker.model.TagUses;
 import org.jooq.DSLContext;
 import org.jooq.Field;
 import org.jooq.Record2;
@@ -52,7 +53,7 @@ public class TagQueries {
         .fetchOptional(TagQueries::toTag);
   }
 
-  public Map<Long, Long> useCounts(Account account) {
+  public Map<Long, TagUses> useCounts(Account account) {
     Field<Long> transactions =
         selectCount()
             .from(TAG_TRANSACTION)
@@ -65,11 +66,10 @@ public class TagQueries {
             .where(REPETITION_TAGS.TAG_ID.eq(TAGS.ID))
             .<Long>asField()
             .cast(Long.class);
-    Field<Long> uses = transactions.plus(repetitions);
-    return db.select(TAGS.ID, uses)
+    return db.select(TAGS.ID, transactions, repetitions)
         .from(TAGS)
         .where(TAGS.ACCOUNT_ID.eq(account.getId()))
-        .fetchMap(TAGS.ID, uses);
+        .fetchMap(TAGS.ID, record -> new TagUses(record.value2(), record.value3()));
   }
 
   public Long insert(String name, Account account) {
