@@ -1323,7 +1323,7 @@ export interface operations {
                 max?: number;
                 q?: string;
                 payee?: string;
-                page?: number;
+                after?: string;
                 size?: number;
             };
             header?: never;

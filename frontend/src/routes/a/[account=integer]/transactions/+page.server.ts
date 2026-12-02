@@ -9,7 +9,6 @@ import {
   apiQuery,
   filterQuery,
   PAGE_STEP,
-  pageQueries,
   readFilter,
   readId,
   readLimit
@@ -29,6 +28,7 @@ import {
   getTransaction,
   getTransactions
 } from "#lib/utils/transactionRequests.ts";
+import { walkPages } from "#lib/utils/transactionPages.ts";
 import { decodeUndo } from "#lib/utils/undo.ts";
 
 const KEPT = ["select", "similar", "undo", "saved", "on"] as const;
@@ -60,17 +60,11 @@ export const load: PageServerLoad = async (event) => {
   );
   const base = { tags, categories, filter, period, today, limit, selecting };
   try {
-    const [pages, income, spending] = await Promise.all([
-      Promise.all(
-        pageQueries(query, limit).map((pageQuery) => getTransactions(pageQuery, accessToken))
-      ),
+    const [result, income, spending] = await Promise.all([
+      walkPages(query, limit, (pageQuery) => getTransactions(pageQuery, accessToken)),
       getIncome(accessToken, totalsQuery),
       getSpending(accessToken, totalsQuery)
     ]);
-    const result = {
-      transactions: pages.flatMap((one) => one.transactions).slice(0, limit),
-      total: pages[0]?.total ?? 0
-    };
     return { ...base, ...result, income, spending, filterError: undefined };
   } catch (cause) {
     if (cause instanceof ApiError && cause.status === 400) {

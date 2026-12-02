@@ -1045,12 +1045,10 @@
           }
         }, {
           "in" : "query",
-          "name" : "page",
+          "name" : "after",
           "required" : false,
           "schema" : {
-            "type" : "integer",
-            "format" : "int32",
-            "default" : 0
+            "type" : "string"
           }
         }, {
           "in" : "query",

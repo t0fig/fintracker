@@ -27,6 +27,7 @@ import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionCursor;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.User;
@@ -265,25 +266,82 @@ class TransactionQueryIT extends AbstractPostgresIT {
   }
 
   @Test
-  void pagesAreSlicesOfTheSameOrder() {
-    for (int day = 1; day <= 7; day++) {
-      add("d" + day, TransactionType.EXPENSE, day, LocalDate.of(2026, 1, day));
+  void walkingEveryPageReturnsEachRowOnceInOrderAcrossManyRowsOnOneDate() {
+    LocalDate busy = LocalDate.of(2026, 5, 10);
+    for (int i = 0; i < 11; i++) {
+      add("busy" + i, i % 2 == 0 ? TransactionType.EXPENSE : TransactionType.INCOME, 1 + i, busy);
     }
+    for (int day = 1; day <= 6; day++) {
+      add("before" + day, TransactionType.EXPENSE, day, busy.minusDays(day));
+      add("after" + day, TransactionType.INCOME, day, busy.plusDays(day));
+    }
+    Account mine = account;
+    freshAccount();
+    add("theirs", TransactionType.EXPENSE, 1, busy);
+    account = mine;
+    TransactionFilter expenses = filter(null, null, TransactionType.EXPENSE, null, null, null);
 
-    TransactionQueries.Slice first = service.page(account, TransactionFilter.NONE, 0, 3);
-    TransactionQueries.Slice last = service.page(account, TransactionFilter.NONE, 2, 3);
+    List<TransactionQueries.Slice> pages = walk(TransactionFilter.NONE, 4, () -> {});
 
-    assertThat(first.total()).isEqualTo(7);
-    assertThat(first.transactions())
-        .extracting(Transaction::getPayee)
-        .containsExactly("d7", "d6", "d5");
-    assertThat(last.transactions()).extracting(Transaction::getPayee).containsExactly("d1");
+    assertThat(pages).hasSize(6).allSatisfy(page -> assertThat(page.total()).isEqualTo(23));
+    assertThat(idsOf(pages)).doesNotHaveDuplicates().isEqualTo(ids(TransactionFilter.NONE));
+    assertThat(idsOf(walk(expenses, 3, () -> {}))).hasSize(12).isEqualTo(ids(expenses));
+    assertThat(service.page(account, TransactionFilter.NONE, null, 23).next()).isNull();
+    assertThat(service.page(account, TransactionFilter.NONE, null, 22).next()).isNotNull();
+  }
+
+  @Test
+  void aRowAddedMidWalkNeitherRepeatsNorSkipsTheOlderRows() {
+    LocalDate day = LocalDate.of(2026, 5, 10);
+    for (int i = 0; i < 10; i++) {
+      add("t" + i, TransactionType.EXPENSE, 1 + i, day.minusDays(i / 3));
+    }
+    List<Long> before = ids(TransactionFilter.NONE);
+
+    List<TransactionQueries.Slice> pages =
+        walk(
+            TransactionFilter.NONE,
+            4,
+            () -> {
+              add("newest", TransactionType.EXPENSE, 1, day.plusDays(1));
+              add("late on the cursor's day", TransactionType.EXPENSE, 1, day.minusDays(1));
+            });
+
+    assertThat(idsOf(pages)).isEqualTo(before);
+  }
+
+  private List<TransactionQueries.Slice> walk(
+      TransactionFilter filter, int size, Runnable afterFirstPage) {
+    List<TransactionQueries.Slice> pages = new ArrayList<>();
+    TransactionCursor after = null;
+    do {
+      TransactionQueries.Slice page = service.page(account, filter, after, size);
+      assertThat(page.transactions()).hasSizeLessThanOrEqualTo(size);
+      pages.add(page);
+      if (pages.size() == 1) {
+        afterFirstPage.run();
+      }
+      after = page.next();
+    } while (after != null && pages.size() < 100);
+    return pages;
+  }
+
+  private static List<Long> idsOf(List<TransactionQueries.Slice> pages) {
+    return pages.stream()
+        .flatMap(page -> page.transactions().stream())
+        .map(Transaction::getId)
+        .toList();
+  }
+
+  private List<Long> ids(TransactionFilter filter) {
+    return service.list(account, filter).stream().map(Transaction::getId).toList();
   }
 
   @Test
   void anOversizedPageIsRejected() {
     assertThatThrownBy(() ->
-            service.page(account, TransactionFilter.NONE, 0, TransactionService.MAX_PAGE_SIZE + 1))
+            service.page(
+                account, TransactionFilter.NONE, null, TransactionService.MAX_PAGE_SIZE + 1))
         .isInstanceOf(IllegalArgumentException.class);
   }
 

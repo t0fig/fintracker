@@ -12,6 +12,7 @@ import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionCursor;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.model.dto.CategoriseRequestDTO;
@@ -62,14 +63,19 @@ public class TransactionController {
       @RequestParam(required = false) BigDecimal max,
       @RequestParam(required = false) String q,
       @RequestParam(required = false) String payee,
-      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(required = false) String after,
       @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size) {
     TransactionFilter filter =
         TransactionFilter.of(start, end, type, categoryIds, tags, min, max, q).withPayee(payee);
-    TransactionQueries.Slice result = transactionService.page(account, filter, page, size);
-    return ResponseEntity.ok()
-        .header("X-Total-Count", String.valueOf(result.total()))
-        .body(result.transactions().stream().map(Transaction::toDTO).toList());
+    TransactionQueries.Slice result =
+        transactionService.page(
+            account, filter, after == null ? null : TransactionCursor.parse(after), size);
+    ResponseEntity.BodyBuilder response =
+        ResponseEntity.ok().header("X-Total-Count", String.valueOf(result.total()));
+    if (result.next() != null) {
+      response.header("X-Next-Cursor", result.next().encode());
+    }
+    return response.body(result.transactions().stream().map(Transaction::toDTO).toList());
   }
 
   @GetMapping("/{id}")

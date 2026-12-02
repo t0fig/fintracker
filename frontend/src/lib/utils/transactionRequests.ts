@@ -12,7 +12,11 @@ import type {
 export const getTransactions = async (query: URLSearchParams, accessToken: string) => {
   const res = await get("/transactions?" + query, accessToken);
   const transactions = await readJson<Transaction[]>(res);
-  return { transactions, total: Number(res.headers.get("x-total-count") ?? transactions.length) };
+  return {
+    transactions,
+    total: Number(res.headers.get("x-total-count") ?? transactions.length),
+    next: res.headers.get("x-next-cursor")
+  };
 };
 
 export const getTransaction = async (id: string, accessToken: string): Promise<Transaction> =>

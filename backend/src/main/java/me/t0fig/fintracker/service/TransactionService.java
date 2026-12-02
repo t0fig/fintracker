@@ -14,6 +14,7 @@ import me.t0fig.fintracker.model.CategoryTotal;
 import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionCursor;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import me.t0fig.fintracker.repository.AccountLocks;
@@ -61,12 +62,12 @@ public class TransactionService {
   }
 
   public TransactionQueries.Slice page(
-      Account account, TransactionFilter filter, int page, int size) {
-    if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+      Account account, TransactionFilter filter, TransactionCursor after, int size) {
+    if (size < 1 || size > MAX_PAGE_SIZE) {
       throw new InvalidInputException(
-          String.format("Page must be 0 or more and size between 1 and %d!", MAX_PAGE_SIZE));
+          String.format("Size must be between 1 and %d!", MAX_PAGE_SIZE));
     }
-    return transactionQueries.page(account, filter, page, size);
+    return transactionQueries.page(account, filter, after, size);
   }
 
   public BigDecimal income(Account account, TransactionFilter filter) {

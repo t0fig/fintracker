@@ -10,6 +10,7 @@ import static org.jooq.impl.DSL.falseCondition;
 import static org.jooq.impl.DSL.lower;
 import static org.jooq.impl.DSL.multiset;
 import static org.jooq.impl.DSL.noCondition;
+import static org.jooq.impl.DSL.row;
 import static org.jooq.impl.DSL.rowNumber;
 import static org.jooq.impl.DSL.select;
 import static org.jooq.impl.DSL.selectOne;
@@ -39,6 +40,7 @@ import me.t0fig.fintracker.model.MonthTotal;
 import me.t0fig.fintracker.model.Payee;
 import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
+import me.t0fig.fintracker.model.TransactionCursor;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import org.jooq.Condition;
@@ -93,7 +95,7 @@ public class TransactionQueries {
     this.db = db;
   }
 
-  public record Slice(List<Transaction> transactions, long total) {}
+  public record Slice(List<Transaction> transactions, long total, TransactionCursor next) {}
 
   public record PeriodTotals(
       BigDecimal balance,
@@ -132,7 +134,7 @@ public class TransactionQueries {
                 record.value6()));
   }
 
-  public Slice page(Account account, TransactionFilter filter, int page, int size) {
+  public Slice page(Account account, TransactionFilter filter, TransactionCursor after, int size) {
     Condition where = filtered(account, filter);
     long total = db.fetchCount(TRANSACTIONS, where);
     List<Transaction> rows =
@@ -141,11 +143,18 @@ public class TransactionQueries {
             .leftJoin(CATEGORIES)
             .on(CATEGORIES.ID.eq(TRANSACTIONS.CATEGORY_ID))
             .where(where)
+            .and(
+                after == null
+                    ? noCondition()
+                    : row(TRANSACTIONS.DATE, TRANSACTIONS.ID).lt(after.date(), after.id()))
             .orderBy(NEWEST_FIRST)
-            .limit(size)
-            .offset((long) page * size)
+            .limit(size + 1)
             .fetch(TransactionQueries::toTransaction);
-    return new Slice(rows, total);
+    if (rows.size() <= size) {
+      return new Slice(rows, total, null);
+    }
+    List<Transaction> page = List.copyOf(rows.subList(0, size));
+    return new Slice(page, total, TransactionCursor.after(page.getLast()));
   }
 
   public List<Transaction> list(Account account, TransactionFilter filter) {

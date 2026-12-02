@@ -5,8 +5,7 @@ import {
   filterQuery,
   readFilter,
   readId,
-  readLimit,
-  pageQueries
+  readLimit
 } from "#lib/utils/filters.ts";
 
 const today = "2026-11-27";
@@ -81,14 +80,6 @@ describe("readLimit", () => {
     expect(readLimit(new URLSearchParams("limit=120"))).toBe(150);
     expect(readLimit(new URLSearchParams("limit=9000"))).toBe(2000);
     expect(readLimit(new URLSearchParams("limit=abc"))).toBe(50);
-  });
-});
-
-describe("pageQueries", () => {
-  it("splits a limit over the API's 500 into pages of 500", () => {
-    const pages = pageQueries(new URLSearchParams("q=rent"), 550).map(String);
-    expect(pages).toEqual(["q=rent&page=0&size=500", "q=rent&page=1&size=500"]);
-    expect(pageQueries(new URLSearchParams(), 100).map(String)).toEqual(["page=0&size=100"]);
   });
 });
 
