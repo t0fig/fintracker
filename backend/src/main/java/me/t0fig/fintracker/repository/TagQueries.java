@@ -52,7 +52,7 @@ public class TagQueries {
         .fetchOptional(TagQueries::toTag);
   }
 
-  public Map<Long, Long> transactionCounts(Account account) {
+  public Map<Long, Long> useCounts(Account account) {
     Field<Long> transactions =
         selectCount()
             .from(TAG_TRANSACTION)

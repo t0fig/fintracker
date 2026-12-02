@@ -57,7 +57,7 @@ class TagControllerTest {
     Tag unused = new Tag("old");
     unused.setId(4L);
     when(tagService.getAllByAccount(account)).thenReturn(List.of(tag, unused));
-    when(tagService.transactionCounts(account)).thenReturn(java.util.Map.of(3L, 12L));
+    when(tagService.useCounts(account)).thenReturn(java.util.Map.of(3L, 12L));
 
     mockMvc
         .perform(get("/api/v1/accounts/1/tags").with(bearer()))
@@ -97,7 +97,7 @@ class TagControllerTest {
     mockMvc.perform(get("/api/v1/accounts/1/tags").with(bearer())).andExpect(status().isOk());
 
     verify(tagService).getAllByAccount(account);
-    verify(tagService).transactionCounts(account);
+    verify(tagService).useCounts(account);
   }
 
   @Test

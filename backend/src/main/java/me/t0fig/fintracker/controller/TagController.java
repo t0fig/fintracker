@@ -32,7 +32,7 @@ public class TagController {
 
   @GetMapping
   public ResponseEntity<List<TagDTO>> getAll(Account account) {
-    Map<Long, Long> counts = tagService.transactionCounts(account);
+    Map<Long, Long> counts = tagService.useCounts(account);
     return ResponseEntity.ok(
         tagService.getAllByAccount(account).stream()
             .map(tag -> tag.toDTO(counts.getOrDefault(tag.getId(), 0L)))

@@ -58,8 +58,8 @@ public class TagService {
   }
 
   @Transactional(readOnly = true)
-  public Map<Long, Long> transactionCounts(Account account) {
-    return tagQueries.transactionCounts(account);
+  public Map<Long, Long> useCounts(Account account) {
+    return tagQueries.useCounts(account);
   }
 
   public void rename(Long id, String name, boolean merge, Account account) {

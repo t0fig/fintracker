@@ -76,7 +76,7 @@ class TagRenameIT extends AbstractPostgresIT {
   }
 
   private Map<String, Long> countsByName() {
-    Map<Long, Long> counts = tagService.transactionCounts(account());
+    Map<Long, Long> counts = tagService.useCounts(account());
     return tagService.getAllByAccount(account()).stream()
         .collect(Collectors.toMap(Tag::getName, tag -> counts.getOrDefault(tag.getId(), 0L)));
   }

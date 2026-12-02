@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 // A CSV restore has no request body, so its rows are checked as CsvRowDTOs before any row is
 // written. One bad row rejects the file.
-class EntityValidationIT extends AbstractPostgresIT {
+class CsvRowValidationIT extends AbstractPostgresIT {
 
   @Autowired private UserRepository userRepository;
   @Autowired private TransactionService transactionService;
