@@ -1,40 +1,28 @@
 services:
-  api-database:
+  database:
     image: postgres:18
-    container_name: fintracker_api_database
+    container_name: fintracker_database
     restart: always
     environment:
-      POSTGRES_DB: fintracker_db
-      POSTGRES_USER: ${API_DATABASE_USER}
-      POSTGRES_PASSWORD: ${API_DATABASE_PASSWORD}
+      POSTGRES_USER: ${DATABASE_ADMIN_USER}
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD}
+      POSTGRES_DB: postgres
+      API_DATABASE_USER: ${API_DATABASE_USER}
+      API_DATABASE_PASSWORD: ${API_DATABASE_PASSWORD}
+      IAM_DATABASE_USER: ${IAM_DATABASE_USER}
+      IAM_DATABASE_PASSWORD: ${IAM_DATABASE_PASSWORD}
     volumes:
-      - api-volume:/var/lib/postgresql
+      - database-volume:/var/lib/postgresql
+      - ./volumes/database/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -h localhost -U $${POSTGRES_USER} -d postgres"]
       interval: 5s
       timeout: 3s
       retries: 12
       start_period: 10s
+    # One server on both database networks, so the API and Keycloak still never share one.
     networks:
       - api-database-network
-
-  iam-database:
-    image: postgres:18
-    container_name: fintracker_iam_database
-    restart: always
-    environment:
-      POSTGRES_DB: keycloak_db
-      POSTGRES_USER: ${IAM_DATABASE_USER}
-      POSTGRES_PASSWORD: ${IAM_DATABASE_PASSWORD}
-    volumes:
-      - iam-volume:/var/lib/postgresql
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 3s
-      retries: 12
-      start_period: 10s
-    networks:
       - iam-database-network
 
   iam:
@@ -46,7 +34,7 @@ services:
     restart: always
     environment:
       KC_DB: postgres
-      KC_DB_URL: jdbc:postgresql://iam-database:5432/keycloak_db
+      KC_DB_URL: jdbc:postgresql://database:5432/keycloak_db
       KC_DB_USERNAME: ${IAM_DATABASE_USER}
       KC_DB_PASSWORD: ${IAM_DATABASE_PASSWORD}
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN}
@@ -71,7 +59,7 @@ services:
       - api-iam-network
       - iam-database-network
     depends_on:
-      iam-database:
+      database:
         condition: service_healthy
     # The image has no curl, so bash speaks HTTP to the management port.
     healthcheck:
@@ -92,7 +80,7 @@ services:
     container_name: fintracker_api
     restart: always
     environment:
-      DATABASE_URL: jdbc:postgresql://api-database:5432/fintracker_db
+      DATABASE_URL: jdbc:postgresql://database:5432/fintracker_db
       DATABASE_USERNAME: ${API_DATABASE_USER}
       DATABASE_PASSWORD: ${API_DATABASE_PASSWORD}
       ISSUER: https://${HOST}/auth/realms/fintracker
@@ -102,7 +90,7 @@ services:
       - api-iam-network
       - api-database-network
     depends_on:
-      api-database:
+      database:
         condition: service_healthy
       iam:
         condition: service_healthy
@@ -174,8 +162,7 @@ services:
         condition: service_healthy
 
 volumes:
-  api-volume:
-  iam-volume:
+  database-volume:
 
 networks:
   reverse-proxy-frontend-network:

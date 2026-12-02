@@ -93,7 +93,7 @@ Open <https://fintracker.com> and register.
 
 ```bash
 docker compose down         # keeps data
-docker compose down -v      # deletes both databases
+docker compose down -v      # deletes the database volume, so both databases
 ```
 
 `down -v` is also the only way to apply edits to the Keycloak realm import,
@@ -106,9 +106,16 @@ since Keycloak imports a realm only when it does not already exist.
 | `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the frontend's public origin |
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
 | `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
-| `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Application database |
-| `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Keycloak database |
+| `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Login that owns the application database, `fintracker_db` |
+| `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Login that owns the Keycloak database, `keycloak_db` |
+| `DATABASE_ADMIN_USER`, `DATABASE_ADMIN_PASSWORD` | Superuser of the one PostgreSQL server. Neither application uses it |
 | `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
+
+Both databases live on one PostgreSQL server, the `database` service. Its
+`volumes/database/init` script runs only on an empty volume: it creates the
+two logins and databases, and each login can connect to its own database
+only. Changing a database password later is done in PostgreSQL
+(`alter role ... password`), not by editing `.env` alone.
 
 ## Development
 
