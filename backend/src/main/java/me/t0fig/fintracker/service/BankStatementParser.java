@@ -150,17 +150,13 @@ public final class BankStatementParser {
         signed = signed.negate();
       }
       TransactionType type = signed.signum() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME;
-      if (signed.abs().compareTo(MAX_AMOUNT) >= 0) {
+      BigDecimal amountInCents = signed.abs().setScale(2, RoundingMode.HALF_UP);
+      if (amountInCents.compareTo(MAX_AMOUNT) >= 0) {
         throw new InvalidInputException(
             String.format("Line %d has an amount of %s or more!", line, Transaction.MAX_AMOUNT));
       }
       rows.add(
-          new BankRow(
-              day,
-              name,
-              memo == null ? "" : limit(cell(row, memo)),
-              signed.abs().setScale(2, RoundingMode.HALF_UP),
-              type));
+          new BankRow(day, name, memo == null ? "" : limit(cell(row, memo)), amountInCents, type));
     }
     return rows;
   }

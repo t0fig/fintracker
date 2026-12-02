@@ -129,6 +129,29 @@ class RequestValidationTest {
   }
 
   @Test
+  void theAmountRulesAreTheSameForATransactionAndARecurringItem() throws Exception {
+    String recurring =
+        "{\"start_date\":\"2026-03-01\",\"frequency\":{\"type\":\"monthly\",\"value\":1},"
+            + "\"ending_condition\":{\"ending_type\":\"never\"},\"transaction\":";
+    for (String[] amount :
+        new String[][] {
+          {"\"amount\":0.004", "Transaction amount must be greater than 0!"},
+          {"\"amount\":999999999.995", "Transaction amount must be less than 1000000000!"},
+          {"\"memo\":\"\"", "Transaction amount is not provided!"}
+        }) {
+      String template = "{\"payee\":\"rent\"," + amount[0] + "}";
+      rejects(post("/api/v1/accounts/1/transactions"), template, amount[1]);
+      rejects(post("/api/v1/accounts/1/repetitions"), recurring + template + "}", amount[1]);
+    }
+    rejects(
+        post("/api/v1/accounts/1/repetitions"),
+        recurring + "{\"payee\":\" \",\"amount\":1}}",
+        "Transaction name (payee) is not provided!");
+    verifyNoInteractions(transactionService);
+    verify(repetitionService, never()).add(any(), any());
+  }
+
+  @Test
   void anAmountIsUnderTheFormsLimitOfOneBillion() throws Exception {
     rejects(
         post("/api/v1/accounts/1/transactions"),

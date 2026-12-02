@@ -20,6 +20,7 @@ import me.t0fig.fintracker.model.dto.TransactionDTO;
 public class Transaction {
 
   public static final String MAX_AMOUNT = "1000000000";
+  public static final String MAX_AMOUNT_UNROUNDED = "999999999.995";
 
   private Long id;
 

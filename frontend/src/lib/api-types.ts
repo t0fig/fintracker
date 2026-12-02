@@ -598,11 +598,11 @@ export interface components {
             type?: "income" | "expense";
         };
         RecurringTransactionDTO: {
-            amount?: number;
+            amount: number;
             /** Format: int64 */
             category_id?: number | null;
             memo?: string;
-            payee?: string;
+            payee: string;
             tags?: string[];
             /** @enum {string} */
             type?: "income" | "expense";
@@ -645,7 +645,7 @@ export interface components {
             time_zone: string;
         };
         TransactionDTO: {
-            amount?: number;
+            amount: number;
             /** Format: int64 */
             category_id?: number | null;
             /** Format: date */
@@ -653,7 +653,7 @@ export interface components {
             /** Format: int64 */
             id?: number;
             memo?: string;
-            payee?: string;
+            payee: string;
             tags?: string[];
             /** @enum {string} */
             type?: "income" | "expense";

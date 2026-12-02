@@ -7,12 +7,11 @@ import jakarta.validation.constraints.Size;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
+import me.t0fig.fintracker.model.dto.validation.CategoryName;
 
 public record CategoryDTO(
     Long id,
-    @NotBlank(message = "Category name is not provided!")
-        @Size(max = 255, message = "Category name must be at most 255 characters!")
-        String name,
+    @NotBlank(message = "Category name is not provided!") @CategoryName String name,
     @NotBlank(message = "Category group is not provided!")
         @Size(max = 255, message = "Category group must be at most 255 characters!")
         String group,

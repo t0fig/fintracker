@@ -2184,7 +2184,8 @@
         "properties" : {
           "amount" : {
             "type" : "number",
-            "exclusiveMaximum" : 1000000000
+            "exclusiveMaximum" : 9.99999999995E8,
+            "minimum" : 0.005
           },
           "category_id" : {
             "type" : [ "integer", "null" ],
@@ -2212,7 +2213,8 @@
             "type" : "string",
             "enum" : [ "income", "expense" ]
           }
-        }
+        },
+        "required" : [ "amount", "payee" ]
       },
       "RepetitionDTO" : {
         "type" : "object",
@@ -2313,7 +2315,8 @@
         "properties" : {
           "amount" : {
             "type" : "number",
-            "exclusiveMaximum" : 1000000000
+            "exclusiveMaximum" : 9.99999999995E8,
+            "minimum" : 0.005
           },
           "category_id" : {
             "type" : [ "integer", "null" ],
@@ -2349,7 +2352,8 @@
             "type" : "string",
             "enum" : [ "income", "expense" ]
           }
-        }
+        },
+        "required" : [ "amount", "payee" ]
       },
       "UserDTO" : {
         "type" : "object",
