@@ -1,36 +1,17 @@
 <script lang="ts">
-  import type { Component } from "svelte";
-  import { House, Plus, Receipt, Repeat, Settings } from "@lucide/svelte";
+  import { Plus } from "@lucide/svelte";
   import { resolve } from "$app/paths";
   import { navigating, page } from "$app/state";
   import { sectionOf } from "#lib/utils/accountPaths.ts";
+  import { mainNav, type NavItem } from "#lib/utils/mainNav.ts";
   import { navCurrent } from "#lib/utils/nav.ts";
   import { pageAccount } from "#lib/utils/pageAccount.ts";
   import { openDialog } from "#lib/utils/dialog.ts";
 
-  type Item = { href: string; label: string; icon: Component };
-
   const account = $derived(pageAccount());
-  const before: Item[] = $derived([
-    { href: resolve("/a/[account=integer]", { account }), label: "Home", icon: House },
-    {
-      href: resolve("/a/[account=integer]/transactions", { account }),
-      label: "Transactions",
-      icon: Receipt
-    }
-  ]);
-  const after: Item[] = $derived([
-    {
-      href: resolve("/a/[account=integer]/recurring", { account }),
-      label: "Recurring",
-      icon: Repeat
-    },
-    {
-      href: resolve("/a/[account=integer]/settings", { account }),
-      label: "Settings",
-      icon: Settings
-    }
-  ]);
+  const items = $derived(mainNav(account));
+  const before = $derived(items.slice(0, 2));
+  const after = $derived(items.slice(2));
   const recurring = $derived(sectionOf(page.url.pathname) === "recurring");
   const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>
@@ -60,7 +41,7 @@
   {/each}
 </nav>
 
-{#snippet tab(item: Item)}
+{#snippet tab(item: NavItem)}
   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- items hold resolved paths -->
   <a aria-current={navCurrent(shown, item.href)} class="tab-item" href={item.href}>
     <item.icon aria-hidden="true" size={20} />
