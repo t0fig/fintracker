@@ -74,6 +74,23 @@ class UserProvisioningIT extends AbstractPostgresIT {
         .isEqualTo(15);
   }
 
+  @Test
+  void resolvingAKnownUserConsumesNoUserId() {
+    JwtAuthenticationToken auth = token("kc-known-" + System.nanoTime());
+    userService.getUser(auth);
+    long before = lastUserId();
+
+    for (int i = 0; i < 5; i++) {
+      userService.getUser(auth);
+    }
+
+    assertThat(lastUserId()).isEqualTo(before);
+  }
+
+  private long lastUserId() {
+    return jdbc.queryForObject("select last_value from users_seq", Long.class);
+  }
+
   private Long id(Future<Account> result) {
     try {
       return result.get().getId();

@@ -30,20 +30,27 @@ public class UserService {
       throw new IllegalStateException("Expected a JWT authentication!");
     }
     String keycloakId = jwt.getToken().getClaimAsString("sub");
-    if (userRepository.insertIfAbsent(jwt.getName(), keycloakId)) {
-      User created = userRepository.findByKeycloakId(keycloakId).orElseThrow();
-      Account first = new Account(User.FIRST_ACCOUNT_NAME);
-      accountRepository.insert(first, created);
-      created.addAccount(first);
-      created.setCurrentAccount(first);
-      return userRepository.save(created);
-    }
-    User user = userRepository.findByKeycloakId(keycloakId).orElseThrow();
+    User user =
+        userRepository
+            .findByKeycloakId(keycloakId)
+            .orElseGet(() -> provision(jwt.getName(), keycloakId));
     if (!user.getUsername().equals(jwt.getName())) {
       user.setUsername(jwt.getName());
       userRepository.save(user);
     }
     return user;
+  }
+
+  private User provision(String username, String keycloakId) {
+    if (!userRepository.insertIfAbsent(username, keycloakId)) {
+      return userRepository.findByKeycloakId(keycloakId).orElseThrow();
+    }
+    User created = userRepository.findByKeycloakId(keycloakId).orElseThrow();
+    Account first = new Account(User.FIRST_ACCOUNT_NAME);
+    accountRepository.insert(first, created);
+    created.addAccount(first);
+    created.setCurrentAccount(first);
+    return userRepository.save(created);
   }
 
   public Account getCurrentAccountOfUser(Authentication auth) {

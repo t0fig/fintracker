@@ -58,7 +58,9 @@ class UserServiceTest {
     created.setKeycloakId(KEYCLOAK_ID);
     created.setUsername(USERNAME);
     when(userRepository.insertIfAbsent(USERNAME, KEYCLOAK_ID)).thenReturn(true);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(created));
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
+        .thenReturn(Optional.empty())
+        .thenReturn(Optional.of(created));
     when(userRepository.save(created)).thenReturn(created);
 
     User user = service.getUser(auth);
@@ -72,7 +74,9 @@ class UserServiceTest {
     JwtAuthenticationToken auth = token(KEYCLOAK_ID, USERNAME);
     User createdElsewhere = new User(USERNAME, KEYCLOAK_ID);
     when(userRepository.insertIfAbsent(USERNAME, KEYCLOAK_ID)).thenReturn(false);
-    when(userRepository.findByKeycloakId(KEYCLOAK_ID)).thenReturn(Optional.of(createdElsewhere));
+    when(userRepository.findByKeycloakId(KEYCLOAK_ID))
+        .thenReturn(Optional.empty())
+        .thenReturn(Optional.of(createdElsewhere));
 
     assertThat(service.getUser(auth)).isSameAs(createdElsewhere);
     verify(accountRepository, Mockito.never()).insert(Mockito.any(), Mockito.any());
@@ -98,8 +102,7 @@ class UserServiceTest {
 
     service.getUser(auth);
 
-    verify(userRepository).insertIfAbsent(USERNAME, KEYCLOAK_ID);
-    verify(userRepository, Mockito.times(1)).findByKeycloakId(KEYCLOAK_ID);
+    verify(userRepository).findByKeycloakId(KEYCLOAK_ID);
     Mockito.verifyNoMoreInteractions(userRepository);
   }
 
