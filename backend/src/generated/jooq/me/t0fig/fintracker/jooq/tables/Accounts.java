@@ -10,6 +10,7 @@ import java.util.List;
 
 import me.t0fig.fintracker.jooq.DefaultSchema;
 import me.t0fig.fintracker.jooq.Keys;
+import me.t0fig.fintracker.jooq.tables.BankImportSetups.BankImportSetupsPath;
 import me.t0fig.fintracker.jooq.tables.Categories.CategoriesPath;
 import me.t0fig.fintracker.jooq.tables.Repetitions.RepetitionsPath;
 import me.t0fig.fintracker.jooq.tables.Tags.TagsPath;
@@ -173,6 +174,19 @@ public class Accounts extends TableImpl<AccountsRecord> {
             _users = new UsersPath(this, Keys.ACCOUNTS__FK_ACCOUNTS_OWNER, null);
 
         return _users;
+    }
+
+    private transient BankImportSetupsPath _bankImportSetups;
+
+    /**
+     * Get the implicit to-many join path to the <code>bank_import_setups</code>
+     * table
+     */
+    public BankImportSetupsPath bankImportSetups() {
+        if (_bankImportSetups == null)
+            _bankImportSetups = new BankImportSetupsPath(this, null, Keys.BANK_IMPORT_SETUPS__FK_BANK_IMPORT_SETUPS_ACCOUNT.getInverseKey());
+
+        return _bankImportSetups;
     }
 
     private transient CategoriesPath _categories;

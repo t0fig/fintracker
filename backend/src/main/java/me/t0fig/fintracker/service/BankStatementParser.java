@@ -29,6 +29,7 @@ public final class BankStatementParser {
 
   public static final String SEPARATORS = ",;\t";
   public static final int HEADER_CANDIDATES = 15;
+  private static final String LAYOUT_JOINER = "\u001F";
   private static final int TEXT_LIMIT = 255;
   private static final BigDecimal MAX_AMOUNT = new BigDecimal(Transaction.MAX_AMOUNT);
   private static final String UTF8_BOM = "\uFEFF";
@@ -233,7 +234,19 @@ public final class BankStatementParser {
       TransactionType type = direction(value, sign == null ? null : cell(row, sign), spending);
       rows.add(new BankRow(day.get(), name, named.isBlank() ? "" : note, cents(value), type));
     }
-    return new BankStatement(rows, skipped);
+    return new BankStatement(
+        rows,
+        skipped,
+        layout(mapping.separator(), header),
+        mapping.withHeaderRow(table.headerRow()));
+  }
+
+  public static String layout(char separator, List<String> header) {
+    return separator
+        + LAYOUT_JOINER
+        + String.join(
+            LAYOUT_JOINER,
+            header.stream().map(cell -> cell.strip().toLowerCase(Locale.ROOT)).toList());
   }
 
   private static Optional<String> problem(
@@ -331,6 +344,13 @@ public final class BankStatementParser {
       return null;
     }
     int index = header.indexOf(name);
+    if (index < 0) {
+      for (int i = 0; i < header.size() && index < 0; i++) {
+        if (header.get(i).equalsIgnoreCase(name.strip())) {
+          index = i;
+        }
+      }
+    }
     if (index < 0) {
       throw new InvalidInputException(String.format("The file has no column %s!", name));
     }

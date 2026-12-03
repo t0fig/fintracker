@@ -1,20 +1,25 @@
 package me.t0fig.fintracker.service;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.BankImportSetup;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.repository.AccountLocks;
+import me.t0fig.fintracker.repository.BankImportSetupQueries;
 import me.t0fig.fintracker.repository.TransactionQueries;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,14 +31,17 @@ public class BankImportService {
   private final TransactionService transactionService;
   private final TransactionQueries transactionQueries;
   private final AccountLocks accountLocks;
+  private final BankImportSetupQueries setups;
 
   public BankImportService(
       TransactionService transactionService,
       TransactionQueries transactionQueries,
-      AccountLocks accountLocks) {
+      AccountLocks accountLocks,
+      BankImportSetupQueries setups) {
     this.transactionService = transactionService;
     this.transactionQueries = transactionQueries;
     this.accountLocks = accountLocks;
+    this.setups = setups;
   }
 
   public record Result(int imported, int duplicates, int zero, int categorised) {
@@ -52,6 +60,17 @@ public class BankImportService {
     private static int count(List<PlannedRow> planned, PlannedRow.Status status) {
       return (int) planned.stream().filter(p -> p.status() == status).count();
     }
+  }
+
+  @Transactional(readOnly = true)
+  public Optional<BankImportSetup> savedSetup(Account account, Collection<String> layouts) {
+    return layouts.isEmpty() ? Optional.empty() : setups.newest(account, layouts);
+  }
+
+  public Result importStatement(Account account, BankStatement statement) {
+    Result result = importRows(account, statement.rows());
+    setups.save(account, statement.layout(), statement.mapping());
+    return result;
   }
 
   @Transactional(readOnly = true)

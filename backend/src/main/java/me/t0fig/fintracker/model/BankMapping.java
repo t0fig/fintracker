@@ -15,4 +15,22 @@ public record BankMapping(
     String signColumn,
     List<String> spendingValues,
     boolean decimalComma,
-    boolean positiveIsSpending) {}
+    boolean positiveIsSpending) {
+
+  public BankMapping withHeaderRow(Integer line) {
+    return new BankMapping(
+        separator,
+        line,
+        dateColumn,
+        dateFormat,
+        payeeColumn,
+        memoColumn,
+        amountColumn,
+        debitColumn,
+        creditColumn,
+        signColumn,
+        spendingValues,
+        decimalComma,
+        positiveIsSpending);
+  }
+}

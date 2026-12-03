@@ -13,11 +13,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.util.List;
+import java.util.Optional;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.BankDateFormat;
+import me.t0fig.fintracker.model.BankImportSetup;
+import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.service.BankImportService;
+import me.t0fig.fintracker.service.BankStatementParser;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +42,8 @@ import org.springframework.test.web.servlet.MockMvc;
 class ImportControllerTest {
 
   private static final String CSV = "Date;Payee;Amount\\n03.11.2026;Corner Market;-64,20\\n";
+  private static final String SAVED_LAYOUT =
+      "Statement;Main\\nDate;Payee;Amount;Info\\n03.11.2026;Shop;-1,00;x\\n";
 
   @Autowired private MockMvc mockMvc;
 
@@ -90,8 +98,57 @@ class ImportControllerTest {
   }
 
   @Test
+  void aSavedSetupForTheLayoutIsAppliedToThePreview() throws Exception {
+    when(bankImportService.savedSetup(eq(account), any()))
+        .thenReturn(
+            Optional.of(
+                new BankImportSetup(
+                    BankStatementParser.layout(';', List.of("Date", "Payee", "Amount", "Info")),
+                    new BankMapping(
+                        ';',
+                        5,
+                        "Date",
+                        BankDateFormat.DAY_MONTH_YEAR_DOT,
+                        "Payee",
+                        "Info",
+                        "Amount",
+                        null,
+                        null,
+                        null,
+                        List.of(),
+                        true,
+                        false))));
+
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/imports/bank/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"" + SAVED_LAYOUT + "\"}")
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.saved").value(true))
+        .andExpect(jsonPath("$.columns[3]").value("Info"))
+        .andExpect(jsonPath("$.guess.memo_column").value("Info"))
+        .andExpect(jsonPath("$.guess.header_row").value(2));
+  }
+
+  @Test
+  void aPreviewCanLeaveTheSavedSetupOut() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/imports/bank/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"" + SAVED_LAYOUT + "\",\"use_saved\":false}")
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.saved").value(false))
+        .andExpect(jsonPath("$.guess.memo_column").isEmpty());
+    verify(bankImportService, never()).savedSetup(any(), any());
+  }
+
+  @Test
   void anImportParsesWithTheMappingAndReportsTheCounts() throws Exception {
-    when(bankImportService.importRows(eq(account), any()))
+    when(bankImportService.importStatement(eq(account), any()))
         .thenReturn(new BankImportService.Result(1, 0, 0, 1));
 
     mockMvc
@@ -109,13 +166,14 @@ class ImportControllerTest {
         .andExpect(jsonPath("$.imported").value(1))
         .andExpect(jsonPath("$.categorised").value(1));
 
-    @SuppressWarnings("unchecked")
-    ArgumentCaptor<List<BankRow>> rows = ArgumentCaptor.forClass(List.class);
-    verify(bankImportService).importRows(eq(account), rows.capture());
-    assertThat(rows.getValue())
+    ArgumentCaptor<BankStatement> statement = ArgumentCaptor.forClass(BankStatement.class);
+    verify(bankImportService).importStatement(eq(account), statement.capture());
+    assertThat(statement.getValue().rows())
         .singleElement()
         .extracting(BankRow::payee)
         .isEqualTo("Corner Market");
+    assertThat(statement.getValue().layout())
+        .isEqualTo(BankStatementParser.layout(';', List.of("Date", "Payee", "Amount")));
   }
 
   @Test
@@ -146,7 +204,7 @@ class ImportControllerTest {
         .andExpect(jsonPath("$.rows[0].type").value("expense"))
         .andExpect(jsonPath("$.rows[0].category_id").value(5))
         .andExpect(jsonPath("$.rows[0].status").value("duplicate"));
-    verify(bankImportService, never()).importRows(any(), any());
+    verify(bankImportService, never()).importStatement(any(), any());
   }
 
   @Test

@@ -7,4 +7,5 @@ public record BankPreviewDTO(
     List<String> columns,
     List<List<String>> rows,
     int total,
-    BankMappingDTO guess) {}
+    BankMappingDTO guess,
+    boolean saved) {}

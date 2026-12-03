@@ -107,8 +107,9 @@ export const actions = {
     const form = await event.request.formData();
     const content = String(form.get("content") ?? "");
     const { separator, header_row } = mappingFromForm(form);
+    const useSaved = form.get("use_saved") !== "false";
     try {
-      const preview = await previewBank(content, separator, header_row, accessToken);
+      const preview = await previewBank(content, separator, header_row, accessToken, useSaved);
       return { bank: { step: "columns" as const, content, preview, mapping: preview.guess } };
     } catch (cause) {
       return failed(form, cause);

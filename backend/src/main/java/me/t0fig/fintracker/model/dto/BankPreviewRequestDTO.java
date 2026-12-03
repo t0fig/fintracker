@@ -14,4 +14,5 @@ public record BankPreviewRequestDTO(
     @JsonProperty("header_row")
         @Schema(types = {"integer", "null"})
         @Min(value = 1, message = "The header line must be 1 or more!")
-        Integer headerRow) {}
+        Integer headerRow,
+    @JsonProperty("use_saved") @Schema(types = {"boolean", "null"}) Boolean useSaved) {}

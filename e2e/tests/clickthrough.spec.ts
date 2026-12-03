@@ -668,20 +668,23 @@ test("a fresh user clicks through every page", async ({
     const lines = [
       "Fintracker Test Bank",
       "Account,Main",
-      "Date,Description,Amount",
-      `${us(TODAY)},Café Lumière,-3.80`,
-      `${us(MONTH_START)},Rent,-800.00`,
-      `${us(lastMonth28)},Bank interest,0.00`,
-      `13/45/${TODAY.slice(0, 4)},Typo,-1.00`,
-      "Total,,-804.80"
+      "Date,Description,Amount,Info",
+      `${us(TODAY)},Café Lumière,-3.80,`,
+      `${us(MONTH_START)},Rent,-800.00,Standing order`,
+      `${us(lastMonth28)},Bank interest,0.00,`,
+      `13/45/${TODAY.slice(0, 4)},Typo,-1.00,`,
+      "Total,,-804.80,"
     ];
     const latin1 = Buffer.from(lines.join("\r\n") + "\r\n", "latin1");
-    await page.goto(A + "/import");
-    await page
-      .locator('form[action="?/preview"] input[name="file"]')
-      .setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: latin1 });
-    await page.getByRole("button", { name: "Next: columns" }).click();
-    await page.getByText("5 rows found").waitFor({ timeout: 5000 });
+    const uploadStatement = async () => {
+      await page.goto(A + "/import");
+      await page
+        .locator('form[action="?/preview"] input[name="file"]')
+        .setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: latin1 });
+      await page.getByRole("button", { name: "Next: columns" }).click();
+      await page.getByText("5 rows found").waitFor({ timeout: 5000 });
+    };
+    await uploadStatement();
     await check(
       "a Windows-1252 statement is read correctly",
       page.getByRole("cell", { name: "Café Lumière" })
@@ -751,6 +754,11 @@ test("a fresh user clicks through every page", async ({
       page.getByLabel("Values that mean spending")
     ).toBeVisible();
     await page.getByText("One column, minus for spending").click();
+    await check(
+      "a first import has no saved setup for its layout",
+      page.getByText("Set up as in your last import")
+    ).toHaveCount(0);
+    await page.locator('select[name="memo_column"]').selectOption("Info");
     await page.getByRole("button", { name: "Next: check the rows" }).click();
     await page.getByRole("button", { name: "Import 1 transaction" }).click();
     const done = await page
@@ -768,6 +776,21 @@ test("a fresh user clicks through every page", async ({
       "the summary offers to review the uncategorised ones",
       page.getByRole("link", { name: "Review them" })
     ).toBeVisible();
+    await uploadStatement();
+    await check(
+      "a second import of the same layout starts from the saved setup",
+      page.getByText("Set up as in your last import")
+    ).toBeVisible();
+    await check(
+      "the saved setup keeps the column chosen by hand",
+      page.locator('select[name="memo_column"]')
+    ).toHaveValue("Info");
+    await page.getByRole("button", { name: "Change", exact: true }).click();
+    await page.getByText("Set up as in your last import").waitFor({ state: "detached" });
+    await check(
+      "change goes back to the guess",
+      page.locator('select[name="memo_column"]')
+    ).toHaveValue("");
     await page.goto(A + "/transactions?q=café");
     check("the imported row is a typed transaction", await rowText("Café Lumière")).toMatch(
       /Café Lumière -\$3\.80/

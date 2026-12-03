@@ -9,7 +9,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import me.t0fig.fintracker.AbstractPostgresIT;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.BankDateFormat;
+import me.t0fig.fintracker.model.BankImportSetup;
+import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.Category;
 import me.t0fig.fintracker.model.PlannedRow;
 import me.t0fig.fintracker.model.Transaction;
@@ -152,6 +156,51 @@ class BankImportIT extends AbstractPostgresIT {
 
     assertThat(result).isEqualTo(new BankImportService.Result(1, 0, 0, 0));
     assertThat(mine).isNotEqualTo(accountId);
+  }
+
+  @Test
+  void aSavedSetupIsFoundAgainByLayoutNewestFirstButNotByAnotherAccount() {
+    BankMapping first = mapping(null);
+    BankMapping newer = mapping("Info");
+    transactions.executeWithoutResult(status ->
+        bankImportService.importStatement(
+            account(),
+            new BankStatement(
+                List.of(row("Shop", "1.00", TransactionType.EXPENSE, LocalDate.of(2026, 11, 1))),
+                List.of(),
+                "layout-a",
+                first)));
+    transactions.executeWithoutResult(status ->
+        bankImportService.importStatement(
+            account(), new BankStatement(List.of(), List.of(), "layout-a", newer)));
+
+    assertThat(bankImportService.savedSetup(account(), List.of("layout-b", "layout-a")))
+        .contains(new BankImportSetup("layout-a", newer));
+    assertThat(bankImportService.savedSetup(account(), List.of("layout-b"))).isEmpty();
+    assertThat(
+            jdbc.queryForObject(
+                "select count(*) from transactions where account_id = ?", Integer.class, accountId))
+        .isOne();
+
+    freshAccount();
+    assertThat(bankImportService.savedSetup(account(), List.of("layout-a"))).isEmpty();
+  }
+
+  private static BankMapping mapping(String memoColumn) {
+    return new BankMapping(
+        ';',
+        3,
+        "Date",
+        BankDateFormat.DAY_MONTH_SHORT_YEAR_DOT,
+        "Payee",
+        memoColumn,
+        "Amount",
+        null,
+        null,
+        "D/C",
+        List.of("D", "Debit"),
+        true,
+        false);
   }
 
   @Test

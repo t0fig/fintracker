@@ -1,8 +1,12 @@
 package me.t0fig.fintracker.controller;
 
 import jakarta.validation.Valid;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import me.t0fig.fintracker.model.Account;
+import me.t0fig.fintracker.model.BankImportSetup;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.PlannedRow;
@@ -35,13 +39,24 @@ public class ImportController {
   }
 
   @PostMapping("/bank/preview")
-  public ResponseEntity<BankPreviewDTO> preview(@Valid @RequestBody BankPreviewRequestDTO request) {
+  public ResponseEntity<BankPreviewDTO> preview(
+      Account account, @Valid @RequestBody BankPreviewRequestDTO request) {
     char separator =
         request.separator() == null || request.separator().isEmpty()
             ? BankStatementParser.detectSeparator(request.content())
             : BankMappingDTO.separatorChar(request.separator());
     List<BankStatementParser.Line> lines = BankStatementParser.lines(request.content(), separator);
-    BankStatementParser.Table table = table(lines, request.headerRow());
+    Map<String, Integer> layouts = layouts(lines, separator, request.headerRow());
+    Optional<BankImportSetup> saved =
+        Boolean.FALSE.equals(request.useSaved())
+            ? Optional.empty()
+            : bankImportService.savedSetup(account, layouts.keySet());
+    BankStatementParser.Table table =
+        table(lines, saved.map(setup -> layouts.get(setup.layout())).orElse(request.headerRow()));
+    BankMapping guess =
+        saved
+            .map(setup -> setup.mapping().withHeaderRow(table.headerRow()))
+            .orElseGet(() -> BankStatementParser.guess(table, separator));
     return ResponseEntity.ok(
         new BankPreviewDTO(
             lines.stream()
@@ -51,7 +66,20 @@ public class ImportController {
             table.header(),
             table.rows().stream().limit(PREVIEW_ROWS).map(BankStatementParser.Line::cells).toList(),
             table.rows().size(),
-            BankMappingDTO.of(BankStatementParser.guess(table, separator))));
+            BankMappingDTO.of(guess),
+            saved.isPresent()));
+  }
+
+  private static Map<String, Integer> layouts(
+      List<BankStatementParser.Line> lines, char separator, Integer headerRow) {
+    Map<String, Integer> layouts = new LinkedHashMap<>();
+    for (BankStatementParser.Line line :
+        lines.subList(0, Math.min(BankStatementParser.HEADER_CANDIDATES, lines.size()))) {
+      if (headerRow == null || line.number() == headerRow) {
+        layouts.putIfAbsent(BankStatementParser.layout(separator, line.cells()), line.number());
+      }
+    }
+    return layouts;
   }
 
   @PostMapping("/bank/check")
@@ -74,7 +102,7 @@ public class ImportController {
   public ResponseEntity<BankImportResultDTO> importStatement(
       Account account, @Valid @RequestBody BankImportRequestDTO request) {
     BankStatement statement = statement(request);
-    BankImportService.Result result = bankImportService.importRows(account, statement.rows());
+    BankImportService.Result result = bankImportService.importStatement(account, statement);
     return ResponseEntity.ok(
         new BankImportResultDTO(
             result.imported(),

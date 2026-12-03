@@ -6,12 +6,13 @@ export const previewBank = async (
   content: string,
   separator: string | undefined,
   headerRow: number | null | undefined,
-  accessToken: string
+  accessToken: string,
+  useSaved = true
 ): Promise<BankPreview> =>
   readJson(
     await post(
       "/imports/bank/preview",
-      { content, separator, header_row: headerRow ?? null },
+      { content, separator, header_row: headerRow ?? null, use_saved: useSaved },
       accessToken
     )
   );

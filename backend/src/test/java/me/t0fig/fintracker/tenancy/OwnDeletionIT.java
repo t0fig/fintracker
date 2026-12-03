@@ -186,6 +186,9 @@ class OwnDeletionIT extends AbstractPostgresIT {
     transactions.executeWithoutResult(status ->
         transactionService.add(
             accountRepository.findById(savingsId).orElseThrow(), coffee("food")));
+    jdbc.update(
+        "insert into bank_import_setups (account_id, layout, mapping) values (?, 'x', '{}')",
+        savingsId);
 
     transactions.executeWithoutResult(status ->
         accountService.deleteByIdAndOwner(
@@ -195,6 +198,8 @@ class OwnDeletionIT extends AbstractPostgresIT {
     assertThat(count("select count(*) from transactions where account_id = ?", savingsId)).isZero();
     assertThat(count("select count(*) from tags where account_id = ?", savingsId)).isZero();
     assertThat(count("select count(*) from categories where account_id = ?", savingsId)).isZero();
+    assertThat(count("select count(*) from bank_import_setups where account_id = ?", savingsId))
+        .isZero();
     assertThat(Set.of(count("select count(*) from accounts where owner_id = ?", userId)))
         .containsExactly(1);
   }

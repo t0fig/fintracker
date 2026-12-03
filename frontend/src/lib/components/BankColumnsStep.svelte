@@ -43,6 +43,23 @@
   <p class="mt-1 text-muted">
     {preview.total} rows found. The first ones are shown as they are in the file.
   </p>
+  {#if preview.saved}
+    <form
+      action="?/header"
+      class="mt-4 flex flex-wrap items-center gap-3 rounded-card border border-line px-3 py-2"
+      method="post"
+      use:enhance={headerForm.enhance}
+    >
+      <p class="flex-1" id="saved-setup">
+        Set up as in your last import of a file with these columns.
+      </p>
+      <textarea hidden name="content">{content}</textarea>
+      <input name="separator" type="hidden" value={mapping.separator ?? ","} />
+      <input name="header_row" type="hidden" value={headerRow} />
+      <input name="use_saved" type="hidden" value="false" />
+      <Button aria-describedby="saved-setup" disabled={headerForm.pending}>Change</Button>
+    </form>
+  {/if}
   <details class="mt-4 rounded-card border border-line">
     <summary class="cursor-pointer px-3 py-2">
       Column names are on line {headerRow}. <span class="text-muted">Change</span>

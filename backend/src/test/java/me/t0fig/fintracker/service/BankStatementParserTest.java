@@ -143,6 +143,41 @@ class BankStatementParserTest {
   }
 
   @Test
+  void theLayoutIgnoresCaseAndSpacingButNotTheSeparator() {
+    assertThat(BankStatementParser.layout(';', List.of(" Date ", "PAYEE")))
+        .isEqualTo(BankStatementParser.layout(';', List.of("date", "payee")))
+        .isNotEqualTo(BankStatementParser.layout(',', List.of("date", "payee")));
+  }
+
+  @Test
+  void aStatementKnowsItsLayoutAndHeaderLineAndMatchesColumnsWhateverTheirCase() {
+    BankStatementParser.Table table =
+        BankStatementParser.read("Kontoauszug\nDATE;Payee;Amount\n03.11.2026;Shop;-1,00\n", ';');
+    BankMapping saved =
+        new BankMapping(
+            ';',
+            null,
+            "Date",
+            BankDateFormat.DAY_MONTH_YEAR_DOT,
+            "payee",
+            null,
+            "Amount",
+            null,
+            null,
+            null,
+            List.of(),
+            true,
+            false);
+
+    BankStatement statement = BankStatementParser.parse(table, saved);
+
+    assertThat(statement.layout())
+        .isEqualTo(BankStatementParser.layout(';', List.of("date", "payee", "amount")));
+    assertThat(statement.mapping().headerRow()).isEqualTo(2);
+    assertThat(statement.rows()).extracting(BankRow::payee).containsExactly("Shop");
+  }
+
+  @Test
   void signedAmountsWithADecimalCommaBecomeTypedPositiveAmounts() {
     BankStatementParser.Table table = BankStatementParser.read(DECIMAL_COMMA, ';');
 

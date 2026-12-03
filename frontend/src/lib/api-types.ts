@@ -531,6 +531,7 @@ export interface components {
             guess?: components["schemas"]["BankMappingDTO"];
             lines?: components["schemas"]["BankLineDTO"][];
             rows?: string[][];
+            saved?: boolean;
             /** Format: int32 */
             total?: number;
         };
@@ -539,6 +540,7 @@ export interface components {
             /** Format: int32 */
             header_row?: number | null;
             separator?: string;
+            use_saved?: boolean | null;
         };
         BankSkippedRowDTO: {
             /** Format: int32 */

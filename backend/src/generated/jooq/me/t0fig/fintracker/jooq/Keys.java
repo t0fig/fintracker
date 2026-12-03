@@ -5,6 +5,7 @@ package me.t0fig.fintracker.jooq;
 
 
 import me.t0fig.fintracker.jooq.tables.Accounts;
+import me.t0fig.fintracker.jooq.tables.BankImportSetups;
 import me.t0fig.fintracker.jooq.tables.Categories;
 import me.t0fig.fintracker.jooq.tables.RepetitionTags;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
@@ -13,6 +14,7 @@ import me.t0fig.fintracker.jooq.tables.Tags;
 import me.t0fig.fintracker.jooq.tables.Transactions;
 import me.t0fig.fintracker.jooq.tables.Users;
 import me.t0fig.fintracker.jooq.tables.records.AccountsRecord;
+import me.t0fig.fintracker.jooq.tables.records.BankImportSetupsRecord;
 import me.t0fig.fintracker.jooq.tables.records.CategoriesRecord;
 import me.t0fig.fintracker.jooq.tables.records.RepetitionTagsRecord;
 import me.t0fig.fintracker.jooq.tables.records.RepetitionsRecord;
@@ -42,6 +44,7 @@ public class Keys {
 
     public static final UniqueKey<AccountsRecord> ACCOUNTS_PKEY = Internal.createUniqueKey(Accounts.ACCOUNTS, DSL.name("accounts_pkey"), new TableField[] { Accounts.ACCOUNTS.ID }, true);
     public static final UniqueKey<AccountsRecord> UQ_ACCOUNTS_OWNER_NAME = Internal.createUniqueKey(Accounts.ACCOUNTS, DSL.name("uq_accounts_owner_name"), new TableField[] { Accounts.ACCOUNTS.OWNER_ID, Accounts.ACCOUNTS.NAME }, true);
+    public static final UniqueKey<BankImportSetupsRecord> PK_BANK_IMPORT_SETUPS = Internal.createUniqueKey(BankImportSetups.BANK_IMPORT_SETUPS, DSL.name("pk_bank_import_setups"), new TableField[] { BankImportSetups.BANK_IMPORT_SETUPS.ACCOUNT_ID, BankImportSetups.BANK_IMPORT_SETUPS.LAYOUT }, true);
     public static final UniqueKey<CategoriesRecord> CATEGORIES_PKEY = Internal.createUniqueKey(Categories.CATEGORIES, DSL.name("categories_pkey"), new TableField[] { Categories.CATEGORIES.ID }, true);
     public static final UniqueKey<CategoriesRecord> UQ_CATEGORIES_ACCOUNT_NAME = Internal.createUniqueKey(Categories.CATEGORIES, DSL.name("uq_categories_account_name"), new TableField[] { Categories.CATEGORIES.ACCOUNT_ID, Categories.CATEGORIES.NAME }, true);
     public static final UniqueKey<RepetitionTagsRecord> REPETITION_TAGS_PKEY = Internal.createUniqueKey(RepetitionTags.REPETITION_TAGS, DSL.name("repetition_tags_pkey"), new TableField[] { RepetitionTags.REPETITION_TAGS.REPETITION_ID, RepetitionTags.REPETITION_TAGS.TAG_ID }, true);
@@ -59,6 +62,7 @@ public class Keys {
     // -------------------------------------------------------------------------
 
     public static final ForeignKey<AccountsRecord, UsersRecord> ACCOUNTS__FK_ACCOUNTS_OWNER = Internal.createForeignKey(Accounts.ACCOUNTS, DSL.name("fk_accounts_owner"), new TableField[] { Accounts.ACCOUNTS.OWNER_ID }, Keys.USERS_PKEY, new TableField[] { Users.USERS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
+    public static final ForeignKey<BankImportSetupsRecord, AccountsRecord> BANK_IMPORT_SETUPS__FK_BANK_IMPORT_SETUPS_ACCOUNT = Internal.createForeignKey(BankImportSetups.BANK_IMPORT_SETUPS, DSL.name("fk_bank_import_setups_account"), new TableField[] { BankImportSetups.BANK_IMPORT_SETUPS.ACCOUNT_ID }, Keys.ACCOUNTS_PKEY, new TableField[] { Accounts.ACCOUNTS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<CategoriesRecord, AccountsRecord> CATEGORIES__FK_CATEGORIES_ACCOUNT = Internal.createForeignKey(Categories.CATEGORIES, DSL.name("fk_categories_account"), new TableField[] { Categories.CATEGORIES.ACCOUNT_ID }, Keys.ACCOUNTS_PKEY, new TableField[] { Accounts.ACCOUNTS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RepetitionTagsRecord, RepetitionsRecord> REPETITION_TAGS__FK_REPETITION_TAGS_REPETITION = Internal.createForeignKey(RepetitionTags.REPETITION_TAGS, DSL.name("fk_repetition_tags_repetition"), new TableField[] { RepetitionTags.REPETITION_TAGS.REPETITION_ID }, Keys.REPETITION_PKEY, new TableField[] { Repetitions.REPETITIONS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<RepetitionTagsRecord, TagsRecord> REPETITION_TAGS__FK_REPETITION_TAGS_TAG = Internal.createForeignKey(RepetitionTags.REPETITION_TAGS, DSL.name("fk_repetition_tags_tag"), new TableField[] { RepetitionTags.REPETITION_TAGS.TAG_ID }, Keys.TAGS_PKEY, new TableField[] { Tags.TAGS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);

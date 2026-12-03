@@ -5,6 +5,7 @@ package me.t0fig.fintracker.jooq;
 
 
 import me.t0fig.fintracker.jooq.tables.Accounts;
+import me.t0fig.fintracker.jooq.tables.BankImportSetups;
 import me.t0fig.fintracker.jooq.tables.Categories;
 import me.t0fig.fintracker.jooq.tables.RepetitionTags;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
@@ -24,6 +25,11 @@ public class Tables {
      * The table <code>accounts</code>.
      */
     public static final Accounts ACCOUNTS = Accounts.ACCOUNTS;
+
+    /**
+     * The table <code>bank_import_setups</code>.
+     */
+    public static final BankImportSetups BANK_IMPORT_SETUPS = BankImportSetups.BANK_IMPORT_SETUPS;
 
     /**
      * The table <code>categories</code>.

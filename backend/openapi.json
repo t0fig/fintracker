@@ -2015,6 +2015,9 @@
               }
             }
           },
+          "saved" : {
+            "type" : "boolean"
+          },
           "total" : {
             "type" : "integer",
             "format" : "int32"
@@ -2036,6 +2039,9 @@
           },
           "separator" : {
             "type" : "string"
+          },
+          "use_saved" : {
+            "type" : [ "boolean", "null" ]
           }
         },
         "required" : [ "content" ]
