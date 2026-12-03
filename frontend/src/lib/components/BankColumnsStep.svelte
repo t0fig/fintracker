@@ -9,6 +9,7 @@
     COLUMN_SELECTS,
     columnValue,
     DATE_FORMATS,
+    lineLabel,
     SEPARATORS,
     type BankMapping,
     type BankPreview
@@ -23,7 +24,9 @@
   }: { account: string; content: string; preview: BankPreview; mapping: BankMapping } = $props();
 
   const mappingForm = createForm();
+  const headerForm = createForm();
   let mode = $derived(amountMode(mapping));
+  const headerRow = $derived(mapping.header_row ?? preview.lines?.[0]?.number ?? 1);
 </script>
 
 <Card aria-labelledby="columns-heading">
@@ -31,6 +34,43 @@
   <p class="mt-1 text-muted">
     {preview.total} rows found. The first ones are shown as they are in the file.
   </p>
+  <details class="mt-4 rounded-card border border-line">
+    <summary class="cursor-pointer px-3 py-2">
+      Column names are on line {headerRow}. <span class="text-muted">Change</span>
+    </summary>
+    <form
+      action="?/header"
+      class="border-t border-line px-3 py-2"
+      method="post"
+      use:enhance={headerForm.enhance}
+    >
+      <p class="text-sm text-muted" id="header-hint">
+        Choose the line that holds the column names. Lines above it are left out.
+      </p>
+      <textarea hidden name="content">{content}</textarea>
+      <input name="separator" type="hidden" value={mapping.separator ?? ","} />
+      <ol aria-describedby="header-hint" aria-label="First lines of the file" class="mt-2">
+        {#each preview.lines ?? [] as line (line.number)}
+          <li>
+            <button
+              aria-current={line.number === headerRow ? "true" : undefined}
+              class={[
+                "flex w-full gap-3 rounded px-2 py-1 text-left hover:bg-subtle",
+                line.number === headerRow && "bg-accent-soft text-accent-fg"
+              ]}
+              disabled={headerForm.pending}
+              name="header_row"
+              type="submit"
+              value={line.number}
+            >
+              <span class="w-14 shrink-0 text-muted tabular-nums">Line {line.number}</span>
+              <span class="min-w-0 truncate">{lineLabel(line)}</span>
+            </button>
+          </li>
+        {/each}
+      </ol>
+    </form>
+  </details>
   <div class="mt-4 overflow-x-auto rounded-card border border-line">
     <table class="data-table text-left">
       <caption class="sr-only">First rows of the statement</caption>
@@ -59,6 +99,7 @@
     use:enhance={mappingForm.enhance}
   >
     <textarea hidden name="content">{content}</textarea>
+    <input name="header_row" type="hidden" value={headerRow} />
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {#each COLUMN_SELECTS as field (field.name)}
         {@render columnSelect(field.name, field.label, field.optional)}

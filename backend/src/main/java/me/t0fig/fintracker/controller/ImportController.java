@@ -10,6 +10,7 @@ import me.t0fig.fintracker.model.SkippedRow;
 import me.t0fig.fintracker.model.dto.BankCheckDTO;
 import me.t0fig.fintracker.model.dto.BankImportRequestDTO;
 import me.t0fig.fintracker.model.dto.BankImportResultDTO;
+import me.t0fig.fintracker.model.dto.BankLineDTO;
 import me.t0fig.fintracker.model.dto.BankMappingDTO;
 import me.t0fig.fintracker.model.dto.BankPreviewDTO;
 import me.t0fig.fintracker.model.dto.BankPreviewRequestDTO;
@@ -39,9 +40,14 @@ public class ImportController {
         request.separator() == null || request.separator().isEmpty()
             ? BankStatementParser.detectSeparator(request.content())
             : BankMappingDTO.separatorChar(request.separator());
-    BankStatementParser.Table table = BankStatementParser.read(request.content(), separator);
+    List<BankStatementParser.Line> lines = BankStatementParser.lines(request.content(), separator);
+    BankStatementParser.Table table = table(lines, request.headerRow());
     return ResponseEntity.ok(
         new BankPreviewDTO(
+            lines.stream()
+                .limit(BankStatementParser.HEADER_CANDIDATES)
+                .map(line -> new BankLineDTO(line.number(), line.cells()))
+                .toList(),
             table.header(),
             table.rows().stream().limit(PREVIEW_ROWS).map(BankStatementParser.Line::cells).toList(),
             table.rows().size(),
@@ -81,6 +87,14 @@ public class ImportController {
   private static BankStatement statement(BankImportRequestDTO request) {
     BankMapping mapping = request.mapping().toMapping();
     return BankStatementParser.parse(
-        BankStatementParser.read(request.content(), mapping.separator()), mapping);
+        table(
+            BankStatementParser.lines(request.content(), mapping.separator()), mapping.headerRow()),
+        mapping);
+  }
+
+  private static BankStatementParser.Table table(
+      List<BankStatementParser.Line> lines, Integer headerRow) {
+    return BankStatementParser.table(
+        lines, headerRow == null ? BankStatementParser.guessHeader(lines) : headerRow);
   }
 }

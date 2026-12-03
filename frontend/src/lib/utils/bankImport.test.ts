@@ -7,6 +7,7 @@ import {
   decodeText,
   fileSizeError,
   importLabel,
+  lineLabel,
   mappingFromForm,
   resultMessage,
   restoreMessage,
@@ -47,6 +48,7 @@ describe("mappingFromForm", () => {
       )
     ).toEqual({
       separator: ";",
+      header_row: null,
       date_column: "Date",
       date_format: "dd.MM.uuuu",
       payee_column: "Payee",
@@ -69,6 +71,20 @@ describe("mappingFromForm", () => {
 
     expect(mapping.date_format).toBeUndefined();
     expect(mapping.separator).toBe(",");
+  });
+
+  it("reads the header line as a positive whole number", () => {
+    expect(mappingFromForm(form([["header_row", "4"]])).header_row).toBe(4);
+    expect(mappingFromForm(form([["header_row", ""]])).header_row).toBeNull();
+    expect(mappingFromForm(form([["header_row", "0"]])).header_row).toBeNull();
+    expect(mappingFromForm(form([["header_row", "2.5"]])).header_row).toBeNull();
+  });
+});
+
+describe("lineLabel", () => {
+  it("shows a raw line's cells without the empty ones", () => {
+    expect(lineLabel({ number: 2, cells: ["Konto", "", "DE12 3456"] })).toBe("Konto · DE12 3456");
+    expect(lineLabel({ number: 3, cells: [] })).toBe("(empty)");
   });
 });
 

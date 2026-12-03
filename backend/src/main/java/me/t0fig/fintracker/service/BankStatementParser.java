@@ -26,6 +26,7 @@ import me.t0fig.fintracker.model.TransactionType;
 public final class BankStatementParser {
 
   public static final String SEPARATORS = ",;\t";
+  public static final int HEADER_CANDIDATES = 15;
   private static final int TEXT_LIMIT = 255;
   private static final BigDecimal MAX_AMOUNT = new BigDecimal(Transaction.MAX_AMOUNT);
   private static final String UTF8_BOM = "\uFEFF";
@@ -47,16 +48,17 @@ public final class BankStatementParser {
 
   public record Line(int number, List<String> cells) {}
 
-  public record Table(List<String> header, List<Line> rows) {}
+  public record Table(int headerRow, List<String> header, List<Line> rows) {}
 
   private BankStatementParser() {}
 
   public static char detectSeparator(String content) {
-    String first = strip(content).lines().findFirst().orElse("");
+    List<String> first = strip(content).lines().limit(HEADER_CANDIDATES).toList();
     char best = ',';
     long most = -1;
     for (char candidate : SEPARATORS.toCharArray()) {
-      long count = first.chars().filter(c -> c == candidate).count();
+      long count =
+          first.stream().mapToLong(line -> line.chars().filter(c -> c == candidate).count()).sum();
       if (count > most) {
         most = count;
         best = candidate;
@@ -66,6 +68,11 @@ public final class BankStatementParser {
   }
 
   public static Table read(String content, char separator) {
+    List<Line> lines = lines(content, separator);
+    return table(lines, guessHeader(lines));
+  }
+
+  public static List<Line> lines(String content, char separator) {
     if (SEPARATORS.indexOf(separator) < 0) {
       throw new InvalidInputException("Separator must be a comma, a semicolon or a tab!");
     }
@@ -89,7 +96,44 @@ public final class BankStatementParser {
     if (records.isEmpty()) {
       throw new InvalidInputException("The CSV file is empty!");
     }
-    return new Table(records.getFirst().cells(), records.subList(1, records.size()));
+    return records;
+  }
+
+  public static Table table(List<Line> lines, int headerRow) {
+    for (int index = 0; index < lines.size(); index++) {
+      if (lines.get(index).number() == headerRow) {
+        return new Table(
+            headerRow, lines.get(index).cells(), lines.subList(index + 1, lines.size()));
+      }
+    }
+    throw new InvalidInputException(String.format("The file has no line %d!", headerRow));
+  }
+
+  public static int guessHeader(List<Line> lines) {
+    List<Line> first = lines.subList(0, Math.min(HEADER_CANDIDATES, lines.size()));
+    for (int index = 0; index + 1 < first.size(); index++) {
+      List<String> header = first.get(index).cells();
+      List<String> next = first.get(index + 1).cells();
+      if (header.size() >= 2
+          && next.size() == header.size()
+          && header.stream().noneMatch(BankStatementParser::looksLikeDate)
+          && header.stream().noneMatch(BankStatementParser::looksLikeAmount)
+          && next.stream().anyMatch(BankStatementParser::looksLikeDate)
+          && next.stream().anyMatch(BankStatementParser::looksLikeAmount)) {
+        return first.get(index).number();
+      }
+    }
+    return lines.getFirst().number();
+  }
+
+  private static boolean looksLikeDate(String value) {
+    return anyDate(value).isPresent();
+  }
+
+  private static boolean looksLikeAmount(String value) {
+    return !looksLikeDate(value)
+        && value.chars().anyMatch(Character::isDigit)
+        && (number(value, true).isPresent() || number(value, false).isPresent());
   }
 
   public static BankMapping guess(Table table, char separator) {
@@ -116,7 +160,17 @@ public final class BankStatementParser {
     boolean decimalComma =
         numbers.stream().anyMatch(value -> DECIMAL_COMMA.matcher(value.strip()).matches());
     return new BankMapping(
-        separator, date, format, payee, memo, amount, debit, credit, decimalComma, false);
+        separator,
+        table.headerRow(),
+        date,
+        format,
+        payee,
+        memo,
+        amount,
+        debit,
+        credit,
+        decimalComma,
+        false);
   }
 
   public static BankStatement parse(Table table, BankMapping mapping) {

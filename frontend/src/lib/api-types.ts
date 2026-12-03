@@ -503,6 +503,11 @@ export interface components {
             /** Format: int32 */
             zero?: number;
         };
+        BankLineDTO: {
+            cells?: string[];
+            /** Format: int32 */
+            number?: number;
+        };
         BankMappingDTO: {
             amount_column?: string | null;
             credit_column?: string | null;
@@ -511,6 +516,8 @@ export interface components {
             date_format?: "dd.MM.uuuu" | "uuuu-MM-dd" | "dd/MM/uuuu" | "MM/dd/uuuu" | "dd-MM-uuuu";
             debit_column?: string | null;
             decimal_comma?: boolean;
+            /** Format: int32 */
+            header_row?: number | null;
             memo_column?: string | null;
             payee_column?: string | null;
             positive_is_spending?: boolean;
@@ -520,12 +527,15 @@ export interface components {
         BankPreviewDTO: {
             columns?: string[];
             guess?: components["schemas"]["BankMappingDTO"];
+            lines?: components["schemas"]["BankLineDTO"][];
             rows?: string[][];
             /** Format: int32 */
             total?: number;
         };
         BankPreviewRequestDTO: {
             content: string;
+            /** Format: int32 */
+            header_row?: number | null;
             separator?: string;
         };
         BankSkippedRowDTO: {

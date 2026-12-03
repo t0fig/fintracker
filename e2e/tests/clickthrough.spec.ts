@@ -666,6 +666,8 @@ test("a fresh user clicks through every page", async ({
     previous.setUTCDate(0);
     const lastMonth28 = `${previous.toISOString().slice(0, 8)}28`;
     const lines = [
+      "Fintracker Test Bank",
+      "Account,Main",
       "Date,Description,Amount",
       `${us(TODAY)},Café Lumière,-3.80`,
       `${us(MONTH_START)},Rent,-800.00`,
@@ -684,6 +686,22 @@ test("a fresh user clicks through every page", async ({
       "a Windows-1252 statement is read correctly",
       page.getByRole("cell", { name: "Café Lumière" })
     ).toBeVisible();
+    await check(
+      "the header line is guessed past the preamble",
+      page.getByText("Column names are on line 3.")
+    ).toBeVisible();
+    const pickHeader = async (line: number) => {
+      const details = page.locator("details", { hasText: "Column names are on line" });
+      if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) {
+        await details.locator("summary").click();
+      }
+      await details.getByRole("button", { name: new RegExp(`^Line ${line} `) }).click();
+      await page.getByText(`Column names are on line ${line}.`).waitFor({ timeout: 5000 });
+    };
+    await pickHeader(1);
+    await check("a picked header line sets the columns", page.getByText("7 rows found")).toBeVisible();
+    await pickHeader(3);
+    await page.getByText("5 rows found").waitFor({ timeout: 5000 });
     check("the mapping is guessed, month first for US dates", {
       payee: await page.locator('select[name="payee_column"]').inputValue(),
       amount: await page.locator('select[name="amount_column"]').inputValue(),
@@ -705,8 +723,8 @@ test("a fresh user clicks through every page", async ({
       "rows that do not parse are listed by line instead of failing the file",
       page.getByRole("list", { name: "Skipped" }).getByRole("listitem")
     ).toHaveText([
-      `Line 5: 13/45/${TODAY.slice(0, 4)} is not a date`,
-      "Line 6: Total is not a date"
+      `Line 7: 13/45/${TODAY.slice(0, 4)} is not a date`,
+      "Line 8: Total is not a date"
     ]);
     await check(
       "the check shows the signed amount",

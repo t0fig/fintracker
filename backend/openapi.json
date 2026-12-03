@@ -1918,6 +1918,21 @@
           }
         }
       },
+      "BankLineDTO" : {
+        "type" : "object",
+        "properties" : {
+          "cells" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "BankMappingDTO" : {
         "type" : "object",
         "properties" : {
@@ -1939,6 +1954,11 @@
           },
           "decimal_comma" : {
             "type" : "boolean"
+          },
+          "header_row" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "minimum" : 1
           },
           "memo_column" : {
             "type" : [ "string", "null" ]
@@ -1967,6 +1987,12 @@
           "guess" : {
             "$ref" : "#/components/schemas/BankMappingDTO"
           },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BankLineDTO"
+            }
+          },
           "rows" : {
             "type" : "array",
             "items" : {
@@ -1989,6 +2015,11 @@
             "type" : "string",
             "maxLength" : 1048576,
             "minLength" : 0
+          },
+          "header_row" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "minimum" : 1
           },
           "separator" : {
             "type" : "string"

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.LocalDate;
+import java.util.List;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
@@ -43,6 +44,7 @@ class BankStatementParserTest {
         .isEqualTo(
             new BankMapping(
                 ';',
+                1,
                 "Booking date",
                 BankDateFormat.DAY_MONTH_YEAR_DOT,
                 "Payee",
@@ -65,6 +67,55 @@ class BankStatementParserTest {
     assertThat(statement.rows()).extracting(BankRow::payee).containsExactly("Shop");
     assertThat(statement.skipped())
         .containsExactly(new SkippedRow(2, "1.000.000.000,00 is 1000000000 or more"));
+  }
+
+  @Test
+  void aPreambleBeforeTheHeaderIsFoundAndLeftOut() {
+    String csv =
+        """
+        Kontoauszug Girokonto
+        Konto;DE12 3456;EUR
+
+        Booking date;Payee;Amount
+        03.11.2026;Corner Market;-64,20
+        04.11.2026;Kiosk;-2,00
+        """;
+    char separator = BankStatementParser.detectSeparator(csv);
+    List<BankStatementParser.Line> lines = BankStatementParser.lines(csv, separator);
+
+    BankStatementParser.Table table =
+        BankStatementParser.table(lines, BankStatementParser.guessHeader(lines));
+
+    assertThat(separator).isEqualTo(';');
+    assertThat(table.header()).containsExactly("Booking date", "Payee", "Amount");
+    assertThat(table.rows()).extracting(BankStatementParser.Line::number).containsExactly(5, 6);
+    assertThat(BankStatementParser.parse(table, BankStatementParser.guess(table, separator)).rows())
+        .extracting(BankRow::payee)
+        .containsExactly("Corner Market", "Kiosk");
+  }
+
+  @Test
+  void theFirstLineIsTheHeaderWhenNoLineIsFollowedByData() {
+    List<BankStatementParser.Line> lines = BankStatementParser.lines("a;b\nc;d\n", ';');
+
+    assertThat(BankStatementParser.guessHeader(lines)).isEqualTo(1);
+  }
+
+  @Test
+  void aDataRowWithABadDateIsNotTakenForTheHeader() {
+    List<BankStatementParser.Line> lines =
+        BankStatementParser.lines(
+            "Date;Payee;Amount\n31.02.2026;Shop;1\n01.11.2026;Kiosk;2\n", ';');
+
+    assertThat(BankStatementParser.guessHeader(lines)).isEqualTo(1);
+  }
+
+  @Test
+  void aChosenHeaderLineMustBeInTheFile() {
+    List<BankStatementParser.Line> lines = BankStatementParser.lines("a;b\nc;d\n", ';');
+
+    assertThatThrownBy(() -> BankStatementParser.table(lines, 9))
+        .hasMessage("The file has no line 9!");
   }
 
   @Test
@@ -112,6 +163,7 @@ class BankStatementParserTest {
     BankMapping inverted =
         new BankMapping(
             ',',
+            null,
             guess.dateColumn(),
             guess.dateFormat(),
             guess.payeeColumn(),
@@ -190,10 +242,10 @@ class BankStatementParserTest {
         BankStatementParser.read("Date,Payee\n2026-11-05,Shop\n", ',');
     BankMapping noAmount =
         new BankMapping(
-            ',', "Date", BankDateFormat.ISO, "Payee", null, null, null, null, false, false);
+            ',', 1, "Date", BankDateFormat.ISO, "Payee", null, null, null, null, false, false);
     BankMapping unknown =
         new BankMapping(
-            ',', "Date", BankDateFormat.ISO, "Who", null, "Payee", null, null, false, false);
+            ',', 1, "Date", BankDateFormat.ISO, "Who", null, "Payee", null, null, false, false);
 
     assertThatThrownBy(() -> BankStatementParser.parse(table, noAmount))
         .hasMessage("Choose an amount column, or debit and credit columns!");

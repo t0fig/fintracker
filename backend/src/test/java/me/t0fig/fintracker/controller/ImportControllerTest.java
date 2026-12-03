@@ -65,9 +65,28 @@ class ImportControllerTest {
         .andExpect(jsonPath("$.rows[0][1]").value("Corner Market"))
         .andExpect(jsonPath("$.total").value(1))
         .andExpect(jsonPath("$.guess.separator").value(";"))
+        .andExpect(jsonPath("$.guess.header_row").value(1))
         .andExpect(jsonPath("$.guess.date_format").value("dd.MM.uuuu"))
         .andExpect(jsonPath("$.guess.amount_column").value("Amount"))
         .andExpect(jsonPath("$.guess.decimal_comma").value(true));
+  }
+
+  @Test
+  void aChosenHeaderLineDecidesTheColumnsAndTheFirstLinesAreReturned() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/imports/bank/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"content\":\"Statement;Main\\nDate;Payee;Amount\\n03.11.2026;Shop;-1,00\\n\","
+                        + "\"separator\":\";\",\"header_row\":1}")
+                .with(bearer()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.lines[1].number").value(2))
+        .andExpect(jsonPath("$.lines[1].cells[0]").value("Date"))
+        .andExpect(jsonPath("$.columns[0]").value("Statement"))
+        .andExpect(jsonPath("$.total").value(2))
+        .andExpect(jsonPath("$.guess.header_row").value(1));
   }
 
   @Test

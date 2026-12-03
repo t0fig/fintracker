@@ -8,6 +8,7 @@ export type BankResult = components["schemas"]["BankImportResultDTO"];
 export type BankCheck = components["schemas"]["BankCheckDTO"];
 export type BankCheckRow = components["schemas"]["BankCheckRowDTO"];
 export type BankSkippedRow = components["schemas"]["BankSkippedRowDTO"];
+export type BankLine = components["schemas"]["BankLineDTO"];
 export type RestoreResult = components["schemas"]["CsvRestoreResultDTO"];
 
 export const IMPORT_STEPS = [
@@ -75,12 +76,19 @@ const column = (form: FormData, name: string) => {
   return value === "" ? null : value;
 };
 
+const lineNumber = (value: FormDataEntryValue | null): number | null =>
+  typeof value === "string" && /^[1-9]\d*$/.test(value) ? Number(value) : null;
+
+export const lineLabel = (line: BankLine): string =>
+  (line.cells ?? []).filter((cell) => cell !== "").join(" · ") || "(empty)";
+
 export const mappingFromForm = (form: FormData): BankMapping => {
   const format = String(form.get("date_format") ?? "");
   const split = form.get("amount_mode") === "split";
   return {
     separator: (SEPARATORS.find((option) => option.value === form.get("separator"))?.value ??
       ",") as BankMapping["separator"],
+    header_row: lineNumber(form.get("header_row")),
     date_column: column(form, "date_column"),
     date_format: DATE_FORMATS.find((option) => option.value === format)?.value,
     payee_column: column(form, "payee_column"),

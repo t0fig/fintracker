@@ -5,9 +5,16 @@ import type { BankCheck, BankMapping, BankPreview, BankResult } from "#lib/utils
 export const previewBank = async (
   content: string,
   separator: string | undefined,
+  headerRow: number | null | undefined,
   accessToken: string
 ): Promise<BankPreview> =>
-  readJson(await post("/imports/bank/preview", { content, separator }, accessToken));
+  readJson(
+    await post(
+      "/imports/bank/preview",
+      { content, separator, header_row: headerRow ?? null },
+      accessToken
+    )
+  );
 
 export const importBank = async (
   content: string,

@@ -32,7 +32,7 @@ const columnsStep = async (
   mapping: BankMapping | undefined,
   accessToken: string
 ) => {
-  const preview = await previewBank(content, mapping?.separator, accessToken);
+  const preview = await previewBank(content, mapping?.separator, mapping?.header_row, accessToken);
   return { step: "columns" as const, content, preview, mapping: mapping ?? preview.guess };
 };
 
@@ -98,6 +98,18 @@ export const actions = {
     const content = String(form.get("content") ?? "");
     try {
       return { bank: await columnsStep(content, mappingFromForm(form), accessToken) };
+    } catch (cause) {
+      return failed(form, cause);
+    }
+  },
+  header: async (event) => {
+    const accessToken = getAccessToken(event);
+    const form = await event.request.formData();
+    const content = String(form.get("content") ?? "");
+    const { separator, header_row } = mappingFromForm(form);
+    try {
+      const preview = await previewBank(content, separator, header_row, accessToken);
+      return { bank: { step: "columns" as const, content, preview, mapping: preview.guess } };
     } catch (cause) {
       return failed(form, cause);
     }
