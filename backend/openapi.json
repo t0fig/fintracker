@@ -1972,6 +1972,19 @@
           "separator" : {
             "type" : "string",
             "enum" : [ ",", ";", "\t" ]
+          },
+          "sign_column" : {
+            "type" : [ "string", "null" ]
+          },
+          "spending_values" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "maxLength" : 40,
+              "minLength" : 0
+            },
+            "maxItems" : 10,
+            "minItems" : 0
           }
         }
       },

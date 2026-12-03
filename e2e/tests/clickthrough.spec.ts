@@ -745,6 +745,12 @@ test("a fresh user clicks through every page", async ({
     await check("back keeps the mapping", page.locator('select[name="date_format"]')).toHaveValue(
       "M/d/uuuu"
     );
+    await page.getByText("One column, and a column that marks spending").click();
+    await check(
+      "the sign mode asks which values mean spending",
+      page.getByLabel("Values that mean spending")
+    ).toBeVisible();
+    await page.getByText("One column, minus for spending").click();
     await page.getByRole("button", { name: "Next: check the rows" }).click();
     await page.getByRole("button", { name: "Import 1 transaction" }).click();
     const done = await page

@@ -3,6 +3,8 @@ package me.t0fig.fintracker.model.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
+import java.util.List;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
@@ -21,6 +23,15 @@ public record BankMappingDTO(
     @JsonProperty("amount_column") @Schema(types = {"string", "null"}) String amountColumn,
     @JsonProperty("debit_column") @Schema(types = {"string", "null"}) String debitColumn,
     @JsonProperty("credit_column") @Schema(types = {"string", "null"}) String creditColumn,
+    @JsonProperty("sign_column") @Schema(types = {"string", "null"}) String signColumn,
+    @JsonProperty("spending_values")
+        @Size(max = 10, message = "Enter at most 10 values that mean spending!")
+        List<
+                @Size(
+                    max = 40,
+                    message = "A value that means spending must be at most 40 characters!")
+                String>
+            spendingValues,
     @JsonProperty("decimal_comma") Boolean decimalComma,
     @JsonProperty("positive_is_spending") Boolean positiveIsSpending) {
 
@@ -35,6 +46,8 @@ public record BankMappingDTO(
         mapping.amountColumn(),
         mapping.debitColumn(),
         mapping.creditColumn(),
+        mapping.signColumn(),
+        mapping.spendingValues(),
         mapping.decimalComma(),
         mapping.positiveIsSpending());
   }
@@ -50,6 +63,8 @@ public record BankMappingDTO(
         amountColumn,
         debitColumn,
         creditColumn,
+        signColumn,
+        spendingValues == null ? List.of() : List.copyOf(spendingValues),
         Boolean.TRUE.equals(decimalComma),
         Boolean.TRUE.equals(positiveIsSpending));
   }

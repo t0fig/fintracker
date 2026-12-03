@@ -136,7 +136,9 @@ export const lineLabel = (line: BankLine): string =>
 
 export const mappingFromForm = (form: FormData): BankMapping => {
   const format = String(form.get("date_format") ?? "");
-  const split = form.get("amount_mode") === "split";
+  const mode = form.get("amount_mode");
+  const split = mode === "split";
+  const signed = mode === "sign";
   return {
     separator: (SEPARATORS.find((option) => option.value === form.get("separator"))?.value ??
       ",") as BankMapping["separator"],
@@ -148,19 +150,35 @@ export const mappingFromForm = (form: FormData): BankMapping => {
     amount_column: split ? null : column(form, "amount_column"),
     debit_column: split ? column(form, "debit_column") : null,
     credit_column: split ? column(form, "credit_column") : null,
+    sign_column: signed ? column(form, "sign_column") : null,
+    spending_values: signed ? spendingValues(form.get("spending_values")) : [],
     decimal_comma: form.get("decimal_comma") === "true",
     positive_is_spending: form.get("positive_is_spending") === "true"
   };
 };
 
-export const amountMode = (mapping: BankMapping): "single" | "split" =>
-  !mapping.amount_column && (mapping.debit_column || mapping.credit_column) ? "split" : "single";
+const spendingValues = (value: FormDataEntryValue | null): string[] =>
+  typeof value === "string"
+    ? value
+        .split(",")
+        .map((part) => part.trim())
+        .filter((part) => part !== "")
+    : [];
+
+export const amountMode = (mapping: BankMapping): "single" | "split" | "sign" =>
+  mapping.sign_column
+    ? "sign"
+    : !mapping.amount_column && (mapping.debit_column || mapping.credit_column)
+      ? "split"
+      : "single";
 
 export const carriedFields = (mapping: BankMapping): [string, string][] => {
   const fields: [string, string][] = [];
   for (const [key, value] of Object.entries(mapping)) {
     if (typeof value === "boolean") {
       if (value) fields.push([key, "true"]);
+    } else if (Array.isArray(value)) {
+      if (value.length > 0) fields.push([key, value.join(", ")]);
     } else if (value != null) fields.push([key, String(value)]);
   }
   return fields;

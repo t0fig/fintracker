@@ -31,6 +31,7 @@
   let mode = $derived(amountMode(mapping));
   let dateColumn = $state(untrack(() => mapping.date_column ?? undefined));
   let dateFormat = $state(untrack(() => mapping.date_format ?? undefined));
+  let spendingText = $state(untrack(() => (mapping.spending_values ?? []).join(", ")));
   const headerRow = $derived(mapping.header_row ?? preview.lines?.[0]?.number ?? 1);
   const dateSample = $derived(
     firstDateCell(preview.rows ?? [], (preview.columns ?? []).indexOf(dateColumn ?? ""))
@@ -128,13 +129,31 @@
         name="amount_mode"
         options={[
           { value: "single", label: "One column, minus for spending" },
-          { value: "split", label: "Two columns, Paid out and Paid in" }
+          { value: "split", label: "Two columns, Paid out and Paid in" },
+          { value: "sign", label: "One column, and a column that marks spending" }
         ]}
       />
       <div
         class="grid grid-cols-1 gap-4 group-has-[input[value=split]:checked]:hidden sm:grid-cols-3"
       >
         {@render columnSelect("amount_column", "Amount", false)}
+        <span class="hidden group-has-[input[value=sign]:checked]:contents">
+          {@render columnSelect("sign_column", "Marked in column", false)}
+          <label>
+            <span class="field-label">Values that mean spending</span>
+            <input
+              aria-describedby="spending-values-hint"
+              bind:value={spendingText}
+              class="input w-full"
+              name="spending_values"
+              placeholder="D, Debit"
+              type="text"
+            />
+            <span class="text-xs text-muted" id="spending-values-hint">
+              Separate them with commas. Other values are income.
+            </span>
+          </label>
+        </span>
       </div>
       <div class="hidden gap-4 group-has-[input[value=split]:checked]:grid sm:grid-cols-3">
         {@render columnSelect("debit_column", "Paid out (debit)", true)}
@@ -170,7 +189,9 @@
         />
         Decimal comma (1.234,56)
       </label>
-      <label class="flex items-center gap-2 group-has-[input[value=split]:checked]:hidden">
+      <label
+        class="flex items-center gap-2 group-has-[input[value=sign]:checked]:hidden group-has-[input[value=split]:checked]:hidden"
+      >
         <input
           checked={mapping.positive_is_spending}
           class="rounded"

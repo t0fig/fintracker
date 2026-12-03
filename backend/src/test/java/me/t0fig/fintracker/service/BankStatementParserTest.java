@@ -52,6 +52,8 @@ class BankStatementParserTest {
                 "Amount (EUR)",
                 null,
                 null,
+                null,
+                List.of(),
                 true,
                 false));
   }
@@ -193,11 +195,72 @@ class BankStatementParserTest {
             guess.amountColumn(),
             null,
             null,
+            null,
+            List.of(),
             false,
             true);
 
     assertThat(BankStatementParser.parse(table, inverted).rows().getFirst().type())
         .isEqualTo(TransactionType.EXPENSE);
+  }
+
+  @Test
+  void aSignColumnSaysWhichRowsAreSpending() {
+    String csv =
+        """
+        Date;Payee;Amount;D/C
+        03.11.2026;Shop;64,20;D
+        04.11.2026;Employer;3.200,00;C
+        05.11.2026;Refund desk;-5,00;debit
+        """;
+    BankStatementParser.Table table = BankStatementParser.read(csv, ';');
+    BankMapping guess = BankStatementParser.guess(table, ';');
+    BankMapping signed =
+        new BankMapping(
+            ';',
+            1,
+            guess.dateColumn(),
+            guess.dateFormat(),
+            guess.payeeColumn(),
+            null,
+            guess.amountColumn(),
+            null,
+            null,
+            "D/C",
+            List.of("D", "Debit"),
+            true,
+            true);
+
+    assertThat(BankStatementParser.parse(table, signed).rows())
+        .extracting(BankRow::payee, BankRow::amount, BankRow::type)
+        .containsExactly(
+            tuple("Shop", money("64.20"), TransactionType.EXPENSE),
+            tuple("Employer", money(3200), TransactionType.INCOME),
+            tuple("Refund desk", money("5.00"), TransactionType.EXPENSE));
+  }
+
+  @Test
+  void aSignColumnNeedsTheValuesThatMeanSpending() {
+    BankStatementParser.Table table =
+        BankStatementParser.read("Date;Payee;Amount;D/C\n03.11.2026;Shop;1;D\n", ';');
+    BankMapping noValues =
+        new BankMapping(
+            ';',
+            1,
+            "Date",
+            BankDateFormat.DAY_MONTH_YEAR_DOT,
+            "Payee",
+            null,
+            "Amount",
+            null,
+            null,
+            "D/C",
+            List.of(" "),
+            false,
+            false);
+
+    assertThatThrownBy(() -> BankStatementParser.parse(table, noValues))
+        .hasMessage("Enter the values that mean spending!");
   }
 
   @Test
@@ -264,10 +327,34 @@ class BankStatementParserTest {
         BankStatementParser.read("Date,Payee\n2026-11-05,Shop\n", ',');
     BankMapping noAmount =
         new BankMapping(
-            ',', 1, "Date", BankDateFormat.ISO, "Payee", null, null, null, null, false, false);
+            ',',
+            1,
+            "Date",
+            BankDateFormat.ISO,
+            "Payee",
+            null,
+            null,
+            null,
+            null,
+            null,
+            List.of(),
+            false,
+            false);
     BankMapping unknown =
         new BankMapping(
-            ',', 1, "Date", BankDateFormat.ISO, "Who", null, "Payee", null, null, false, false);
+            ',',
+            1,
+            "Date",
+            BankDateFormat.ISO,
+            "Who",
+            null,
+            "Payee",
+            null,
+            null,
+            null,
+            List.of(),
+            false,
+            false);
 
     assertThatThrownBy(() -> BankStatementParser.parse(table, noAmount))
         .hasMessage("Choose an amount column, or debit and credit columns!");

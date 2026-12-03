@@ -12,8 +12,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
@@ -169,6 +171,8 @@ public final class BankStatementParser {
         amount,
         debit,
         credit,
+        null,
+        List.of(),
         decimalComma,
         false);
   }
@@ -181,8 +185,20 @@ public final class BankStatementParser {
     Integer amount = optional(header, mapping.amountColumn());
     Integer debit = optional(header, mapping.debitColumn());
     Integer credit = optional(header, mapping.creditColumn());
+    Integer sign = optional(header, mapping.signColumn());
+    Set<String> spending =
+        mapping.spendingValues().stream()
+            .map(value -> value.strip().toLowerCase(Locale.ROOT))
+            .filter(value -> !value.isEmpty())
+            .collect(Collectors.toSet());
     if (amount == null && debit == null && credit == null) {
       throw new InvalidInputException("Choose an amount column, or debit and credit columns!");
+    }
+    if (sign != null && amount == null) {
+      throw new InvalidInputException("Choose the amount column the sign column belongs to!");
+    }
+    if (sign != null && spending.isEmpty()) {
+      throw new InvalidInputException("Enter the values that mean spending!");
     }
     if (mapping.dateFormat() == null) {
       throw new InvalidInputException("Choose a date format!");
@@ -212,7 +228,7 @@ public final class BankStatementParser {
         continue;
       }
       BigDecimal value = mapping.positiveIsSpending() ? signed.get().negate() : signed.get();
-      TransactionType type = value.signum() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME;
+      TransactionType type = direction(value, sign == null ? null : cell(row, sign), spending);
       rows.add(
           new BankRow(
               day.get(), name, memo == null ? "" : limit(cell(row, memo)), cents(value), type));
@@ -251,6 +267,15 @@ public final class BankStatementParser {
       return Optional.of(text + " is " + Transaction.MAX_AMOUNT + " or more");
     }
     return Optional.empty();
+  }
+
+  private static TransactionType direction(
+      BigDecimal value, String signCell, Set<String> spending) {
+    boolean spent =
+        signCell == null
+            ? value.signum() < 0
+            : spending.contains(signCell.toLowerCase(Locale.ROOT));
+    return spent ? TransactionType.EXPENSE : TransactionType.INCOME;
   }
 
   private static BigDecimal cents(BigDecimal value) {

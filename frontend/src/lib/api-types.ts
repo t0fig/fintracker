@@ -523,6 +523,8 @@ export interface components {
             positive_is_spending?: boolean;
             /** @enum {string} */
             separator?: "," | ";" | "\t";
+            sign_column?: string | null;
+            spending_values?: string[];
         };
         BankPreviewDTO: {
             columns?: string[];

@@ -59,6 +59,8 @@ describe("mappingFromForm", () => {
       amount_column: "Amount",
       debit_column: null,
       credit_column: null,
+      sign_column: null,
+      spending_values: [],
       decimal_comma: true,
       positive_is_spending: false
     });
@@ -157,7 +159,9 @@ describe("amount mode", () => {
         ["amount_mode", mode],
         ["amount_column", "Amount"],
         ["debit_column", "Out"],
-        ["credit_column", "In"]
+        ["credit_column", "In"],
+        ["sign_column", "D/C"],
+        ["spending_values", "D, Debit ,,"]
       ])
     );
 
@@ -165,19 +169,35 @@ describe("amount mode", () => {
     expect(both("single")).toMatchObject({
       amount_column: "Amount",
       debit_column: null,
-      credit_column: null
+      credit_column: null,
+      sign_column: null
     });
     expect(both("split")).toMatchObject({
       amount_column: null,
       debit_column: "Out",
-      credit_column: "In"
+      credit_column: "In",
+      sign_column: null
+    });
+    expect(both("sign")).toMatchObject({
+      amount_column: "Amount",
+      debit_column: null,
+      credit_column: null,
+      sign_column: "D/C",
+      spending_values: ["D", "Debit"]
     });
   });
 
   it("reads the mode back from a mapping", () => {
     expect(amountMode(both("split"))).toBe("split");
     expect(amountMode(both("single"))).toBe("single");
+    expect(amountMode(both("sign"))).toBe("sign");
     expect(amountMode({})).toBe("single");
+  });
+
+  it("carries the spending values through a round trip", () => {
+    const mapping = both("sign");
+    const carried = form([["amount_mode", amountMode(mapping)], ...carriedFields(mapping)]);
+    expect(mappingFromForm(carried)).toEqual(mapping);
   });
 });
 

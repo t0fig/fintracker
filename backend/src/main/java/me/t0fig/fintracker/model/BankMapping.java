@@ -1,5 +1,7 @@
 package me.t0fig.fintracker.model;
 
+import java.util.List;
+
 public record BankMapping(
     char separator,
     Integer headerRow,
@@ -10,5 +12,7 @@ public record BankMapping(
     String amountColumn,
     String debitColumn,
     String creditColumn,
+    String signColumn,
+    List<String> spendingValues,
     boolean decimalComma,
     boolean positiveIsSpending) {}
