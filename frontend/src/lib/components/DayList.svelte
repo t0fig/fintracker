@@ -15,6 +15,7 @@
   import {
     clearedFilter,
     hasFilters,
+    listHref,
     listQuery,
     noMatchesText,
     opensMonth,
@@ -52,7 +53,6 @@
   const clearQuery = $derived(listQuery(clearedFilter(filter), keep));
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, then a query -->
 <Card class="p-0">
   <div bind:this={list}>
     {#each days as day, index (day.date)}
@@ -101,10 +101,10 @@
                     row.type
                   )}, {category?.name ?? 'uncategorized'}, edit"
                   class="flex min-h-14 items-center gap-3 px-4 py-2 hover:bg-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-                  href="{resolve('/a/[account=integer]/transactions/modify/[id=integer]', {
-                    account,
-                    id: String(row.id)
-                  })}?from={encodeURIComponent(returnTo)}"
+                  href={resolve(
+                    `/a/[account=integer]/transactions/modify/[id=integer]?from=${encodeURIComponent(returnTo)}`,
+                    { account, id: String(row.id) }
+                  )}
                   onclick={openDialog}
                 >
                   {@render rowBody(row, category)}
@@ -118,12 +118,7 @@
       {#if hasFilters(filter)}
         <EmptyState description={noMatchesText(period)} icon={Search} title="No matches">
           {#snippet action()}
-            <Button
-              href={resolve("/a/[account=integer]/transactions", { account }) +
-                (clearQuery ? `?${clearQuery}` : "")}
-            >
-              Clear search and filters
-            </Button>
+            <Button href={listHref(account, clearQuery)}>Clear search and filters</Button>
           {/snippet}
         </EmptyState>
       {:else}

@@ -14,7 +14,7 @@
   import { openTransactionDialog as openDialog } from "#lib/utils/dialog.ts";
   import { MAX_LIMIT, PAGE_STEP } from "#lib/utils/filters.ts";
   import { groupByDay } from "#lib/utils/ledger.ts";
-  import { listQuery } from "#lib/utils/transactionList.ts";
+  import { listHref, listQuery } from "#lib/utils/transactionList.ts";
 
   let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -22,12 +22,10 @@
   const returnTo = $derived(page.url.pathname + page.url.search);
   const currency = $derived(data.activeAccount.currency);
   const account = $derived(String(data.activeAccount.id));
-  const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
   const days = $derived(groupByDay(data.transactions));
   const keep: [string, string][] = $derived(data.selecting ? [["select", "1"]] : []);
-  const href = (query: string) => list + (query ? `?${query}` : "");
-  const moreHref = $derived(
-    href(listQuery(data.filter, [...keep, ["limit", String(data.limit + PAGE_STEP)]]))
+  const moreQuery = $derived(
+    listQuery(data.filter, [...keep, ["limit", String(data.limit + PAGE_STEP)]])
   );
   let bulkList: HTMLElement | undefined = $state();
 </script>
@@ -36,28 +34,30 @@
   <title>Transactions · Fintracker</title>
 </svelte:head>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- href() resolves, then adds a query -->
-
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader title="Transactions">
     {#snippet actions()}
       {#if data.selecting}
-        <Button class="min-w-24" href={href(listQuery(data.filter))}>Done</Button>
+        <Button class="min-w-24" href={listHref(account, listQuery(data.filter))}>Done</Button>
       {:else if data.total === 0}
         <Button class="min-w-24" disabled type="button">
           <ListChecks aria-hidden="true" size={16} /> Select
         </Button>
       {:else}
-        <Button class="min-w-24" href={href(listQuery(data.filter, [...keep, ["select", "1"]]))}>
+        <Button
+          class="min-w-24"
+          href={listHref(account, listQuery(data.filter, [...keep, ["select", "1"]]))}
+        >
           <ListChecks aria-hidden="true" size={16} /> Select
         </Button>
       {/if}
       <TransactionsMenu {account} filter={data.filter} />
       <Button
         class="hidden lg:inline-flex"
-        href="{resolve('/a/[account=integer]/transactions/add', {
-          account
-        })}?from={encodeURIComponent(returnTo)}"
+        href={resolve(
+          `/a/[account=integer]/transactions/add?from=${encodeURIComponent(returnTo)}`,
+          { account }
+        )}
         onclick={openDialog}
         variant="primary"
       >
@@ -118,7 +118,10 @@
         <a
           class="btn btn-secondary btn-sm"
           data-sveltekit-reset="false"
-          href="{moreHref}#t{data.transactions[data.transactions.length - 1]?.id}"
+          href={resolve(
+            `/a/[account=integer]/transactions?${moreQuery}#t${data.transactions[data.transactions.length - 1]?.id}`,
+            { account }
+          )}
         >
           Load more
         </a>

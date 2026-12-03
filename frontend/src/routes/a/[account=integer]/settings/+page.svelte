@@ -47,7 +47,6 @@
   <PageHeader title="Settings" />
   <nav aria-label="Sections" class="-mt-2 flex gap-2">
     {#each sections as section (section.id)}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an anchor on this page -->
       <a class="chip h-8 px-3 text-sm" href="#{section.id}">{section.label}</a>
     {/each}
   </nav>

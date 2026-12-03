@@ -10,7 +10,6 @@
   let exportEncrypted = $state(false);
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, then a query or fragment -->
 <Menu label="Import, export" class="btn-secondary border border-line">
   {#snippet trigger()}
     <ArrowDownUp aria-hidden="true" size={16} />
@@ -22,7 +21,7 @@
   </a>
   <a
     class="menu-item"
-    href="{resolve('/a/[account=integer]/import', { account })}#fintracker-heading"
+    href={resolve("/a/[account=integer]/import#fintracker-heading", { account })}
   >
     <FileUp aria-hidden="true" size={16} /> Restore a Fintracker export
   </a>
@@ -30,7 +29,7 @@
   <p class="menu-label">Export the transactions shown</p>
   <a
     class="menu-item"
-    href={resolve("/a/[account=integer]/transactions/pdf", { account }) + `?${filterQuery(filter)}`}
+    href={resolve(`/a/[account=integer]/transactions/pdf?${filterQuery(filter)}`, { account })}
   >
     <FileText aria-hidden="true" size={16} /> PDF report
   </a>

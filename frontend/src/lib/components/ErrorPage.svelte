@@ -43,6 +43,5 @@
     <p>{page.error?.message || "Please try again in a moment."}</p>
     <p class="text-sm text-muted">Error {page.status}</p>
   {/if}
-  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
   <Button href={back.href} variant="primary">{back.label}</Button>
 </div>

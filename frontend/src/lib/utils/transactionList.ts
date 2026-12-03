@@ -1,3 +1,4 @@
+import { resolve } from "$app/paths";
 import type { Category } from "#lib/api.ts";
 import { groupCategories, type CategoryGroup } from "#lib/utils/categories.ts";
 import { filterEntries, filterQuery, type Filter } from "#lib/utils/filters.ts";
@@ -11,6 +12,11 @@ export const listQuery = (filter: Filter, extra: [string, string][] = []): strin
   for (const [key, value] of extra) query.set(key, value);
   return query.toString();
 };
+
+export const listHref = (account: string, query: string) =>
+  query
+    ? resolve(`/a/[account=integer]/transactions?${query}`, { account })
+    : resolve("/a/[account=integer]/transactions", { account });
 
 export const monthFilter = (filter: Filter, month: string, thisMonth: string): Filter => ({
   ...filter,

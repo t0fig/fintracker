@@ -5,6 +5,7 @@
   import type { Filter, FilterKey } from "#lib/utils/filters.ts";
   import { filterEntries, filterQuery } from "#lib/utils/filters.ts";
   import { pageAccount } from "#lib/utils/pageAccount.ts";
+  import { listHref } from "#lib/utils/transactionList.ts";
 
   let {
     label,
@@ -42,16 +43,13 @@
     <ChevronDown aria-hidden="true" size={14} />
   </button>
   {#if value}
-    <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
     <a
       aria-label="Clear {label.toLowerCase()} filter"
       class="chip chip-selected h-8 rounded-l-none border-l border-l-surface px-2"
-      href={resolve("/a/[account=integer]/transactions", { account: pageAccount() }) +
-        (cleared ? `?${cleared}` : "")}
+      href={listHref(pageAccount(), cleared)}
     >
       <X aria-hidden="true" size={14} />
     </a>
-    <!-- eslint-enable svelte/no-navigation-without-resolve -->
   {/if}
 </span>
 <div class="menu menu-start p-3" id="{id}-panel" popover style:position-anchor="--{id}">

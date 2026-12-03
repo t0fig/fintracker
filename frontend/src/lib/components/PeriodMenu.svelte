@@ -4,7 +4,7 @@
   import Menu from "#lib/ui/Menu.svelte";
   import { filterEntries, type Filter } from "#lib/utils/filters.ts";
   import type { Period } from "#lib/utils/period.ts";
-  import { listQuery, periodPresets } from "#lib/utils/transactionList.ts";
+  import { listHref, listQuery, periodPresets } from "#lib/utils/transactionList.ts";
 
   let {
     account,
@@ -21,14 +21,10 @@
   } = $props();
 
   const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
-  const href = (target: Filter) => {
-    const query = listQuery(target, keep);
-    return list + (query ? `?${query}` : "");
-  };
+  const href = (target: Filter) => listHref(account, listQuery(target, keep));
   const presets = $derived(periodPresets(period, filter, thisMonth));
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- href() resolves, then adds a query -->
 <Menu align="start" class="chip h-8 gap-1.5 px-3 text-sm" label="Period">
   {#snippet trigger()}
     <CalendarRange aria-hidden="true" size={14} /> Period

@@ -86,7 +86,6 @@
     {#if onCancel}
       <Button onclick={onCancel} type="button">Cancel</Button>
     {:else}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller -->
       <Button href={cancelHref}>Cancel</Button>
     {/if}
     <Button aria-busy={pending} class="min-w-20" disabled={pending} variant="primary">

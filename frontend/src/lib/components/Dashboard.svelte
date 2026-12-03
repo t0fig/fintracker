@@ -51,13 +51,15 @@
   const categoryOf = (id: number | null) => (id === null ? undefined : categoryById.get(id));
   const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
   const addTransaction = $derived(resolve("/a/[account=integer]/transactions/add", { account }));
-  const filterHref = (filter: string) => `${list}?${new URLSearchParams({ category_id: filter })}`;
+  const filterHref = (filter: string) =>
+    resolve(`/a/[account=integer]/transactions?${new URLSearchParams({ category_id: filter })}`, {
+      account
+    });
 </script>
 
 <div class="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
   <PageHeader description="Your month so far" title={monthLabel(data.month)}>
     {#snippet actions()}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
       <Button
         class="hidden lg:inline-flex"
         href={addTransaction}
@@ -74,9 +76,8 @@
       <h2>Get started</h2>
       <p class="mt-1 text-muted">Three steps to a month you can read at a glance.</p>
       <ol class="mt-4 grid gap-3 sm:grid-cols-3">
-        {#each [{ href: addTransaction, icon: Plus, title: "Add a transaction", text: "Amount, name and a category." }, { href: resolve( "/a/[account=integer]/import", { account } ), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: `${resolve("/a/[account=integer]/settings", { account })}#categories`, icon: Shapes, title: "Review categories", text: "Rename, recolor or add your own." }] as step, index (step.href)}
+        {#each [{ href: addTransaction, icon: Plus, title: "Add a transaction", text: "Amount, name and a category." }, { href: resolve( "/a/[account=integer]/import", { account } ), icon: ArrowDownToLine, title: "Import a statement", text: "A CSV from your bank; you check every row first." }, { href: resolve( "/a/[account=integer]/settings#categories", { account } ), icon: Shapes, title: "Review categories", text: "Rename, recolor or add your own." }] as step, index (step.href)}
           <li>
-            <!-- eslint-disable svelte/no-navigation-without-resolve -- resolved above -->
             <a
               class="flex h-full gap-3 rounded-card border border-line p-3 hover:bg-subtle"
               href={step.href}
@@ -92,17 +93,17 @@
                 <span class="block text-xs text-muted">{step.text}</span>
               </span>
             </a>
-            <!-- eslint-enable svelte/no-navigation-without-resolve -->
           </li>
         {/each}
       </ol>
     </Card>
   {:else}
     {#if data.uncategorised > 0}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
       <a
         class="card flex items-center gap-3 p-3 hover:bg-subtle"
-        href="{list}?month=all&category_id=none&select=1"
+        href={resolve("/a/[account=integer]/transactions?month=all&category_id=none&select=1", {
+          account
+        })}
       >
         <span
           class="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-fg"
@@ -164,7 +165,6 @@
               {@const body = `${line.name}, ${money(line.amount)}, ${sharePercent(line.share)}`}
               <li>
                 {#if line.filter}
-                  <!-- eslint-disable svelte/no-navigation-without-resolve -- filterHref resolves -->
                   <a
                     aria-label="{body}, show transactions"
                     class="share-row hover:bg-subtle"
@@ -172,7 +172,6 @@
                   >
                     {@render share(line)}
                   </a>
-                  <!-- eslint-enable svelte/no-navigation-without-resolve -->
                 {:else}
                   <span class="share-row">{@render share(line)}</span>
                 {/if}
@@ -233,7 +232,6 @@
       <Card aria-labelledby="recent-heading" class="p-0">
         <div class="flex items-center justify-between px-4 pt-4 pb-2">
           <h2 id="recent-heading">Recent</h2>
-          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
           <a class="text-sm text-accent-fg underline" href={list}>All transactions</a>
         </div>
         <ul>

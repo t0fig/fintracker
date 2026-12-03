@@ -11,6 +11,7 @@ import {
   categoryFilterLabel,
   clearedFilter,
   hasFilters,
+  listHref,
   listQuery,
   noMatchesText,
   opensMonth,
@@ -53,6 +54,11 @@ describe("listQuery", () => {
       ])
     ).toBe("type=income&q=rewe&select=1&limit=100");
     expect(listQuery(filterOf(""))).toBe("");
+  });
+
+  it("links the list with the query, or without a bare question mark", () => {
+    expect(listHref("7", "q=rewe&select=1")).toBe("/a/7/transactions?q=rewe&select=1");
+    expect(listHref("7", "")).toBe("/a/7/transactions");
   });
 });
 

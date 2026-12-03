@@ -1,8 +1,9 @@
 import type { Component } from "svelte";
 import { House, Receipt, Repeat, Settings } from "@lucide/svelte";
 import { resolve } from "$app/paths";
+import type { ResolvedPathname } from "$app/types";
 
-export type NavItem = { href: string; label: string; icon: Component };
+export type NavItem = { href: ResolvedPathname; label: string; icon: Component };
 
 export const mainNav = (account: string): [NavItem, NavItem, NavItem, NavItem] => [
   { href: resolve("/a/[account=integer]", { account }), label: "Home", icon: House },

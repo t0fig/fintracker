@@ -1,12 +1,11 @@
 <script lang="ts">
-  import { resolve } from "$app/paths";
   import { ChevronLeft, ChevronRight } from "@lucide/svelte";
   import PeriodMenu from "#lib/components/PeriodMenu.svelte";
   import Amount from "#lib/ui/Amount.svelte";
   import type { Filter } from "#lib/utils/filters.ts";
   import { formatSigned } from "#lib/utils/format.ts";
   import { shiftMonth, type Period } from "#lib/utils/period.ts";
-  import { listQuery, monthFilter, periodName } from "#lib/utils/transactionList.ts";
+  import { listHref, listQuery, monthFilter, periodName } from "#lib/utils/transactionList.ts";
 
   let {
     account,
@@ -30,13 +29,10 @@
 
   const thisMonth = $derived(today.slice(0, 7));
   const net = $derived(income - spending);
-  const atMonth = (month: string) => {
-    const query = listQuery(monthFilter(filter, month, thisMonth), keep);
-    return resolve("/a/[account=integer]/transactions", { account }) + (query ? `?${query}` : "");
-  };
+  const atMonth = (month: string) =>
+    listHref(account, listQuery(monthFilter(filter, month, thisMonth), keep));
 </script>
 
-<!-- eslint-disable svelte/no-navigation-without-resolve -- atMonth() resolves, then adds a query -->
 <div class="flex flex-wrap items-center gap-x-2 gap-y-2">
   <span class="flex items-center gap-1">
     {#if period.kind === "month"}

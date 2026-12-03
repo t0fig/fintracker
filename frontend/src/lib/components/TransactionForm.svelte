@@ -128,7 +128,6 @@
       {#if onCancel}
         <Button onclick={onCancel} type="button">Cancel</Button>
       {:else}
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an app path from safeReturnPath -->
         <Button href={from}>Cancel</Button>
       {/if}
       <Button aria-busy={saving.pending} disabled={saving.pending} variant="primary">

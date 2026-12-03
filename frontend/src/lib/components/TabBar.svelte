@@ -42,7 +42,6 @@
 </nav>
 
 {#snippet tab(item: NavItem)}
-  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- items hold resolved paths -->
   <a aria-current={navCurrent(shown, item.href)} class="tab-item" href={item.href}>
     <item.icon aria-hidden="true" size={20} />
     {item.label}
