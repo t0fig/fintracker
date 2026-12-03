@@ -9,6 +9,7 @@ import {
   importLabel,
   mappingFromForm,
   resultMessage,
+  restoreMessage,
   rowSummary,
   uncategorisedCount,
   uncategorisedNote
@@ -78,6 +79,13 @@ describe("resultMessage", () => {
     expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
       "Imported 12 transactions, 5 categorized from your history, skipped 2 already in the account, skipped 1 zero amount."
     );
+  });
+});
+
+describe("restoreMessage", () => {
+  it("counts the restored rows", () => {
+    expect(restoreMessage(1)).toBe("Restored 1 transaction.");
+    expect(restoreMessage(560)).toBe("Restored 560 transactions.");
   });
 });
 

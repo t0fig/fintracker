@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
@@ -119,13 +120,16 @@ class CsvImportExportControllerTest {
   }
 
   @Test
-  void importAcceptsAMultipartUpload() throws Exception {
+  void importAcceptsAMultipartUploadAndCountsTheRestoredRows() throws Exception {
     MockMultipartFile file =
         new MockMultipartFile("file", "data.csv", "text/csv", "Name\ncoffee\n".getBytes());
+    when(csvImportExportService.importCsv(eq(account), any(), isNull(), isNull(), isNull()))
+        .thenReturn(1);
 
     mockMvc
         .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.restored").value(1));
 
     verify(csvImportExportService).importCsv(eq(account), any(), isNull(), isNull(), isNull());
   }
@@ -144,7 +148,7 @@ class CsvImportExportControllerTest {
                 .file(password)
                 .param("encrypted", "true")
                 .with(bearer()))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
 
     verify(csvImportExportService).importCsv(eq(account), any(), isNull(), eq(true), eq("secret"));
   }
@@ -160,7 +164,7 @@ class CsvImportExportControllerTest {
                 .file(file)
                 .param("password", "secret")
                 .with(bearer()))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
 
     verify(csvImportExportService).importCsv(eq(account), any(), isNull(), isNull(), isNull());
   }
@@ -192,6 +196,6 @@ class CsvImportExportControllerTest {
 
     mockMvc
         .perform(multipart("/api/v1/accounts/1/csv").file(file).with(bearer()))
-        .andExpect(status().isNoContent());
+        .andExpect(status().isOk());
   }
 }

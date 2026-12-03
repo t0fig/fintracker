@@ -118,8 +118,7 @@ class CsvImportExportServiceTest {
         01.03.2026,salary,income,,2000.00,,March
         """;
 
-    service.importCsv(account, csv, null, null, null);
-
+    assertThat(service.importCsv(account, csv, null, null, null)).isEqualTo(2);
     assertThat(imported())
         .extracting(
             Transaction::getPayee,

@@ -112,7 +112,7 @@ public class CsvImportExportService {
     return encrypt ? encrypt(password, csv.toString()) : csv.toString();
   }
 
-  public void importCsv(
+  public int importCsv(
       Account account, String content, String fieldSeparator, Boolean encrypted, String password) {
     String csv = content.startsWith(UTF8_BOM) ? content.substring(UTF8_BOM.length()) : content;
     if (Boolean.TRUE.equals(encrypted)) {
@@ -139,6 +139,7 @@ public class CsvImportExportService {
         throw new ConstraintViolationException(violations);
       }
       transactionService.addAll(account, rows.stream().map(CsvRowDTO::toTransaction).toList());
+      return rows.size();
     } catch (IOException e) {
       throw new UncheckedIOException("The CSV file could not be read!", e);
     }

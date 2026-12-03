@@ -2,12 +2,14 @@ import { fail } from "@sveltejs/kit";
 import type { Actions, PageServerLoad } from "./$types";
 import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
 import { getAccessToken } from "#lib/utils/session.ts";
-import { failed, loadOrFail, submit } from "#lib/utils/actions.ts";
+import { failed, loadOrFail, submitFor } from "#lib/utils/actions.ts";
 import {
   decodeText,
   mappingFromForm,
+  restoreMessage,
   resultMessage,
-  type BankMapping
+  type BankMapping,
+  type RestoreResult
 } from "#lib/utils/bankImport.ts";
 import { getCategories } from "#lib/utils/categoryRequests.ts";
 import { checkBank, importBank, previewBank } from "#lib/utils/importRequests.ts";
@@ -74,7 +76,10 @@ export const actions = {
       query.set("encrypted", "true");
       body.append("password", password);
     }
-    return submit(form, () => importCsv(query, body, accessToken), "Export restored.");
+    const outcome = await submitFor(form, () => importCsv(query, body, accessToken));
+    if (!("response" in outcome)) return outcome;
+    const result: RestoreResult = await outcome.response.json();
+    return { successMsg: restoreMessage(result.restored ?? 0) };
   },
   preview: async (event) => {
     const accessToken = getAccessToken(event);

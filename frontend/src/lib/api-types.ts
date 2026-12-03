@@ -568,6 +568,10 @@ export interface components {
             /** @enum {string} */
             type?: "income" | "expense";
         };
+        CsvRestoreResultDTO: {
+            /** Format: int32 */
+            restored?: number;
+        };
         CurrentAccountDTO: {
             /** Format: int64 */
             id: number;
@@ -889,12 +893,14 @@ export interface operations {
             };
         };
         responses: {
-            /** @description No Content */
-            204: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["CsvRestoreResultDTO"];
+                };
             };
         };
     };

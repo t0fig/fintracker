@@ -302,8 +302,15 @@
           }
         },
         "responses" : {
-          "204" : {
-            "description" : "No Content"
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsvRestoreResultDTO"
+                }
+              }
+            },
+            "description" : "OK"
           }
         },
         "tags" : [ "csv-import-export-controller" ]
@@ -2109,6 +2116,15 @@
           "type" : {
             "type" : "string",
             "enum" : [ "income", "expense" ]
+          }
+        }
+      },
+      "CsvRestoreResultDTO" : {
+        "type" : "object",
+        "properties" : {
+          "restored" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },

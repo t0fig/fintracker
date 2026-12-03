@@ -1012,7 +1012,9 @@ test("a fresh user clicks through every page", async ({
     await page.getByText("File is encrypted").click();
     await page.getByLabel("Import password").fill(secret);
     await page.getByRole("button", { name: "Restore", exact: true }).click();
-    check("the encrypted file imports with its password", await notice()).toBe("Export restored.");
+    check("the encrypted file imports with its password", await notice()).toMatch(
+      /^Restored \d+ transactions?\.$/
+    );
     await page.goto(A + "/transactions");
     check("its rows are added", await rentRows(), `${before} before`).toBe(before * 2);
     const log = execSync("docker logs fintracker_reverse_proxy 2>&1", {

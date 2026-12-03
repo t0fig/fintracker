@@ -7,6 +7,7 @@ export type BankPreview = components["schemas"]["BankPreviewDTO"];
 export type BankResult = components["schemas"]["BankImportResultDTO"];
 export type BankCheck = components["schemas"]["BankCheckDTO"];
 export type BankCheckRow = components["schemas"]["BankCheckRowDTO"];
+export type RestoreResult = components["schemas"]["CsvRestoreResultDTO"];
 
 export const IMPORT_STEPS = [
   { id: "file", label: "File" },
@@ -122,6 +123,9 @@ export const resultMessage = (result: BankResult): string => {
   if (result.zero) parts.push(`skipped ${plural(result.zero, "zero amount", "zero amounts")}`);
   return `${parts.join(", ")}.`;
 };
+
+export const restoreMessage = (restored: number): string =>
+  `Restored ${plural(restored, "transaction", "transactions")}.`;
 
 export const uncategorisedNote = (imported: number, uncategorised: number): string => {
   if (uncategorised <= 0) return "Everything new already has a category.";
