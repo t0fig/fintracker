@@ -19,7 +19,6 @@ export const IMPORT_STEPS = [
 ] as const;
 
 export const COLUMN_SELECTS = [
-  { name: "date_column", label: "Date", optional: false },
   { name: "payee_column", label: "Name", optional: false },
   { name: "memo_column", label: "Note", optional: true }
 ] as const;
@@ -49,13 +48,66 @@ export const fileSizeError = (size: number | undefined): string =>
 export const columnValue = (mapping: BankMapping, name: string, optional: boolean) =>
   (mapping as Record<string, unknown>)[name] ?? (optional ? "" : undefined);
 
-export const DATE_FORMATS: { value: NonNullable<BankMapping["date_format"]>; example: string }[] = [
-  { value: "dd.MM.uuuu", example: "31.12.2026" },
-  { value: "uuuu-MM-dd", example: "2026-12-31" },
-  { value: "dd/MM/uuuu", example: "31/12/2026" },
-  { value: "MM/dd/uuuu", example: "12/31/2026" },
-  { value: "dd-MM-uuuu", example: "31-12-2026" }
+export type DateFormat = NonNullable<BankMapping["date_format"]>;
+
+export const DATE_FORMATS: { value: DateFormat; example: string }[] = [
+  { value: "d.M.uuuu", example: "31.12.2026" },
+  { value: "uuuu-M-d", example: "2026-12-31" },
+  { value: "d/M/uuuu", example: "31/12/2026" },
+  { value: "M/d/uuuu", example: "12/31/2026" },
+  { value: "d-M-uuuu", example: "31-12-2026" },
+  { value: "d.M.uu", example: "31.12.26" },
+  { value: "d/M/uu", example: "31/12/26" },
+  { value: "M/d/uu", example: "12/31/26" },
+  { value: "d-M-uu", example: "31-12-26" }
 ];
+
+const DATE_PARTS: Record<string, string> = {
+  d: "(\\d{1,2})",
+  M: "(\\d{1,2})",
+  uuuu: "(\\d{4})",
+  uu: "(\\d{2})"
+};
+
+const pad = (value: number) => String(value).padStart(2, "0");
+
+export const parseBankDate = (cell: string, format: DateFormat): string | null => {
+  const order: string[] = [];
+  const pattern = format
+    .split(/([./-])/)
+    .map((token) => {
+      if (!(token in DATE_PARTS)) return `\\${token}`;
+      order.push(token);
+      return DATE_PARTS[token];
+    })
+    .join("");
+  const match = new RegExp(`^${pattern}$`).exec(cell.trim());
+  if (!match) return null;
+  const part = (name: string) => Number(match[order.indexOf(name) + 1]);
+  const year = order.includes("uuuu") ? part("uuuu") : 2000 + part("uu");
+  const month = part("M");
+  const day = part("d");
+  const date = new Date(Date.UTC(year, month - 1, day));
+  const real =
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return real ? `${year}-${pad(month)}-${pad(day)}` : null;
+};
+
+export const dateOptionLabel = (format: DateFormat, sample: string | undefined): string => {
+  const example = DATE_FORMATS.find((option) => option.value === format)?.example ?? format;
+  if (sample === undefined) return example;
+  const parsed = parseBankDate(sample, format);
+  return parsed ? `${sample} -> ${formatDate(parsed)}` : `${example} (does not match)`;
+};
+
+export const firstDateCell = (rows: string[][], index: number): string | undefined => {
+  if (index < 0) return undefined;
+  const cells = rows.map((row) => row[index] ?? "").filter((cell) => cell.trim() !== "");
+  return (
+    cells.find((cell) => DATE_FORMATS.some((option) => parseBankDate(cell, option.value))) ??
+    cells[0]
+  );
+};
 
 export const SEPARATORS = [
   { value: ",", label: "Comma" },

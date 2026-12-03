@@ -33,12 +33,14 @@
   {:else if step === "file"}
     <BankFileStep />
   {:else if bank?.step === "columns"}
-    <BankColumnsStep
-      {account}
-      content={bank.content}
-      mapping={bank.mapping ?? {}}
-      preview={bank.preview}
-    />
+    {#key bank}
+      <BankColumnsStep
+        {account}
+        content={bank.content}
+        mapping={bank.mapping ?? {}}
+        preview={bank.preview}
+      />
+    {/key}
   {:else if bank?.step === "check"}
     <BankCheckStep
       categories={data.categories}

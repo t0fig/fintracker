@@ -1947,7 +1947,7 @@
           },
           "date_format" : {
             "type" : "string",
-            "enum" : [ "dd.MM.uuuu", "uuuu-MM-dd", "dd/MM/uuuu", "MM/dd/uuuu", "dd-MM-uuuu" ]
+            "enum" : [ "d.M.uuuu", "uuuu-M-d", "d/M/uuuu", "M/d/uuuu", "d-M-uuuu", "d.M.uu", "d/M/uu", "M/d/uu", "d-M-uu" ]
           },
           "debit_column" : {
             "type" : [ "string", "null" ]

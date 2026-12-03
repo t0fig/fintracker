@@ -513,7 +513,7 @@ export interface components {
             credit_column?: string | null;
             date_column?: string | null;
             /** @enum {string} */
-            date_format?: "dd.MM.uuuu" | "uuuu-MM-dd" | "dd/MM/uuuu" | "MM/dd/uuuu" | "dd-MM-uuuu";
+            date_format?: "d.M.uuuu" | "uuuu-M-d" | "d/M/uuuu" | "M/d/uuuu" | "d-M-uuuu" | "d.M.uu" | "d/M/uu" | "M/d/uu" | "d-M-uu";
             debit_column?: string | null;
             decimal_comma?: boolean;
             /** Format: int32 */

@@ -710,9 +710,19 @@ test("a fresh user clicks through every page", async ({
     }).toEqual({
       payee: "Description",
       amount: "Amount",
-      dateFormat: "MM/dd/uuuu",
+      dateFormat: "M/d/uuuu",
       decimalComma: false
     });
+    const todayLabel = new Date(`${TODAY}T00:00:00Z`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      timeZone: "UTC"
+    });
+    await check(
+      "the chosen date format shows how it reads the first date",
+      page.locator('select[name="date_format"] option:checked')
+    ).toHaveText(`${us(TODAY)} -> ${todayLabel}`);
     await page.getByRole("button", { name: "Next: check the rows" }).click();
     await page.getByRole("heading", { name: "Check the rows" }).waitFor({ timeout: 5000 });
     await check(
@@ -733,7 +743,7 @@ test("a fresh user clicks through every page", async ({
     await page.getByRole("button", { name: "Back to columns" }).click();
     await page.getByText("5 rows found").waitFor({ timeout: 5000 });
     await check("back keeps the mapping", page.locator('select[name="date_format"]')).toHaveValue(
-      "MM/dd/uuuu"
+      "M/d/uuuu"
     );
     await page.getByRole("button", { name: "Next: check the rows" }).click();
     await page.getByRole("button", { name: "Import 1 transaction" }).click();

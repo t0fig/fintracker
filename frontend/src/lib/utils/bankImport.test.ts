@@ -4,11 +4,14 @@ import {
   carriedFields,
   checkSummary,
   columnValue,
+  dateOptionLabel,
   decodeText,
   fileSizeError,
+  firstDateCell,
   importLabel,
   lineLabel,
   mappingFromForm,
+  parseBankDate,
   resultMessage,
   restoreMessage,
   rowSummary,
@@ -37,7 +40,7 @@ describe("mappingFromForm", () => {
         form([
           ["separator", ";"],
           ["date_column", "Date"],
-          ["date_format", "dd.MM.uuuu"],
+          ["date_format", "d.M.uuuu"],
           ["payee_column", "Payee"],
           ["memo_column", ""],
           ["amount_column", "Amount"],
@@ -50,7 +53,7 @@ describe("mappingFromForm", () => {
       separator: ";",
       header_row: null,
       date_column: "Date",
-      date_format: "dd.MM.uuuu",
+      date_format: "d.M.uuuu",
       payee_column: "Payee",
       memo_column: null,
       amount_column: "Amount",
@@ -99,6 +102,35 @@ describe("resultMessage", () => {
     expect(resultMessage({ imported: 3, skipped: 2 })).toBe(
       "Imported 3 transactions, skipped 2 rows that could not be read."
     );
+  });
+});
+
+describe("date samples", () => {
+  it("parses a cell the way the API does", () => {
+    expect(parseBankDate("03.11.26", "d.M.uu")).toBe("2026-11-03");
+    expect(parseBankDate("3.11.2026", "d.M.uuuu")).toBe("2026-11-03");
+    expect(parseBankDate("11/3/2026", "M/d/uuuu")).toBe("2026-11-03");
+    expect(parseBankDate("2026-1-3", "uuuu-M-d")).toBe("2026-01-03");
+    expect(parseBankDate("31.02.2026", "d.M.uuuu")).toBeNull();
+    expect(parseBankDate("03.11.2026", "d.M.uu")).toBeNull();
+    expect(parseBankDate("03.11.26", "d.M.uuuu")).toBeNull();
+  });
+
+  it("labels each format with how it reads the sample, or with an example", () => {
+    expect(dateOptionLabel("d.M.uu", "03.11.26")).toBe("03.11.26 -> Nov 3, 2026");
+    expect(dateOptionLabel("M/d/uuuu", "03.11.26")).toBe("12/31/2026 (does not match)");
+    expect(dateOptionLabel("d.M.uuuu", undefined)).toBe("31.12.2026");
+  });
+
+  it("samples the first cell of the date column that reads as a date", () => {
+    const rows = [
+      ["", "Opening"],
+      ["31.02.2026", "Typo"],
+      ["03.11.26", "Shop"]
+    ];
+    expect(firstDateCell(rows, 0)).toBe("03.11.26");
+    expect(firstDateCell([["Total"]], 0)).toBe("Total");
+    expect(firstDateCell(rows, -1)).toBeUndefined();
   });
 });
 

@@ -119,6 +119,28 @@ class BankStatementParserTest {
   }
 
   @Test
+  void twoDigitYearsAndSingleDigitDaysAndMonthsAreRead() {
+    BankStatementParser.Table table =
+        BankStatementParser.read(
+            "Date;Payee;Amount\n3.11.26;Shop;-1,00\n15.1.26;Kiosk;-2,00\n03.11.2026;Late;-3,00\n",
+            ';');
+    BankMapping guess = BankStatementParser.guess(table, ';');
+
+    BankStatement statement = BankStatementParser.parse(table, guess);
+
+    assertThat(guess.dateFormat()).isEqualTo(BankDateFormat.DAY_MONTH_SHORT_YEAR_DOT);
+    assertThat(statement.rows())
+        .extracting(BankRow::date)
+        .containsExactly(LocalDate.of(2026, 11, 3), LocalDate.of(2026, 1, 15));
+    assertThat(statement.skipped()).containsExactly(new SkippedRow(4, "03.11.2026 is not a date"));
+    assertThat(BankDateFormat.DAY_MONTH_YEAR_DOT.parse("3.1.2026"))
+        .contains(LocalDate.of(2026, 1, 3));
+    assertThat(BankDateFormat.MONTH_DAY_SHORT_YEAR_SLASH.parse("1/3/26"))
+        .contains(LocalDate.of(2026, 1, 3));
+    assertThat(BankDateFormat.ISO.parse("2026-1-3")).contains(LocalDate.of(2026, 1, 3));
+  }
+
+  @Test
   void signedAmountsWithADecimalCommaBecomeTypedPositiveAmounts() {
     BankStatementParser.Table table = BankStatementParser.read(DECIMAL_COMMA, ';');
 

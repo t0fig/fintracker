@@ -1,6 +1,7 @@
 <script lang="ts">
   import { enhance } from "$app/forms";
   import { resolve } from "$app/paths";
+  import { untrack } from "svelte";
   import RadioGroup from "#lib/components/RadioGroup.svelte";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
@@ -9,6 +10,8 @@
     COLUMN_SELECTS,
     columnValue,
     DATE_FORMATS,
+    dateOptionLabel,
+    firstDateCell,
     lineLabel,
     SEPARATORS,
     type BankMapping,
@@ -26,7 +29,12 @@
   const mappingForm = createForm();
   const headerForm = createForm();
   let mode = $derived(amountMode(mapping));
+  let dateColumn = $state(untrack(() => mapping.date_column ?? undefined));
+  let dateFormat = $state(untrack(() => mapping.date_format ?? undefined));
   const headerRow = $derived(mapping.header_row ?? preview.lines?.[0]?.number ?? 1);
+  const dateSample = $derived(
+    firstDateCell(preview.rows ?? [], (preview.columns ?? []).indexOf(dateColumn ?? ""))
+  );
 </script>
 
 <Card aria-labelledby="columns-heading">
@@ -101,6 +109,14 @@
     <textarea hidden name="content">{content}</textarea>
     <input name="header_row" type="hidden" value={headerRow} />
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <label>
+        <span class="field-label">Date</span>
+        <select bind:value={dateColumn} class="input w-full" name="date_column">
+          {#each preview.columns ?? [] as column, index (index)}
+            <option value={column}>{column}</option>
+          {/each}
+        </select>
+      </label>
       {#each COLUMN_SELECTS as field (field.name)}
         {@render columnSelect(field.name, field.label, field.optional)}
       {/each}
@@ -128,9 +144,9 @@
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
       <label>
         <span class="field-label">Date format</span>
-        <select class="input w-full" name="date_format" value={mapping.date_format ?? ""}>
+        <select bind:value={dateFormat} class="input w-full" name="date_format">
           {#each DATE_FORMATS as format (format.value)}
-            <option value={format.value}>{format.example}</option>
+            <option value={format.value}>{dateOptionLabel(format.value, dateSample)}</option>
           {/each}
         </select>
       </label>

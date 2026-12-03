@@ -66,7 +66,7 @@ class ImportControllerTest {
         .andExpect(jsonPath("$.total").value(1))
         .andExpect(jsonPath("$.guess.separator").value(";"))
         .andExpect(jsonPath("$.guess.header_row").value(1))
-        .andExpect(jsonPath("$.guess.date_format").value("dd.MM.uuuu"))
+        .andExpect(jsonPath("$.guess.date_format").value("d.M.uuuu"))
         .andExpect(jsonPath("$.guess.amount_column").value("Amount"))
         .andExpect(jsonPath("$.guess.decimal_comma").value(true));
   }
@@ -102,7 +102,7 @@ class ImportControllerTest {
                     "{\"content\":\""
                         + CSV
                         + "\",\"mapping\":{\"separator\":\";\",\"date_column\":\"Date\","
-                        + "\"date_format\":\"dd.MM.uuuu\",\"payee_column\":\"Payee\","
+                        + "\"date_format\":\"d.M.uuuu\",\"payee_column\":\"Payee\","
                         + "\"amount_column\":\"Amount\",\"decimal_comma\":true}}")
                 .with(bearer()))
         .andExpect(status().isOk())
@@ -134,7 +134,7 @@ class ImportControllerTest {
                     "{\"content\":\""
                         + CSV
                         + "\",\"mapping\":{\"separator\":\";\",\"date_column\":\"Date\","
-                        + "\"date_format\":\"dd.MM.uuuu\",\"payee_column\":\"Payee\","
+                        + "\"date_format\":\"d.M.uuuu\",\"payee_column\":\"Payee\","
                         + "\"amount_column\":\"Amount\",\"decimal_comma\":true}}")
                 .with(bearer()))
         .andExpect(status().isOk())
@@ -166,7 +166,7 @@ class ImportControllerTest {
                 .content(
                     "{\"content\":\"Date;Payee;Amount\\n31.02.2026;Corner Market;1\\n"
                         + "01.11.2026;Kiosk;2\\n\",\"mapping\":"
-                        + "{\"separator\":\";\",\"date_column\":\"Date\",\"date_format\":\"dd.MM.uuuu\","
+                        + "{\"separator\":\";\",\"date_column\":\"Date\",\"date_format\":\"d.M.uuuu\","
                         + "\"payee_column\":\"Payee\",\"amount_column\":\"Amount\"}}")
                 .with(bearer()))
         .andExpect(status().isOk())
