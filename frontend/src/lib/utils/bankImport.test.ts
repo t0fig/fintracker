@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   amountMode,
+  carriedFields,
   checkSummary,
+  columnValue,
   decodeText,
+  fileSizeError,
+  importLabel,
   mappingFromForm,
   resultMessage,
+  rowSummary,
+  uncategorisedCount,
   uncategorisedNote
 } from "#lib/utils/bankImport.ts";
 
@@ -123,5 +129,63 @@ describe("checkSummary", () => {
     expect(checkSummary({ imported: 1, duplicates: 0, zero: 2, categorised: 0, rows: [] })).toBe(
       "1 new transaction, 2 rows have a zero amount."
     );
+  });
+});
+
+describe("check step", () => {
+  it("summarises a row with its date, category and status", () => {
+    expect(rowSummary({ date: "2026-11-01", status: "duplicate" }, "Groceries")).toBe(
+      "Nov 1, 2026 · Groceries · Already in the account"
+    );
+    expect(rowSummary({ date: "2026-11-02" }, undefined)).toBe(
+      "Nov 2, 2026 · No category yet · New"
+    );
+  });
+
+  it("labels the import button by count and while it runs", () => {
+    expect(importLabel(1, false)).toBe("Import 1 transaction");
+    expect(importLabel(12, false)).toBe("Import 12 transactions");
+    expect(importLabel(12, true)).toBe("Importing...");
+  });
+
+  it("carries set columns and true flags only", () => {
+    expect(
+      carriedFields({
+        separator: ";",
+        date_column: "Date",
+        memo_column: null,
+        amount_column: "Amount",
+        decimal_comma: true,
+        positive_is_spending: false
+      })
+    ).toEqual([
+      ["separator", ";"],
+      ["date_column", "Date"],
+      ["amount_column", "Amount"],
+      ["decimal_comma", "true"]
+    ]);
+  });
+});
+
+describe("columns step", () => {
+  it("selects None for a missing optional column and nothing for a required one", () => {
+    expect(columnValue({ date_column: "Date" }, "date_column", false)).toBe("Date");
+    expect(columnValue({ memo_column: null }, "memo_column", true)).toBe("");
+    expect(columnValue({}, "payee_column", false)).toBeUndefined();
+  });
+});
+
+describe("done step", () => {
+  it("counts the new transactions left without a category", () => {
+    expect(uncategorisedCount({ imported: 10, categorised: 4 })).toBe(6);
+    expect(uncategorisedCount({})).toBe(0);
+  });
+});
+
+describe("fileSizeError", () => {
+  it("rejects files over 1 MB before they are sent", () => {
+    expect(fileSizeError(1024 * 1024)).toBe("");
+    expect(fileSizeError(1024 * 1024 + 1)).toBe("The file is larger than 1 MB.");
+    expect(fileSizeError(undefined)).toBe("");
   });
 });

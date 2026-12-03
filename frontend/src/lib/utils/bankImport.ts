@@ -1,9 +1,50 @@
+import { MAX_UPLOAD_BYTES } from "#lib/api.ts";
 import type { components } from "#lib/api-types.ts";
+import { formatDate } from "#lib/utils/dates.ts";
 
 export type BankMapping = components["schemas"]["BankMappingDTO"];
 export type BankPreview = components["schemas"]["BankPreviewDTO"];
 export type BankResult = components["schemas"]["BankImportResultDTO"];
 export type BankCheck = components["schemas"]["BankCheckDTO"];
+export type BankCheckRow = components["schemas"]["BankCheckRowDTO"];
+
+export const IMPORT_STEPS = [
+  { id: "file", label: "File" },
+  { id: "columns", label: "Columns" },
+  { id: "check", label: "Check" },
+  { id: "done", label: "Done" }
+] as const;
+
+export const COLUMN_SELECTS = [
+  { name: "date_column", label: "Date", optional: false },
+  { name: "payee_column", label: "Name", optional: false },
+  { name: "memo_column", label: "Note", optional: true }
+] as const;
+
+const ROW_STATUS = {
+  new: "New",
+  duplicate: "Already in the account",
+  zero: "Zero amount"
+} as const;
+
+export const NO_CATEGORY = "No category yet";
+
+export const rowStatus = (row: BankCheckRow): string => ROW_STATUS[row.status ?? "new"];
+
+export const rowSummary = (row: BankCheckRow, categoryName: string | undefined): string =>
+  [formatDate(row.date), categoryName ?? NO_CATEGORY, rowStatus(row)].join(" · ");
+
+export const importLabel = (count: number | undefined, pending: boolean): string =>
+  pending ? "Importing..." : count === 1 ? "Import 1 transaction" : `Import ${count} transactions`;
+
+export const uncategorisedCount = (result: BankResult): number =>
+  (result.imported ?? 0) - (result.categorised ?? 0);
+
+export const fileSizeError = (size: number | undefined): string =>
+  (size ?? 0) > MAX_UPLOAD_BYTES ? "The file is larger than 1 MB." : "";
+
+export const columnValue = (mapping: BankMapping, name: string, optional: boolean) =>
+  (mapping as Record<string, unknown>)[name] ?? (optional ? "" : undefined);
 
 export const DATE_FORMATS: { value: NonNullable<BankMapping["date_format"]>; example: string }[] = [
   { value: "dd.MM.uuuu", example: "31.12.2026" },
@@ -52,6 +93,16 @@ export const mappingFromForm = (form: FormData): BankMapping => {
 
 export const amountMode = (mapping: BankMapping): "single" | "split" =>
   !mapping.amount_column && (mapping.debit_column || mapping.credit_column) ? "split" : "single";
+
+export const carriedFields = (mapping: BankMapping): [string, string][] => {
+  const fields: [string, string][] = [];
+  for (const [key, value] of Object.entries(mapping)) {
+    if (typeof value === "boolean") {
+      if (value) fields.push([key, "true"]);
+    } else if (value != null) fields.push([key, String(value)]);
+  }
+  return fields;
+};
 
 export const checkSummary = (check: BankCheck): string => {
   const parts = [`${plural(check.imported ?? 0, "new transaction", "new transactions")}`];
