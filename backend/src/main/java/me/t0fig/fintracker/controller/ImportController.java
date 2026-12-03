@@ -4,8 +4,9 @@ import jakarta.validation.Valid;
 import java.util.List;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankMapping;
-import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.PlannedRow;
+import me.t0fig.fintracker.model.SkippedRow;
 import me.t0fig.fintracker.model.dto.BankCheckDTO;
 import me.t0fig.fintracker.model.dto.BankImportRequestDTO;
 import me.t0fig.fintracker.model.dto.BankImportResultDTO;
@@ -42,7 +43,7 @@ public class ImportController {
     return ResponseEntity.ok(
         new BankPreviewDTO(
             table.header(),
-            table.rows().stream().limit(PREVIEW_ROWS).toList(),
+            table.rows().stream().limit(PREVIEW_ROWS).map(BankStatementParser.Line::cells).toList(),
             table.rows().size(),
             BankMappingDTO.of(BankStatementParser.guess(table, separator))));
   }
@@ -50,7 +51,8 @@ public class ImportController {
   @PostMapping("/bank/check")
   public ResponseEntity<BankCheckDTO> check(
       Account account, @Valid @RequestBody BankImportRequestDTO request) {
-    List<PlannedRow> planned = bankImportService.plan(account, rows(request));
+    BankStatement statement = statement(request);
+    List<PlannedRow> planned = bankImportService.plan(account, statement.rows());
     BankImportService.Result result = BankImportService.Result.of(planned);
     return ResponseEntity.ok(
         new BankCheckDTO(
@@ -58,19 +60,25 @@ public class ImportController {
             result.duplicates(),
             result.zero(),
             result.categorised(),
-            planned.stream().map(PlannedRow::toDTO).toList()));
+            planned.stream().map(PlannedRow::toDTO).toList(),
+            statement.skipped().stream().map(SkippedRow::toDTO).toList()));
   }
 
   @PostMapping("/bank")
   public ResponseEntity<BankImportResultDTO> importStatement(
       Account account, @Valid @RequestBody BankImportRequestDTO request) {
-    BankImportService.Result result = bankImportService.importRows(account, rows(request));
+    BankStatement statement = statement(request);
+    BankImportService.Result result = bankImportService.importRows(account, statement.rows());
     return ResponseEntity.ok(
         new BankImportResultDTO(
-            result.imported(), result.duplicates(), result.zero(), result.categorised()));
+            result.imported(),
+            result.duplicates(),
+            result.zero(),
+            result.categorised(),
+            statement.skipped().size()));
   }
 
-  private static List<BankRow> rows(BankImportRequestDTO request) {
+  private static BankStatement statement(BankImportRequestDTO request) {
     BankMapping mapping = request.mapping().toMapping();
     return BankStatementParser.parse(
         BankStatementParser.read(request.content(), mapping.separator()), mapping);

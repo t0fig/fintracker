@@ -7,6 +7,7 @@ export type BankPreview = components["schemas"]["BankPreviewDTO"];
 export type BankResult = components["schemas"]["BankImportResultDTO"];
 export type BankCheck = components["schemas"]["BankCheckDTO"];
 export type BankCheckRow = components["schemas"]["BankCheckRowDTO"];
+export type BankSkippedRow = components["schemas"]["BankSkippedRowDTO"];
 export type RestoreResult = components["schemas"]["CsvRestoreResultDTO"];
 
 export const IMPORT_STEPS = [
@@ -105,12 +106,16 @@ export const carriedFields = (mapping: BankMapping): [string, string][] => {
   return fields;
 };
 
+export const skippedLine = (row: BankSkippedRow): string => `Line ${row.line}: ${row.reason}`;
+
 export const checkSummary = (check: BankCheck): string => {
   const parts = [`${plural(check.imported ?? 0, "new transaction", "new transactions")}`];
   if (check.categorised) parts.push(`${check.categorised} with a category from your history`);
   if (check.duplicates)
     parts.push(`${plural(check.duplicates, "row is", "rows are")} already in the account`);
   if (check.zero) parts.push(`${plural(check.zero, "row has", "rows have")} a zero amount`);
+  if (check.skipped?.length)
+    parts.push(`${plural(check.skipped.length, "row is", "rows are")} skipped`);
   return `${parts.join(", ")}.`;
 };
 
@@ -121,6 +126,8 @@ export const resultMessage = (result: BankResult): string => {
   if (result.categorised) parts.push(`${result.categorised} categorized from your history`);
   if (result.duplicates) parts.push(`skipped ${result.duplicates} already in the account`);
   if (result.zero) parts.push(`skipped ${plural(result.zero, "zero amount", "zero amounts")}`);
+  if (result.skipped)
+    parts.push(`skipped ${plural(result.skipped, "row", "rows")} that could not be read`);
   return `${parts.join(", ")}.`;
 };
 

@@ -18,6 +18,8 @@ import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
+import me.t0fig.fintracker.model.SkippedRow;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionType;
 
@@ -43,7 +45,9 @@ public final class BankStatementParser {
   private static final List<String> CREDIT_NAMES =
       List.of("credit", "deposit", "money in", "paid in", "in");
 
-  public record Table(List<String> header, List<List<String>> rows) {}
+  public record Line(int number, List<String> cells) {}
+
+  public record Table(List<String> header, List<Line> rows) {}
 
   private BankStatementParser() {}
 
@@ -65,7 +69,7 @@ public final class BankStatementParser {
     if (SEPARATORS.indexOf(separator) < 0) {
       throw new InvalidInputException("Separator must be a comma, a semicolon or a tab!");
     }
-    List<List<String>> records = new ArrayList<>();
+    List<Line> records = new ArrayList<>();
     try (CsvReader<CsvRecord> reader =
         CsvReader.builder()
             .fieldSeparator(separator)
@@ -73,7 +77,10 @@ public final class BankStatementParser {
             .ofCsvRecord(strip(content))) {
       for (CsvRecord record : reader) {
         if (record.getFields().stream().anyMatch(field -> !field.isBlank())) {
-          records.add(record.getFields().stream().map(String::strip).toList());
+          records.add(
+              new Line(
+                  (int) record.getStartingLineNumber(),
+                  record.getFields().stream().map(String::strip).toList()));
         }
       }
     } catch (IOException e) {
@@ -82,7 +89,7 @@ public final class BankStatementParser {
     if (records.isEmpty()) {
       throw new InvalidInputException("The CSV file is empty!");
     }
-    return new Table(records.getFirst(), records.subList(1, records.size()));
+    return new Table(records.getFirst().cells(), records.subList(1, records.size()));
   }
 
   public static BankMapping guess(Table table, char separator) {
@@ -112,7 +119,7 @@ public final class BankStatementParser {
         separator, date, format, payee, memo, amount, debit, credit, decimalComma, false);
   }
 
-  public static List<BankRow> parse(Table table, BankMapping mapping) {
+  public static BankStatement parse(Table table, BankMapping mapping) {
     List<String> header = table.header();
     int date = required(header, mapping.dateColumn(), "date");
     int payee = required(header, mapping.payeeColumn(), "payee");
@@ -127,44 +134,79 @@ public final class BankStatementParser {
       throw new InvalidInputException("Choose a date format!");
     }
     List<BankRow> rows = new ArrayList<>();
-    for (int index = 0; index < table.rows().size(); index++) {
-      List<String> row = table.rows().get(index);
-      int line = index + 2;
-      LocalDate day =
-          mapping
-              .dateFormat()
-              .parse(cell(row, date))
-              .orElseThrow(() ->
-                  new InvalidInputException(String.format("Line %d has an invalid date!", line)));
-      String name = limit(cell(row, payee));
-      if (name.isBlank()) {
-        throw new InvalidInputException(String.format("Line %d has no name!", line));
-      }
-      BigDecimal signed =
+    List<SkippedRow> skipped = new ArrayList<>();
+    for (Line source : table.rows()) {
+      List<String> row = source.cells();
+      String dateCell = cell(row, date);
+      Optional<LocalDate> day = mapping.dateFormat().parse(dateCell);
+      List<String> amountCells =
           amount != null
-              ? number(cell(row, amount), mapping.decimalComma(), line)
-              : number(cell(row, credit), mapping.decimalComma(), line)
-                  .abs()
-                  .subtract(number(cell(row, debit), mapping.decimalComma(), line).abs());
-      if (mapping.positiveIsSpending()) {
-        signed = signed.negate();
+              ? List.of(cell(row, amount))
+              : List.of(cell(row, credit), cell(row, debit));
+      Optional<BigDecimal> signed =
+          amount != null
+              ? number(amountCells.get(0), mapping.decimalComma())
+              : number(amountCells.get(0), mapping.decimalComma())
+                  .flatMap(in ->
+                      number(amountCells.get(1), mapping.decimalComma())
+                          .map(out -> in.abs().subtract(out.abs())));
+      String name = limit(cell(row, payee));
+      Optional<String> problem =
+          problem(dateCell, day, amountCells, signed, name, mapping.decimalComma());
+      if (problem.isPresent()) {
+        skipped.add(new SkippedRow(source.number(), problem.get()));
+        continue;
       }
-      TransactionType type = signed.signum() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME;
-      BigDecimal amountInCents = signed.abs().setScale(2, RoundingMode.HALF_UP);
-      if (amountInCents.compareTo(MAX_AMOUNT) >= 0) {
-        throw new InvalidInputException(
-            String.format("Line %d has an amount of %s or more!", line, Transaction.MAX_AMOUNT));
-      }
+      BigDecimal value = mapping.positiveIsSpending() ? signed.get().negate() : signed.get();
+      TransactionType type = value.signum() < 0 ? TransactionType.EXPENSE : TransactionType.INCOME;
       rows.add(
-          new BankRow(day, name, memo == null ? "" : limit(cell(row, memo)), amountInCents, type));
+          new BankRow(
+              day.get(), name, memo == null ? "" : limit(cell(row, memo)), cents(value), type));
     }
-    return rows;
+    return new BankStatement(rows, skipped);
   }
 
-  static BigDecimal number(String value, boolean decimalComma, int line) {
+  private static Optional<String> problem(
+      String dateCell,
+      Optional<LocalDate> day,
+      List<String> amountCells,
+      Optional<BigDecimal> signed,
+      String name,
+      boolean decimalComma) {
+    boolean noAmount = signed.isEmpty() || amountCells.stream().allMatch(String::isBlank);
+    if (day.isEmpty() && noAmount) {
+      return Optional.of("no date and no amount");
+    }
+    if (day.isEmpty()) {
+      return Optional.of(dateCell.isBlank() ? "no date" : dateCell + " is not a date");
+    }
+    if (signed.isEmpty()) {
+      String bad =
+          amountCells.stream()
+              .filter(value -> number(value, decimalComma).isEmpty())
+              .findFirst()
+              .orElseThrow();
+      return Optional.of(bad + " is not an amount");
+    }
+    if (name.isBlank()) {
+      return Optional.of("no name");
+    }
+    if (cents(signed.get()).compareTo(MAX_AMOUNT) >= 0) {
+      String text =
+          String.join(" ", amountCells.stream().filter(value -> !value.isBlank()).toList());
+      return Optional.of(text + " is " + Transaction.MAX_AMOUNT + " or more");
+    }
+    return Optional.empty();
+  }
+
+  private static BigDecimal cents(BigDecimal value) {
+    return value.abs().setScale(2, RoundingMode.HALF_UP);
+  }
+
+  static Optional<BigDecimal> number(String value, boolean decimalComma) {
     String text = NUMBER_NOISE.matcher(value).replaceAll("");
     if (text.isEmpty()) {
-      return BigDecimal.ZERO;
+      return Optional.of(BigDecimal.ZERO);
     }
     boolean negative = false;
     if (text.startsWith("(") && text.endsWith(")")) {
@@ -178,9 +220,9 @@ public final class BankStatementParser {
     text = decimalComma ? text.replace(".", "").replace(',', '.') : text.replace(",", "");
     try {
       BigDecimal parsed = new BigDecimal(text);
-      return negative ? parsed.negate() : parsed;
+      return Optional.of(negative ? parsed.negate() : parsed);
     } catch (NumberFormatException e) {
-      throw new InvalidInputException(String.format("Line %d has an invalid amount!", line), e);
+      return Optional.empty();
     }
   }
 
@@ -231,7 +273,7 @@ public final class BankStatementParser {
   private static Optional<String> firstColumn(Table table, Predicate<String> test) {
     for (String column : table.header()) {
       List<String> values = column(table, column);
-      if (!values.isEmpty() && values.stream().allMatch(test)) {
+      if (values.stream().filter(test).count() * 2 > values.size()) {
         return Optional.of(column);
       }
     }
@@ -242,7 +284,7 @@ public final class BankStatementParser {
     int index = table.header().indexOf(name);
     return table.rows().stream()
         .limit(20)
-        .map(row -> cell(row, index))
+        .map(row -> cell(row.cells(), index))
         .filter(value -> !value.isBlank())
         .toList();
   }
@@ -254,9 +296,15 @@ public final class BankStatementParser {
   }
 
   private static Optional<BankDateFormat> formatOf(List<String> values) {
-    return Arrays.stream(BankDateFormat.values())
-        .filter(format ->
-            !values.isEmpty() && values.stream().allMatch(v -> format.parse(v).isPresent()))
-        .findFirst();
+    BankDateFormat best = null;
+    long most = 0;
+    for (BankDateFormat format : BankDateFormat.values()) {
+      long count = values.stream().filter(v -> format.parse(v).isPresent()).count();
+      if (count > most) {
+        most = count;
+        best = format;
+      }
+    }
+    return Optional.ofNullable(best);
   }
 }

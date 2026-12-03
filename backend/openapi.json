@@ -1837,6 +1837,12 @@
               "$ref" : "#/components/schemas/BankCheckRowDTO"
             }
           },
+          "skipped" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BankSkippedRowDTO"
+            }
+          },
           "zero" : {
             "type" : "integer",
             "format" : "int32"
@@ -1899,6 +1905,10 @@
             "format" : "int32"
           },
           "imported" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -1985,6 +1995,18 @@
           }
         },
         "required" : [ "content" ]
+      },
+      "BankSkippedRowDTO" : {
+        "type" : "object",
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        }
       },
       "CategoriseRequestDTO" : {
         "type" : "object",

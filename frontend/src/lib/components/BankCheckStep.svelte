@@ -13,6 +13,7 @@
     NO_CATEGORY,
     rowStatus,
     rowSummary,
+    skippedLine,
     type BankCheck,
     type BankMapping
   } from "#lib/utils/bankImport.ts";
@@ -37,6 +38,7 @@
   const mappingForm = createForm();
   const categoryById = $derived(new Map(categories.map((c) => [c.id, c])));
   const rows = $derived(check.rows ?? []);
+  const skipped = $derived(check.skipped ?? []);
   const categoryOf = (id: number | null | undefined) =>
     id == null ? undefined : categoryById.get(id);
 </script>
@@ -45,6 +47,18 @@
   <div class="p-4">
     <h2 id="check-heading">Check the rows</h2>
     <p class="mt-1 text-muted">{checkSummary(check)} Nothing is added until you import.</p>
+    {#if skipped.length}
+      <h3 class="mt-4 font-medium" id="skipped-heading">Skipped</h3>
+      <p class="text-sm text-muted">
+        Left out of the import. Fix them in the file and import it again; rows already added are
+        recognized.
+      </p>
+      <ul aria-labelledby="skipped-heading" class="mt-2 max-h-40 overflow-auto text-sm">
+        {#each skipped as row (row.line)}
+          <li>{skippedLine(row)}</li>
+        {/each}
+      </ul>
+    {/if}
   </div>
   <ul class="max-h-[28rem] overflow-auto border-y border-line sm:hidden">
     {#each rows as row, index (index)}

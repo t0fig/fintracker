@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -132,18 +131,28 @@ class ImportControllerTest {
   }
 
   @Test
-  void aBadRowIsABadRequestNamingTheLine() throws Exception {
+  void aBadRowIsListedAsSkippedWhileTheRestIsChecked() throws Exception {
+    when(bankImportService.plan(eq(account), any()))
+        .thenAnswer(invocation -> {
+          List<BankRow> rows = invocation.getArgument(1);
+          return rows.stream()
+              .map(row -> new PlannedRow(row, PlannedRow.Status.NEW, null))
+              .toList();
+        });
+
     mockMvc
         .perform(
-            post("/api/v1/accounts/1/imports/bank")
+            post("/api/v1/accounts/1/imports/bank/check")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"content\":\"Date;Payee;Amount\\n31.02.2026;Corner Market;1\\n\",\"mapping\":"
+                    "{\"content\":\"Date;Payee;Amount\\n31.02.2026;Corner Market;1\\n"
+                        + "01.11.2026;Kiosk;2\\n\",\"mapping\":"
                         + "{\"separator\":\";\",\"date_column\":\"Date\",\"date_format\":\"dd.MM.uuuu\","
                         + "\"payee_column\":\"Payee\",\"amount_column\":\"Amount\"}}")
                 .with(bearer()))
-        .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.detail").value("Line 2 has an invalid date!"));
-    verifyNoInteractions(bankImportService);
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.rows[0].payee").value("Kiosk"))
+        .andExpect(jsonPath("$.skipped[0].line").value(2))
+        .andExpect(jsonPath("$.skipped[0].reason").value("31.02.2026 is not a date"));
   }
 }

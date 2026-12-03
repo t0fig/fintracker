@@ -6,10 +6,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import java.time.LocalDate;
-import me.t0fig.fintracker.exception.InvalidInputException;
 import me.t0fig.fintracker.model.BankDateFormat;
 import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
+import me.t0fig.fintracker.model.BankStatement;
+import me.t0fig.fintracker.model.SkippedRow;
 import me.t0fig.fintracker.model.TransactionType;
 import org.junit.jupiter.api.Test;
 
@@ -54,21 +55,23 @@ class BankStatementParserTest {
   }
 
   @Test
-  void anAmountOfABillionOrMoreIsRefusedWithItsLine() {
-    String csv = "Date;Payee;Amount\n03.11.2026;Lottery;1.000.000.000,00\n";
+  void anAmountOfABillionOrMoreIsSkippedWithItsLine() {
+    String csv = "Date;Payee;Amount\n03.11.2026;Lottery;1.000.000.000,00\n03.11.2026;Shop;-1,00\n";
     BankStatementParser.Table table = BankStatementParser.read(csv, ';');
 
-    assertThatThrownBy(
-            () -> BankStatementParser.parse(table, BankStatementParser.guess(table, ';')))
-        .isInstanceOf(InvalidInputException.class)
-        .hasMessage("Line 2 has an amount of 1000000000 or more!");
+    BankStatement statement =
+        BankStatementParser.parse(table, BankStatementParser.guess(table, ';'));
+
+    assertThat(statement.rows()).extracting(BankRow::payee).containsExactly("Shop");
+    assertThat(statement.skipped())
+        .containsExactly(new SkippedRow(2, "1.000.000.000,00 is 1000000000 or more"));
   }
 
   @Test
   void signedAmountsWithADecimalCommaBecomeTypedPositiveAmounts() {
     BankStatementParser.Table table = BankStatementParser.read(DECIMAL_COMMA, ';');
 
-    assertThat(BankStatementParser.parse(table, BankStatementParser.guess(table, ';')))
+    assertThat(BankStatementParser.parse(table, BankStatementParser.guess(table, ';')).rows())
         .extracting(BankRow::date, BankRow::payee, BankRow::memo, BankRow::amount, BankRow::type)
         .containsExactly(
             tuple(
@@ -94,7 +97,7 @@ class BankStatementParserTest {
     assertThat(guess.debitColumn()).isEqualTo("Money Out");
     assertThat(guess.creditColumn()).isEqualTo("Money In");
     assertThat(guess.payeeColumn()).isEqualTo("Description");
-    assertThat(BankStatementParser.parse(table, guess))
+    assertThat(BankStatementParser.parse(table, guess).rows())
         .extracting(BankRow::payee, BankRow::amount, BankRow::type)
         .containsExactly(
             tuple("Amtrak, Boston", money("39.90"), TransactionType.EXPENSE),
@@ -119,29 +122,66 @@ class BankStatementParserTest {
             false,
             true);
 
-    assertThat(BankStatementParser.parse(table, inverted).getFirst().type())
+    assertThat(BankStatementParser.parse(table, inverted).rows().getFirst().type())
         .isEqualTo(TransactionType.EXPENSE);
   }
 
   @Test
   void amountsAcceptCurrencySignsTrailingMinusAndParentheses() {
-    assertThat(BankStatementParser.number("€ 1.234,56", true, 2)).isEqualByComparingTo("1234.56");
-    assertThat(BankStatementParser.number("12,50-", true, 2)).isEqualByComparingTo("-12.50");
-    assertThat(BankStatementParser.number("(1,000.00)", false, 2)).isEqualByComparingTo("-1000");
-    assertThat(BankStatementParser.number("EUR -3.80", false, 2)).isEqualByComparingTo("-3.80");
+    assertThat(BankStatementParser.number("€ 1.234,56", true))
+        .hasValueSatisfying(value -> assertThat(value).isEqualByComparingTo("1234.56"));
+    assertThat(BankStatementParser.number("12,50-", true))
+        .hasValueSatisfying(value -> assertThat(value).isEqualByComparingTo("-12.50"));
+    assertThat(BankStatementParser.number("(1,000.00)", false))
+        .hasValueSatisfying(value -> assertThat(value).isEqualByComparingTo("-1000"));
+    assertThat(BankStatementParser.number("EUR -3.80", false))
+        .hasValueSatisfying(value -> assertThat(value).isEqualByComparingTo("-3.80"));
+    assertThat(BankStatementParser.number("Saldo", false)).isEmpty();
   }
 
   @Test
-  void aBadRowNamesItsLine() {
+  void aBadDateInTheMiddleIsListedAndTheRestParsed() {
     BankStatementParser.Table table =
-        BankStatementParser.read("Date,Payee,Amount\n2026-11-05,Shop,1\n2026-13-01,Shop,1\n", ',');
+        BankStatementParser.read(
+            "Date;Payee;Amount\n03.11.2026;Shop;-1,00\n31.02.2026;Shop;-2,00\n"
+                + "04.11.2026;Kiosk;Saldo\n05.11.2026;;-3,00\n06.11.2026;Cafe;-4,00\n",
+            ';');
 
-    assertThatThrownBy(
-            () -> BankStatementParser.parse(table, BankStatementParser.guess(table, ',')))
-        .isInstanceOf(InvalidInputException.class)
-        .hasMessage("Line 3 has an invalid date!");
-    assertThatThrownBy(() -> BankStatementParser.number("Saldo", false, 9))
-        .hasMessage("Line 9 has an invalid amount!");
+    BankStatement statement =
+        BankStatementParser.parse(table, BankStatementParser.guess(table, ';'));
+
+    assertThat(statement.rows())
+        .extracting(BankRow::payee, BankRow::amount)
+        .containsExactly(tuple("Shop", money("1.00")), tuple("Cafe", money("4.00")));
+    assertThat(statement.skipped())
+        .containsExactly(
+            new SkippedRow(3, "31.02.2026 is not a date"),
+            new SkippedRow(4, "Saldo is not an amount"),
+            new SkippedRow(5, "no name"));
+  }
+
+  @Test
+  void aFooterTotalIsSkippedAndLinesKeepTheirFileNumbers() {
+    BankStatementParser.Table table =
+        BankStatementParser.read(
+            "Date;Payee;Amount\n03.11.2026;Shop;-1,00\n\n04.11.2026;\"Two\nlines\";-2,00\n"
+                + "Total;;-3,00\n;;\n",
+            ';');
+
+    BankStatement statement =
+        BankStatementParser.parse(table, BankStatementParser.guess(table, ';'));
+
+    assertThat(statement.rows()).extracting(BankRow::payee).containsExactly("Shop", "Two lines");
+    assertThat(statement.skipped()).containsExactly(new SkippedRow(6, "Total is not a date"));
+  }
+
+  @Test
+  void aRowWithNeitherDateNorAmountSaysSo() {
+    BankStatementParser.Table table =
+        BankStatementParser.read("Date;Payee;Amount\n03.11.2026;Shop;-1,00\nPage 1 of 1;;\n", ';');
+
+    assertThat(BankStatementParser.parse(table, BankStatementParser.guess(table, ';')).skipped())
+        .containsExactly(new SkippedRow(3, "no date and no amount"));
   }
 
   @Test

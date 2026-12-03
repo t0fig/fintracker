@@ -470,6 +470,7 @@ export interface components {
             /** Format: int32 */
             imported?: number;
             rows?: components["schemas"]["BankCheckRowDTO"][];
+            skipped?: components["schemas"]["BankSkippedRowDTO"][];
             /** Format: int32 */
             zero?: number;
         };
@@ -498,6 +499,8 @@ export interface components {
             /** Format: int32 */
             imported?: number;
             /** Format: int32 */
+            skipped?: number;
+            /** Format: int32 */
             zero?: number;
         };
         BankMappingDTO: {
@@ -524,6 +527,11 @@ export interface components {
         BankPreviewRequestDTO: {
             content: string;
             separator?: string;
+        };
+        BankSkippedRowDTO: {
+            /** Format: int32 */
+            line?: number;
+            reason?: string;
         };
         CategoriseRequestDTO: {
             /** Format: int64 */

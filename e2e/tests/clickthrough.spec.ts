@@ -669,7 +669,9 @@ test("a fresh user clicks through every page", async ({
       "Date,Description,Amount",
       `${us(TODAY)},Café Lumière,-3.80`,
       `${us(MONTH_START)},Rent,-800.00`,
-      `${us(lastMonth28)},Bank interest,0.00`
+      `${us(lastMonth28)},Bank interest,0.00`,
+      `13/45/${TODAY.slice(0, 4)},Typo,-1.00`,
+      "Total,,-804.80"
     ];
     const latin1 = Buffer.from(lines.join("\r\n") + "\r\n", "latin1");
     await page.goto(A + "/import");
@@ -677,7 +679,7 @@ test("a fresh user clicks through every page", async ({
       .locator('form[action="?/preview"] input[name="file"]')
       .setInputFiles({ name: "statement.csv", mimeType: "text/csv", buffer: latin1 });
     await page.getByRole("button", { name: "Next: columns" }).click();
-    await page.getByText("3 rows found").waitFor({ timeout: 5000 });
+    await page.getByText("5 rows found").waitFor({ timeout: 5000 });
     await check(
       "a Windows-1252 statement is read correctly",
       page.getByRole("cell", { name: "Café Lumière" })
@@ -700,11 +702,18 @@ test("a fresh user clicks through every page", async ({
       page.locator("table tbody td:last-child")
     ).toHaveText(["New", "Already in the account", "Zero amount"], { useInnerText: true });
     await check(
+      "rows that do not parse are listed by line instead of failing the file",
+      page.getByRole("list", { name: "Skipped" }).getByRole("listitem")
+    ).toHaveText([
+      `Line 5: 13/45/${TODAY.slice(0, 4)} is not a date`,
+      "Line 6: Total is not a date"
+    ]);
+    await check(
       "the check shows the signed amount",
       page.getByRole("row", { name: /Café Lumière/ })
     ).toContainText("-$3.80", { useInnerText: true });
     await page.getByRole("button", { name: "Back to columns" }).click();
-    await page.getByText("3 rows found").waitFor({ timeout: 5000 });
+    await page.getByText("5 rows found").waitFor({ timeout: 5000 });
     await check("back keeps the mapping", page.locator('select[name="date_format"]')).toHaveValue(
       "MM/dd/uuuu"
     );
@@ -715,7 +724,7 @@ test("a fresh user clicks through every page", async ({
       .locator("..")
       .innerText({ timeout: 8000 });
     check("the summary counts imports, duplicates and zero rows", done).toContain(
-      "Imported 1 transaction, skipped 1 already in the account, skipped 1 zero amount."
+      "Imported 1 transaction, skipped 1 already in the account, skipped 1 zero amount, skipped 2 rows that could not be read."
     );
     check("a finished import shows a done step, not a fresh file step", {
       doneIsCurrent: (await page.locator('[aria-current="step"]').innerText()).includes("Done"),

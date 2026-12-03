@@ -11,6 +11,7 @@ import {
   resultMessage,
   restoreMessage,
   rowSummary,
+  skippedLine,
   uncategorisedCount,
   uncategorisedNote
 } from "#lib/utils/bankImport.ts";
@@ -79,6 +80,9 @@ describe("resultMessage", () => {
     expect(resultMessage({ imported: 12, categorised: 5, duplicates: 2, zero: 1 })).toBe(
       "Imported 12 transactions, 5 categorized from your history, skipped 2 already in the account, skipped 1 zero amount."
     );
+    expect(resultMessage({ imported: 3, skipped: 2 })).toBe(
+      "Imported 3 transactions, skipped 2 rows that could not be read."
+    );
   });
 });
 
@@ -136,6 +140,22 @@ describe("checkSummary", () => {
     );
     expect(checkSummary({ imported: 1, duplicates: 0, zero: 2, categorised: 0, rows: [] })).toBe(
       "1 new transaction, 2 rows have a zero amount."
+    );
+    expect(
+      checkSummary({
+        imported: 4,
+        duplicates: 0,
+        zero: 0,
+        categorised: 0,
+        rows: [],
+        skipped: [{ line: 3, reason: "no name" }]
+      })
+    ).toBe("4 new transactions, 1 row is skipped.");
+  });
+
+  it("names a skipped row by its line in the file", () => {
+    expect(skippedLine({ line: 14, reason: "31.02.2026 is not a date" })).toBe(
+      "Line 14: 31.02.2026 is not a date"
     );
   });
 });
