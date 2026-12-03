@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import me.t0fig.fintracker.model.Account;
 import me.t0fig.fintracker.model.BankImportSetup;
+import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.Category;
@@ -60,6 +62,42 @@ public class BankImportService {
     private static int count(List<PlannedRow> planned, PlannedRow.Status status) {
       return (int) planned.stream().filter(p -> p.status() == status).count();
     }
+  }
+
+  public record Preview(
+      List<BankStatementParser.Line> lines,
+      BankStatementParser.Table table,
+      BankMapping guess,
+      boolean saved) {}
+
+  @Transactional(readOnly = true)
+  public Preview preview(
+      Account account, String content, Character separator, Integer headerRow, boolean useSaved) {
+    char chosen = separator == null ? BankStatementParser.detectSeparator(content) : separator;
+    List<BankStatementParser.Line> lines = BankStatementParser.lines(content, chosen);
+    Map<String, Integer> layouts = layouts(lines, chosen, headerRow);
+    Optional<BankImportSetup> saved =
+        useSaved ? savedSetup(account, layouts.keySet()) : Optional.empty();
+    BankStatementParser.Table table =
+        BankStatementParser.table(
+            lines, saved.map(setup -> layouts.get(setup.layout())).orElse(headerRow));
+    BankMapping guess =
+        saved
+            .map(setup -> setup.mapping().withHeaderRow(table.headerRow()))
+            .orElseGet(() -> BankStatementParser.guess(table, chosen));
+    return new Preview(lines, table, guess, saved.isPresent());
+  }
+
+  private static Map<String, Integer> layouts(
+      List<BankStatementParser.Line> lines, char separator, Integer headerRow) {
+    Map<String, Integer> layouts = new LinkedHashMap<>();
+    for (BankStatementParser.Line line :
+        lines.subList(0, Math.min(BankStatementParser.HEADER_CANDIDATES, lines.size()))) {
+      if (headerRow == null || line.number() == headerRow) {
+        layouts.putIfAbsent(BankStatementParser.layout(separator, line.cells()), line.number());
+      }
+    }
+    return layouts;
   }
 
   @Transactional(readOnly = true)

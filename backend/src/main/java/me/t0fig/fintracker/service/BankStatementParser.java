@@ -71,8 +71,7 @@ public final class BankStatementParser {
   }
 
   public static Table read(String content, char separator) {
-    List<Line> lines = lines(content, separator);
-    return table(lines, guessHeader(lines));
+    return table(lines(content, separator), null);
   }
 
   public static List<Line> lines(String content, char separator) {
@@ -102,14 +101,18 @@ public final class BankStatementParser {
     return records;
   }
 
-  public static Table table(List<Line> lines, int headerRow) {
+  public static Table table(List<Line> lines, Integer headerRow) {
+    int wanted = headerRow == null ? guessHeader(lines) : headerRow;
     for (int index = 0; index < lines.size(); index++) {
-      if (lines.get(index).number() == headerRow) {
-        return new Table(
-            headerRow, lines.get(index).cells(), lines.subList(index + 1, lines.size()));
+      if (lines.get(index).number() == wanted) {
+        return new Table(wanted, lines.get(index).cells(), lines.subList(index + 1, lines.size()));
       }
     }
-    throw new InvalidInputException(String.format("The file has no line %d!", headerRow));
+    throw new InvalidInputException(String.format("The file has no line %d!", wanted));
+  }
+
+  public static BankStatement statement(String content, BankMapping mapping) {
+    return parse(table(lines(content, mapping.separator()), mapping.headerRow()), mapping);
   }
 
   public static int guessHeader(List<Line> lines) {

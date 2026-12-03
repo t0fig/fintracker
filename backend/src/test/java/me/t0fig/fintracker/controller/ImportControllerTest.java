@@ -4,6 +4,7 @@ import static me.t0fig.fintracker.controller.JwtFixture.bearer;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,12 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
 import java.util.List;
-import java.util.Optional;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.model.Account;
-import me.t0fig.fintracker.model.BankDateFormat;
-import me.t0fig.fintracker.model.BankImportSetup;
-import me.t0fig.fintracker.model.BankMapping;
 import me.t0fig.fintracker.model.BankRow;
 import me.t0fig.fintracker.model.BankStatement;
 import me.t0fig.fintracker.model.PlannedRow;
@@ -42,8 +39,6 @@ import org.springframework.test.web.servlet.MockMvc;
 class ImportControllerTest {
 
   private static final String CSV = "Date;Payee;Amount\\n03.11.2026;Corner Market;-64,20\\n";
-  private static final String SAVED_LAYOUT =
-      "Statement;Main\\nDate;Payee;Amount;Info\\n03.11.2026;Shop;-1,00;x\\n";
 
   @Autowired private MockMvc mockMvc;
 
@@ -61,89 +56,43 @@ class ImportControllerTest {
   }
 
   @Test
-  void thePreviewDetectsTheSeparatorAndGuessesTheMapping() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/v1/accounts/1/imports/bank/preview")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"content\":\"" + CSV + "\"}")
-                .with(bearer()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.columns[2]").value("Amount"))
-        .andExpect(jsonPath("$.rows[0][1]").value("Corner Market"))
-        .andExpect(jsonPath("$.total").value(1))
-        .andExpect(jsonPath("$.guess.separator").value(";"))
-        .andExpect(jsonPath("$.guess.header_row").value(1))
-        .andExpect(jsonPath("$.guess.date_format").value("d.M.uuuu"))
-        .andExpect(jsonPath("$.guess.amount_column").value("Amount"))
-        .andExpect(jsonPath("$.guess.decimal_comma").value(true));
-  }
+  void thePreviewPassesTheRequestOnAndWritesTheFirstLinesTheColumnsAndTheGuess() throws Exception {
+    String content = "Statement;Main\nDate;Payee;Amount\n03.11.2026;Shop;-1,00\n";
+    List<BankStatementParser.Line> lines = BankStatementParser.lines(content, ';');
+    BankStatementParser.Table table = BankStatementParser.table(lines, 1);
+    when(bankImportService.preview(eq(account), eq(content), eq(';'), eq(1), eq(false)))
+        .thenReturn(
+            new BankImportService.Preview(
+                lines, table, BankStatementParser.guess(table, ';'), true));
 
-  @Test
-  void aChosenHeaderLineDecidesTheColumnsAndTheFirstLinesAreReturned() throws Exception {
     mockMvc
         .perform(
             post("/api/v1/accounts/1/imports/bank/preview")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
                     "{\"content\":\"Statement;Main\\nDate;Payee;Amount\\n03.11.2026;Shop;-1,00\\n\","
-                        + "\"separator\":\";\",\"header_row\":1}")
+                        + "\"separator\":\";\",\"header_row\":1,\"use_saved\":false}")
                 .with(bearer()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.lines[1].number").value(2))
         .andExpect(jsonPath("$.lines[1].cells[0]").value("Date"))
         .andExpect(jsonPath("$.columns[0]").value("Statement"))
+        .andExpect(jsonPath("$.rows[0][0]").value("Date"))
         .andExpect(jsonPath("$.total").value(2))
-        .andExpect(jsonPath("$.guess.header_row").value(1));
+        .andExpect(jsonPath("$.guess.header_row").value(1))
+        .andExpect(jsonPath("$.guess.separator").value(";"))
+        .andExpect(jsonPath("$.saved").value(true));
   }
 
   @Test
-  void aSavedSetupForTheLayoutIsAppliedToThePreview() throws Exception {
-    when(bankImportService.savedSetup(eq(account), any()))
-        .thenReturn(
-            Optional.of(
-                new BankImportSetup(
-                    BankStatementParser.layout(';', List.of("Date", "Payee", "Amount", "Info")),
-                    new BankMapping(
-                        ';',
-                        5,
-                        "Date",
-                        BankDateFormat.DAY_MONTH_YEAR_DOT,
-                        "Payee",
-                        "Info",
-                        "Amount",
-                        null,
-                        null,
-                        null,
-                        List.of(),
-                        true,
-                        false))));
+  void aPreviewWithoutOptionsDetectsTheSeparatorAndUsesASavedSetup() throws Exception {
+    mockMvc.perform(
+        post("/api/v1/accounts/1/imports/bank/preview")
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"content\":\"" + CSV + "\"}")
+            .with(bearer()));
 
-    mockMvc
-        .perform(
-            post("/api/v1/accounts/1/imports/bank/preview")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"content\":\"" + SAVED_LAYOUT + "\"}")
-                .with(bearer()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.saved").value(true))
-        .andExpect(jsonPath("$.columns[3]").value("Info"))
-        .andExpect(jsonPath("$.guess.memo_column").value("Info"))
-        .andExpect(jsonPath("$.guess.header_row").value(2));
-  }
-
-  @Test
-  void aPreviewCanLeaveTheSavedSetupOut() throws Exception {
-    mockMvc
-        .perform(
-            post("/api/v1/accounts/1/imports/bank/preview")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"content\":\"" + SAVED_LAYOUT + "\",\"use_saved\":false}")
-                .with(bearer()))
-        .andExpect(status().isOk())
-        .andExpect(jsonPath("$.saved").value(false))
-        .andExpect(jsonPath("$.guess.memo_column").isEmpty());
-    verify(bankImportService, never()).savedSetup(any(), any());
+    verify(bankImportService).preview(eq(account), any(), isNull(), isNull(), eq(true));
   }
 
   @Test
