@@ -220,7 +220,9 @@ public final class BankStatementParser {
                   .flatMap(in ->
                       number(amountCells.get(1), mapping.decimalComma())
                           .map(out -> in.abs().subtract(out.abs())));
-      String name = limit(cell(row, payee));
+      String note = memo == null ? "" : limit(cell(row, memo));
+      String named = limit(cell(row, payee));
+      String name = named.isBlank() ? note : named;
       Optional<String> problem =
           problem(dateCell, day, amountCells, signed, name, mapping.decimalComma());
       if (problem.isPresent()) {
@@ -229,9 +231,7 @@ public final class BankStatementParser {
       }
       BigDecimal value = mapping.positiveIsSpending() ? signed.get().negate() : signed.get();
       TransactionType type = direction(value, sign == null ? null : cell(row, sign), spending);
-      rows.add(
-          new BankRow(
-              day.get(), name, memo == null ? "" : limit(cell(row, memo)), cents(value), type));
+      rows.add(new BankRow(day.get(), name, named.isBlank() ? "" : note, cents(value), type));
     }
     return new BankStatement(rows, skipped);
   }

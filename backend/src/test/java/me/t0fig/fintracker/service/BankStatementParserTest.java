@@ -298,6 +298,21 @@ class BankStatementParserTest {
   }
 
   @Test
+  void theNoteBecomesTheNameWhenTheNameIsEmpty() {
+    BankStatementParser.Table table =
+        BankStatementParser.read(
+            "Date;Payee;Memo;Amount\n03.11.2026;;Card payment;-1,00\n04.11.2026;;;-2,00\n", ';');
+
+    BankStatement statement =
+        BankStatementParser.parse(table, BankStatementParser.guess(table, ';'));
+
+    assertThat(statement.rows())
+        .extracting(BankRow::payee, BankRow::memo)
+        .containsExactly(tuple("Card payment", ""));
+    assertThat(statement.skipped()).containsExactly(new SkippedRow(3, "no name"));
+  }
+
+  @Test
   void aFooterTotalIsSkippedAndLinesKeepTheirFileNumbers() {
     BankStatementParser.Table table =
         BankStatementParser.read(
