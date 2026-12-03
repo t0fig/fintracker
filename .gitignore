@@ -11,6 +11,10 @@
 /frontend/build/
 /frontend/vite.config.*.timestamp-*
 
+/e2e/node_modules/
+/e2e/test-results/
+/e2e/playwright-report/
+
 /.env
 /frontend/.env*
 /volumes/tls/*.pem

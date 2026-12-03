@@ -198,6 +198,24 @@ the Testcontainers reaper, is disabled because it would need its own
 connection back from a sibling container; the JVM shutdown hook removes the
 database container instead, so a killed run can leave it behind.
 
+The end-to-end suite in `e2e/` drives Chromium through the running stack,
+so start it first (see Running locally). It registers a fresh user through
+Keycloak, walks every page as that user, then runs axe on the main pages in
+light and dark, desktop and phone:
+
+```bash
+cd e2e && npm ci && npx playwright install chromium
+cd e2e && npm test -- --project=utc       # or kiritimati, los-angeles
+cd e2e && npx playwright show-report      # after a failure
+```
+
+The three projects put the browser in UTC, `Pacific/Kiritimati` and
+`America/Los_Angeles`. Run one project at a time and leave a minute or two
+between runs: nginx rate-limits by address and answers 429 otherwise.
+`E2E_BASE_URL` points the suite at another host (default
+`https://fintracker.com`); the nginx log check reads `docker logs`, so it
+must run on the Docker host.
+
 ## Layout
 
 ```
@@ -215,6 +233,7 @@ frontend/
   src/lib/ui/   design-system components
   src/lib/      API client, one module per resource; api-types.ts generated
 volumes/        nginx config, Keycloak realm, database init, TLS material
+e2e/            Playwright suite run against the running stack
 ```
 
 ## License

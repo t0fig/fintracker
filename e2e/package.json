@@ -1,0 +1,22 @@
+{
+  "name": "e2e",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "playwright test",
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0-alpha-2026-11-18",
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3"
+  },
+  "overrides": {
+    "playwright-core": "1.66.0-alpha-2026-11-18"
+  }
+}
