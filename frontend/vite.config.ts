@@ -29,5 +29,6 @@ export default defineConfig({
     })
   ],
   server: { host: "localhost", port: 3000, strictPort: true },
+  build: { license: { fileName: "third-party-licenses.md" } },
   test: { include: ["src/**/*.test.ts"], environment: "node" }
 });

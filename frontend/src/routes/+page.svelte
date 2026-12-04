@@ -99,4 +99,9 @@
       </Card>
     {/each}
   </section>
+
+  <p class="text-center text-xs text-muted">
+    Fintracker is open source under the MIT License.
+    <a class="underline" href="/third-party-licenses.md" rel="external">Third-party licenses</a>
+  </p>
 </div>
