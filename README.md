@@ -1,12 +1,53 @@
 # Fintracker
 
 Self-hosted personal finance tracker. Record income and spending by payee and
-category, see each month by day, schedule recurring transactions, and export
-to CSV or a generated PDF report. Works on phone and desktop, light or dark.
+category, set monthly budgets, import your bank's CSV statement, schedule
+recurring transactions, and export to CSV or a generated PDF report. Works on
+phone and desktop, light or dark.
+
+![Home: the month's spending, income and net, spending by category against its budget, and six months of income and spending](docs/screenshots/home-light.jpg)
+
+<table>
+  <tr>
+    <td width="50%"><img alt="Budgets in dark mode: each limited category with a bar and its state written out, on track, close to the limit or over" src="docs/screenshots/budgets-dark.jpg"></td>
+    <td width="50%"><img alt="Bank import check step: rows that will be added with their guessed category, and the rows that were skipped with the reason" src="docs/screenshots/import-check-light.jpg"></td>
+  </tr>
+  <tr>
+    <td width="50%"><img alt="The sign-in page, served by Keycloak in the app's own design" src="docs/screenshots/sign-in-light.jpg"></td>
+    <td width="50%" align="center"><img alt="Home on a phone in dark mode, with the tab bar" src="docs/screenshots/home-phone-dark.jpg" width="45%"></td>
+  </tr>
+</table>
 
 Authentication uses the OIDC authorization code flow through Keycloak. The
 access token never reaches the browser: it stays in the SvelteKit server's
 memory, behind an opaque session cookie.
+
+## Engineering highlights
+
+- **Tokens stay on the server.** The SvelteKit server is a confidential OIDC
+  client; the browser only holds an opaque, `HttpOnly` session cookie. The
+  end-to-end suite checks that no token appears in a page.
+- **Tenancy is checked in one place.** Every account-owned endpoint names the
+  account in its path, and one argument resolver answers 404 unless the
+  signed-in user owns it. Integration tests try to cross accounts and users.
+- **Concurrent writes do not double up.** Bank import, CSV restore and the
+  recurring job take a per-account PostgreSQL advisory lock before they read
+  what to insert.
+- **The API contract is generated and checked.** `backend/openapi.json` is
+  rendered by springdoc and committed; the frontend's types are generated
+  from it, and both builds fail when either is stale.
+- **Tested from unit to browser.** JUnit and jqwik unit tests,
+  Testcontainers integration tests against PostgreSQL 18, Vitest for the
+  frontend logic, and a Playwright click-through of every page in three time
+  zones (UTC, UTC+14, UTC-8), with axe on the main pages, light and dark,
+  desktop and phone, the import steps and Keycloak pages included.
+- **Isolated and small.** Five containers on six networks, only nginx
+  published. Every container has a memory limit; the whole stack peaked at
+  about 0.85 GiB during the click-through. The API ships on a jlink runtime.
+- **A bank import that copes with real files.** It finds the header line
+  below a bank's preamble, guesses columns, date formats and decimal commas,
+  lists rows it cannot read with the reason instead of failing the file, skips
+  duplicates, and remembers each bank's setup.
 
 ## Features
 
@@ -24,15 +65,22 @@ memory, behind an opaque session cookie.
   real pages behind it for links and browsers without JavaScript
 - Recurring transactions: daily, weekly, monthly or yearly, ending never, on
   a date, or after N occurrences, listed by their next date
+- Monthly budgets per spending category, on Home and their own page: on
+  track, close to the limit or over, always written out as well as coloured
 - CSV import and export, optionally AES-GCM encrypted with a password; old
-  exports still import
-- Bank statement import: any CSV with a guessed column mapping, decimal
-  comma or point, Windows-1252 or UTF-8; duplicates are skipped and known
-  payees keep their category
+  exports still import, and a restore reports how many rows it added
+- Bank statement import from any CSV: the header line is found or picked,
+  columns and date formats are guessed (two-digit years too), amounts can be
+  signed, split into paid out and paid in, or marked by a debit or credit
+  column; decimal comma or point, Windows-1252 or UTF-8. Every row is checked
+  before anything is added, unreadable rows are listed with the reason,
+  duplicates are skipped, known payees keep their category, and the setup is
+  remembered for the next file from the same bank
 - PDF reports with totals and breakdowns by category, day and tag
 - An OpenAPI contract, `backend/openapi.json`, with frontend types generated
   from it
-- Self-registration, or federated login via any Keycloak identity provider
+- Self-registration, or federated login via any Keycloak identity provider,
+  on sign-in pages in the app's own design
 
 ## Architecture
 
@@ -77,7 +125,10 @@ frontend is a confidential OIDC client using
 
 Requires Docker with Compose v2 and at least 8 GiB allocated, plus
 [mkcert](https://github.com/FiloSottile/mkcert). No JDK or Node needed, since
-both images build their own artifacts.
+the images build their own artifacts; the 8 GiB is for those builds. Running,
+the stack needs about 1 GiB: each container has a memory limit in
+`docker-compose.yml`, and the API, frontend and Keycloak images
+(`volumes/keycloak/Dockerfile`, prebuilt for PostgreSQL) are built locally.
 
 ```bash
 echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
@@ -100,7 +151,9 @@ docker compose down -v      # deletes the database volume, so both databases
 ```
 
 `down -v` is also the only way to apply edits to the Keycloak realm import,
-since Keycloak imports a realm only when it does not already exist.
+since Keycloak imports a realm only when it does not already exist. A realm
+imported before the custom sign-in pages keeps Keycloak's own; choose the
+`fintracker` login theme for it in the admin console.
 
 ## Configuration
 
@@ -232,8 +285,10 @@ frontend/
                 under /a/{account}/
   src/lib/ui/   design-system components
   src/lib/      API client, one module per resource; api-types.ts generated
-volumes/        nginx config, Keycloak realm, database init, TLS material
+volumes/        nginx config, the Keycloak image, realm and sign-in theme,
+                database init, TLS material
 e2e/            Playwright suite run against the running stack
+docs/           screenshots for this README
 ```
 
 ## License
