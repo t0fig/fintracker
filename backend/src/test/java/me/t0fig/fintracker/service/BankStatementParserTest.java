@@ -178,6 +178,23 @@ class BankStatementParserTest {
   }
 
   @Test
+  void unknownHeaderNamesAreGuessedFromTheValues() {
+    BankStatementParser.Table table =
+        BankStatementParser.read(
+            "Buchungstag;Empfaenger;Verwendungszweck;Betrag\n"
+                + "04.12.2026;Corner Market;Card 1234;-23,40\n"
+                + "02.12.2026;Pharmacy;Card 1234;-12,99\n",
+            ';');
+
+    BankMapping guess = BankStatementParser.guess(table, ';');
+
+    assertThat(guess.dateColumn()).isEqualTo("Buchungstag");
+    assertThat(guess.amountColumn()).isEqualTo("Betrag");
+    assertThat(guess.payeeColumn()).isEqualTo("Empfaenger");
+    assertThat(guess.decimalComma()).isTrue();
+  }
+
+  @Test
   void signedAmountsWithADecimalCommaBecomeTypedPositiveAmounts() {
     BankStatementParser.Table table = BankStatementParser.read(DECIMAL_COMMA, ';');
 

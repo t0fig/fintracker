@@ -35,6 +35,7 @@ public final class BankStatementParser {
   private static final String UTF8_BOM = "\uFEFF";
   private static final Pattern NUMBER_NOISE = Pattern.compile("[\\s\\u00A0'€$£¥]|[A-Z]{3}");
   private static final Pattern DECIMAL_COMMA = Pattern.compile(".*\\d,\\d{1,2}$");
+  private static final Pattern MONEY_CELL = Pattern.compile(".*\\d[.,]\\d{2}\\)?-?$");
 
   private static final List<String> DATE_NAMES =
       List.of("date", "booking date", "transaction date", "posting date", "value date");
@@ -155,7 +156,23 @@ public final class BankStatementParser {
     String amount = named(header, AMOUNT_NAMES).orElse(null);
     String debit = amount == null ? named(header, DEBIT_NAMES).orElse(null) : null;
     String credit = amount == null ? named(header, CREDIT_NAMES).orElse(null) : null;
-    String payee = named(header, PAYEE_NAMES).orElse(null);
+    if (amount == null && debit == null && credit == null) {
+      amount =
+          firstColumn(
+                  table,
+                  value -> looksLikeAmount(value) && MONEY_CELL.matcher(value.strip()).matches())
+              .orElse(null);
+    }
+    String payee =
+        named(header, PAYEE_NAMES)
+            .or(() ->
+                firstColumn(
+                    table,
+                    value ->
+                        !looksLikeDate(value)
+                            && !looksLikeAmount(value)
+                            && value.chars().anyMatch(Character::isLetter)))
+            .orElse(null);
     String memo = named(header, MEMO_NAMES).filter(name -> !name.equals(payee)).orElse(null);
     List<String> numbers = new ArrayList<>();
     for (String name : Arrays.asList(amount, debit, credit)) {
