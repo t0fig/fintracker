@@ -3,6 +3,7 @@ services:
     image: postgres:18
     container_name: fintracker_database
     restart: always
+    mem_limit: 256m
     environment:
       POSTGRES_USER: ${DATABASE_ADMIN_USER}
       POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD}
@@ -26,14 +27,17 @@ services:
       - iam-database-network
 
   iam:
-    image: quay.io/keycloak/keycloak:26.8.2
+    image: fintracker_iam
+    build:
+      context: ./volumes/keycloak
     command:
       - "start"
+      - "--optimized"
       - "--import-realm"
     container_name: fintracker_iam
     restart: always
+    mem_limit: 640m
     environment:
-      KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://database:5432/keycloak_db
       KC_DB_USERNAME: ${IAM_DATABASE_USER}
       KC_DB_PASSWORD: ${IAM_DATABASE_PASSWORD}
@@ -46,12 +50,10 @@ services:
       KEYCLOAK_GITHUB_CLIENT_SECRET: ${KEYCLOAK_GITHUB_CLIENT_SECRET}
       KC_HOSTNAME: https://${HOST}/auth
       KC_HOSTNAME_ADMIN: http://localhost:8081/auth
-      KC_HTTP_RELATIVE_PATH: /auth
       KC_HTTP_ENABLED: true
       KC_PROXY_HEADERS: xforwarded
-      KC_CACHE: local
-      KC_HEALTH_ENABLED: true
       FINTRACKER_HOST: ${HOST}
+      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=25
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
       - ./volumes/keycloak/themes/fintracker:/opt/keycloak/themes/fintracker:ro
@@ -80,6 +82,7 @@ services:
       context: ./backend
     container_name: fintracker_api
     restart: always
+    mem_limit: 448m
     environment:
       DATABASE_URL: jdbc:postgresql://database:5432/fintracker_db
       DATABASE_USERNAME: ${API_DATABASE_USER}
@@ -108,6 +111,7 @@ services:
       context: ./frontend
     container_name: fintracker_frontend
     restart: always
+    mem_limit: 160m
     environment:
       NODE_ENV: production
       ORIGIN: https://${HOST}
@@ -142,6 +146,7 @@ services:
     image: nginx:1.30-alpine
     container_name: fintracker_reverse_proxy
     restart: always
+    mem_limit: 32m
     ports:
       - "80:80"
       - "443:443"

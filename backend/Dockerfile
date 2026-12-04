@@ -16,4 +16,5 @@ COPY --from=build /src/extracted/snapshot-dependencies/ ./
 COPY --from=build /src/extracted/application/ ./
 USER app
 EXPOSE 8080
+ENV JAVA_TOOL_OPTIONS="-XX:+UseSerialGC -XX:MaxRAMPercentage=50 -XX:+ExitOnOutOfMemoryError"
 CMD ["java", "org.springframework.boot.loader.launch.JarLauncher"]

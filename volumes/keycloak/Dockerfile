@@ -1,0 +1,7 @@
+FROM quay.io/keycloak/keycloak:26.8.2
+ENV KC_DB=postgres \
+    KC_HEALTH_ENABLED=true \
+    KC_HTTP_RELATIVE_PATH=/auth \
+    KC_CACHE=local
+RUN /opt/keycloak/bin/kc.sh build
+ENTRYPOINT ["/opt/keycloak/bin/kc.sh"]
