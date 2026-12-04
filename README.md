@@ -293,6 +293,7 @@ docs/           screenshots for this README
 
 ## License
 
-MIT. See [LICENSE](LICENSE). Third-party material in this repository, and
-where the dependencies' licences can be found, is listed in
-[NOTICE.md](NOTICE.md).
+MIT. See [LICENSE](LICENSE). The recurring-transaction model was adapted
+from [BudgetMaster](https://github.com/deadlocker8/BudgetMaster) by Robert
+Goldmann, also MIT. Third-party material in this repository, and where the
+dependencies' licences can be found, is listed in [NOTICE.md](NOTICE.md).
