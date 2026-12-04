@@ -1120,6 +1120,16 @@ test("a fresh user clicks through every page", async ({
     await check("the central tab adds a transaction", page).toHaveURL(A + "/transactions/add", {
       timeout: 30_000
     });
+    await page.goto(A + "/transactions");
+    check(
+      "the tab bar leaves Settings to the user menu",
+      await tabs.getByRole("link").allInnerTexts()
+    ).toEqual(["Home", "Transactions", "", "Recurring", "Budgets"]);
+    await page.getByRole("button", { name: "User menu" }).click();
+    await page.getByRole("link", { name: "Settings" }).click();
+    await check("the user menu opens Settings on a phone", page).toHaveURL(A + "/settings", {
+      timeout: 30_000
+    });
     await page.setViewportSize({ width: 1400, height: 900 });
   });
 
