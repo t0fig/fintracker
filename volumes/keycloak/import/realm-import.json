@@ -28,6 +28,7 @@
   "enabled": true,
   "sslRequired": "external",
   "registrationAllowed": true,
+  "loginTheme": "fintracker",
   "registrationEmailAsUsername": false,
   "rememberMe": false,
   "verifyEmail": false,

@@ -54,6 +54,7 @@ services:
       FINTRACKER_HOST: ${HOST}
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
+      - ./volumes/keycloak/themes/fintracker:/opt/keycloak/themes/fintracker:ro
     networks:
       - reverse-proxy-iam-network
       - api-iam-network

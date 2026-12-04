@@ -14,7 +14,7 @@ export async function register(page: Page, { username, password }: Credentials) 
   await page.goto("/");
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL(/\/auth\/realms\/fintracker\//);
-  await page.getByRole("link", { name: /register/i }).click();
+  await page.getByRole("link", { name: "Create account" }).click();
   for (const [field, value] of [
     ["firstName", "End"],
     ["lastName", "ToEnd"],

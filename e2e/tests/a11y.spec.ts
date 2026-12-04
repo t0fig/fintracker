@@ -69,6 +69,12 @@ test("the main pages have no axe violations, light and dark, desktop and phone",
     await setTheme(theme);
     await page.goto("/");
     await audit(`${theme} landing signed out`);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL(/\/auth\/realms\/fintracker\//);
+    await audit(`${theme} sign in`);
+    await page.getByRole("link", { name: "Create account" }).click();
+    await page.locator("#kc-register-form").waitFor();
+    await audit(`${theme} register`);
   }
 
   await register(page, freshUser("a11y"));
