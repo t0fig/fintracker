@@ -1,7 +1,8 @@
 package me.t0fig.fintracker.service;
 
-import com.itextpdf.html2pdf.HtmlConverter;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.format.DateTimeFormatter;
@@ -21,14 +22,18 @@ import me.t0fig.fintracker.model.Tag;
 import me.t0fig.fintracker.model.Transaction;
 import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
+import org.openpdf.text.pdf.BaseFont;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
+import org.xhtmlrenderer.pdf.ITextRenderer;
 
 @Service
 public class ReportService {
 
   static final int MAX_ROWS = 5000;
+  private static final List<String> FONTS =
+      List.of("/fonts/NotoSans-Regular.ttf", "/fonts/NotoSans-Bold.ttf");
   private static final DateTimeFormatter DISPLAY_DATE =
       DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
   private static final String NONE = "none";
@@ -95,8 +100,27 @@ public class ReportService {
             Function.identity(),
             count -> count == 1 ? "1 time" : count + " times"));
 
+    return renderPdf(templateEngine.process("report.html", context));
+  }
+
+  private static byte[] renderPdf(String html) {
     ByteArrayOutputStream pdf = new ByteArrayOutputStream();
-    HtmlConverter.convertToPdf(templateEngine.process("report.html", context), pdf);
+    ITextRenderer renderer = new ITextRenderer();
+    try {
+      for (String font : FONTS) {
+        renderer
+            .getFontResolver()
+            .addFont(
+                ReportService.class.getResource(font).toExternalForm(),
+                BaseFont.IDENTITY_H,
+                BaseFont.EMBEDDED);
+      }
+    } catch (IOException e) {
+      throw new UncheckedIOException("The report fonts could not be loaded!", e);
+    }
+    renderer.setDocumentFromString(html);
+    renderer.layout();
+    renderer.createPDF(pdf);
     return pdf.toByteArray();
   }
 

@@ -7,7 +7,7 @@ COPY src src
 RUN ./gradlew --no-daemon bootJar
 RUN java -Djarmode=tools -jar build/libs/*.jar extract --layers --launcher --destination extracted
 RUN jlink \
-      --add-modules java.base,java.desktop,java.instrument,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.xml,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.management,jdk.naming.dns,jdk.unsupported,jdk.zipfs \
+      --add-modules java.base,java.desktop,java.instrument,java.management,java.naming,java.net.http,java.prefs,java.scripting,java.security.jgss,java.security.sasl,java.sql,java.xml,jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.management,jdk.naming.dns,jdk.unsupported,jdk.xml.dom,jdk.zipfs \
       --include-locales=en \
       --strip-debug --no-man-pages --no-header-files --compress=zip-6 \
       --output /jre

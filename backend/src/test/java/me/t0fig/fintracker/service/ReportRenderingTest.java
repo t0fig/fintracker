@@ -1,6 +1,7 @@
 package me.t0fig.fintracker.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
@@ -24,6 +25,8 @@ import me.t0fig.fintracker.model.TransactionFilter;
 import me.t0fig.fintracker.model.TransactionType;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openpdf.text.pdf.PdfReader;
+import org.openpdf.text.pdf.parser.PdfTextExtractor;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.IContext;
 
@@ -64,7 +67,7 @@ class ReportRenderingTest {
             .type(TransactionType.INCOME)
             .amount(Money.money(1000))
             .date(LocalDate.of(2026, 3, 1))
-            .memo("<b>x</b> & \"y\"")
+            .memo("<b>x</b> & \"y\" Gəncə Привет")
             .build();
     salary.setId(2L);
 
@@ -89,6 +92,24 @@ class ReportRenderingTest {
   @Test
   void theOutputIsAPdf() {
     assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+  }
+
+  @Test
+  void thePdfHoldsTheRowsAndTotals() throws Exception {
+    String text = new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1);
+
+    assertThat(text)
+        .contains("coffee")
+        .contains("Eating out")
+        .contains("995.50")
+        .contains("Gəncə")
+        .contains("Привет");
+  }
+
+  @Test
+  void noAgplLibraryRendersTheReport() {
+    assertThatThrownBy(() -> Class.forName("com.itextpdf.html2pdf.HtmlConverter"))
+        .isInstanceOf(ClassNotFoundException.class);
   }
 
   @Test

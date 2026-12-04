@@ -52,7 +52,7 @@ dependencies {
     implementation 'com.c4-soft.springaddons:spring-addons-starter-oidc:9.7.1'
     implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
     implementation 'org.thymeleaf:thymeleaf'
-    implementation 'com.itextpdf:html2pdf:6.3.4'
+    implementation 'org.xhtmlrenderer:flying-saucer-pdf:10.8.0'
     implementation 'de.siegmar:fastcsv:3.6.0'
     implementation 'org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1'
     compileOnly 'org.projectlombok:lombok'
