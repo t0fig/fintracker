@@ -13,6 +13,7 @@ describe("sectionOf", () => {
     expect(sectionOf("/a/5/transactions")).toBe("transactions");
     expect(sectionOf("/a/5/recurring/modify/3")).toBe("recurring");
     expect(sectionOf("/a/5/settings?saved=added")).toBe("settings");
+    expect(sectionOf("/a/5/budgets?month=2026-11")).toBe("budgets");
   });
 
   it("has none for Home, other pages or a lookalike segment", () => {

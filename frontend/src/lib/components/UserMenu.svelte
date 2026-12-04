@@ -1,9 +1,12 @@
 <script lang="ts">
-  import { LogOut } from "@lucide/svelte";
+  import { LogOut, Settings } from "@lucide/svelte";
+  import { resolve } from "$app/paths";
   import { page } from "$app/state";
+  import { pageAccount } from "#lib/utils/pageAccount.ts";
   import Menu from "#lib/ui/Menu.svelte";
 
   const name = $derived(page.data.username ?? "Account");
+  const account = $derived(pageAccount());
 </script>
 
 <Menu label="User menu">
@@ -17,6 +20,12 @@
   {/snippet}
   <p class="menu-label">Signed in as <strong class="text-fg">{name}</strong></p>
   <hr />
+  {#if account}
+    <a class="menu-item" href={resolve("/a/[account=integer]/settings", { account })}>
+      <Settings aria-hidden="true" size={16} />
+      Settings
+    </a>
+  {/if}
   <form action="/signout" method="POST">
     <button class="menu-item" type="submit">
       <LogOut aria-hidden="true" size={16} />

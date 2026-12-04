@@ -11,7 +11,7 @@
   const account = $derived(pageAccount());
   const items = $derived(mainNav(account));
   const before = $derived(items.slice(0, 2));
-  const after = $derived(items.slice(2));
+  const after = $derived(items.slice(2, 4));
   const recurring = $derived(sectionOf(page.url.pathname) === "recurring");
   const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>

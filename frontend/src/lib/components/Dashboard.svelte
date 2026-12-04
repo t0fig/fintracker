@@ -9,6 +9,14 @@
   import CategoryIcon from "#lib/ui/CategoryIcon.svelte";
   import PageHeader from "#lib/ui/PageHeader.svelte";
   import {
+    BUDGET_BAR,
+    BUDGET_STATES,
+    BUDGET_TEXT,
+    budgetFill,
+    budgetLabel,
+    budgetState
+  } from "#lib/utils/budgets.ts";
+  import {
     categoryShares,
     compareToLastMonth,
     fromFirstActive,
@@ -162,7 +170,13 @@
         {:else}
           <ul class="mt-3 flex flex-col gap-3">
             {#each shares as line (line.key)}
-              {@const body = `${line.name}, ${money(line.amount)}, ${sharePercent(line.share)}`}
+              {@const limit =
+                line.category?.kind === "expense" ? line.category.monthly_limit : null}
+              {@const budget =
+                limit === null
+                  ? ""
+                  : `, ${BUDGET_STATES[budgetState(line.amount, limit)]}, ${budgetLabel(line.amount, limit, money)} of ${money(limit)}`}
+              {@const body = `${line.name}, ${money(line.amount)}, ${sharePercent(line.share)}${budget}`}
               <li>
                 {#if line.filter}
                   <a
@@ -262,6 +276,8 @@
 </div>
 
 {#snippet share(line: ReturnType<typeof categoryShares>[number])}
+  {@const limit = line.category?.kind === "expense" ? line.category.monthly_limit : null}
+  {@const state = limit === null ? undefined : budgetState(line.amount, limit)}
   <span class="flex items-center gap-3">
     <CategoryIcon category={line.category ?? null} size="sm" />
     <span class="flex-1 truncate font-medium">{line.name}</span>
@@ -270,10 +286,16 @@
   </span>
   <span aria-hidden="true" class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-subtle">
     <span
-      class="block h-full rounded-full"
-      data-color={line.category?.color ?? "slate"}
-      style:background="var(--cat)"
-      style:width="{Math.max(2, line.share * 100)}%"
+      class={["block h-full rounded-full", state ? BUDGET_BAR[state] : "bg-muted"]}
+      style:width="{Math.max(
+        2,
+        (limit === null ? line.share : budgetFill(line.amount, limit)) * 100
+      )}%"
     ></span>
   </span>
+  {#if limit !== null && state}
+    <span class={["mt-1 block text-xs", BUDGET_TEXT[state]]}>
+      {BUDGET_STATES[state]} · {budgetLabel(line.amount, limit, money)} of {money(limit)}
+    </span>
+  {/if}
 {/snippet}

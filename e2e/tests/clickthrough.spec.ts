@@ -143,6 +143,7 @@ test("a fresh user clicks through every page", async ({
   for (const [label, path, heading] of [
     ["Transactions", "/transactions", "Transactions"],
     ["Recurring", "/recurring", "Recurring"],
+    ["Budgets", "/budgets", "Budgets"],
     ["Settings", "/settings", "Settings"]
   ]) {
     await step(`nav ${label}`, async () => {
@@ -1238,6 +1239,42 @@ test("a fresh user clicks through every page", async ({
       await nojs.getByText("No script tea").locator("xpath=ancestor::li[1]").innerText()
     ).toMatch(/#tea/);
     await plain.close();
+  });
+
+  await step("budgets", async () => {
+    await page.goto(A + "/settings");
+    await page.getByRole("link", { name: "Edit Eating out" }).click();
+    await page.waitForURL(/\/settings\/categories\/\d+/);
+    await page.getByLabel("Monthly limit").fill("10");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.waitForURL(/\/settings(\?|#|$)/);
+    await page.goto(A + "/transactions/add");
+    await page.locator('input[name="amount"]').fill("9");
+    await page.locator('input[name="payee"]').fill("Lunch");
+    const eatingOut = await page
+      .locator('select[name="category_id"] option', { hasText: "Eating out" })
+      .getAttribute("value");
+    await page.locator('select[name="category_id"]').selectOption(eatingOut ?? "");
+    await page.getByRole("main").getByRole("button", { name: "Add transaction" }).click();
+    await page.waitForURL(/\/transactions(\?|$)/);
+    await page.goto(A);
+    await check(
+      "Home shows a limited category against its budget",
+      page.getByRole("link", { name: /^Eating out, / })
+    ).toHaveAttribute(
+      "aria-label",
+      /Close to the limit, \$1\.00 left of \$10\.00, show transactions$/
+    );
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Budgets" }).click();
+    await page.waitForURL(A + "/budgets");
+    await check(
+      "the Budgets page lists the limit with its state in words",
+      page.getByRole("link", { name: /^Eating out, / })
+    ).toContainText("Close to the limit · $1.00 left", { useInnerText: true });
+    await check(
+      "spending categories without a limit are offered one",
+      page.getByRole("link", { name: /Groceries/ }).filter({ hasText: "Set a limit" })
+    ).toHaveCount(1);
   });
 
   await step("sign out and back in", async () => {

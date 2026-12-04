@@ -1,4 +1,4 @@
-export const SECTIONS = ["transactions", "import", "recurring", "settings"] as const;
+export const SECTIONS = ["transactions", "import", "recurring", "budgets", "settings"] as const;
 
 export type Section = (typeof SECTIONS)[number];
 

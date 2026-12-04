@@ -10,6 +10,7 @@ const PAGES = [
   "/transactions/add",
   "/recurring",
   "/recurring/add",
+  "/budgets",
   "/import",
   "/accounts",
   "/accounts/new",

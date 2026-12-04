@@ -4,8 +4,8 @@
   import { navCurrent } from "#lib/utils/nav.ts";
   import { pageAccount } from "#lib/utils/pageAccount.ts";
 
-  const [home, transactions, recurring, settings] = $derived(mainNav(pageAccount()));
-  const main = $derived([home, transactions, recurring]);
+  const [home, transactions, recurring, budgets, settings] = $derived(mainNav(pageAccount()));
+  const main = $derived([home, transactions, recurring, budgets]);
   const shown = $derived(navigating.to?.url.pathname ?? page.url.pathname);
 </script>
 
