@@ -561,6 +561,7 @@ export interface components {
             id?: number;
             /** @enum {string} */
             kind: "income" | "expense" | "transfer";
+            monthly_limit?: number | null;
             name: string;
             /** Format: int32 */
             position?: number;

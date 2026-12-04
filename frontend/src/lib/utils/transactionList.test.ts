@@ -32,7 +32,8 @@ const category = (id: number, name: string, kind: Category["kind"]): Category =>
   kind,
   color: "slate",
   icon: "x",
-  position: id
+  position: id,
+  monthly_limit: null
 });
 const groceries = category(1, "Groceries", "expense");
 const salary = category(2, "Salary", "income");

@@ -15,7 +15,8 @@ const category = (id: number, name: string): Category => ({
   kind: "expense",
   color: "slate",
   icon: "x",
-  position: id
+  position: id,
+  monthly_limit: null
 });
 
 describe("categoryShares", () => {

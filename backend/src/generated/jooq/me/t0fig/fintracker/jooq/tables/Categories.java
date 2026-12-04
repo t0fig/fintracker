@@ -4,6 +4,7 @@
 package me.t0fig.fintracker.jooq.tables;
 
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
@@ -102,6 +103,11 @@ public class Categories extends TableImpl<CategoriesRecord> {
      * The column <code>categories.position</code>.
      */
     public final TableField<CategoriesRecord, Integer> POSITION = createField(DSL.name("position"), SQLDataType.INTEGER.nullable(false), this, "");
+
+    /**
+     * The column <code>categories.monthly_limit</code>.
+     */
+    public final TableField<CategoriesRecord, BigDecimal> MONTHLY_LIMIT = createField(DSL.name("monthly_limit"), SQLDataType.NUMERIC(19, 2), this, "");
 
     private Categories(Name alias, Table<CategoriesRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
@@ -224,7 +230,8 @@ public class Categories extends TableImpl<CategoriesRecord> {
     @Override
     public List<Check<CategoriesRecord>> getChecks() {
         return Arrays.asList(
-            Internal.createCheck(this, DSL.name("categories_kind_check"), "(((kind)::text = ANY ((ARRAY['INCOME'::character varying, 'EXPENSE'::character varying, 'TRANSFER'::character varying])::text[])))", true)
+            Internal.createCheck(this, DSL.name("categories_kind_check"), "(((kind)::text = ANY ((ARRAY['INCOME'::character varying, 'EXPENSE'::character varying, 'TRANSFER'::character varying])::text[])))", true),
+            Internal.createCheck(this, DSL.name("ck_categories_monthly_limit"), "((monthly_limit > (0)::numeric))", true)
         );
     }
 

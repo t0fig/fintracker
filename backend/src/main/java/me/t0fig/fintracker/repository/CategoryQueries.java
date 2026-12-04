@@ -68,6 +68,7 @@ public class CategoryQueries {
         .set(CATEGORIES.COLOR, category.getColor())
         .set(CATEGORIES.ICON, category.getIcon())
         .set(CATEGORIES.POSITION, position)
+        .set(CATEGORIES.MONTHLY_LIMIT, category.getMonthlyLimit())
         .returning(CATEGORIES.ID)
         .fetchSingle(CATEGORIES.ID);
   }
@@ -80,6 +81,7 @@ public class CategoryQueries {
         .set(CATEGORIES.COLOR, category.getColor())
         .set(CATEGORIES.ICON, category.getIcon())
         .set(CATEGORIES.POSITION, category.getPosition())
+        .set(CATEGORIES.MONTHLY_LIMIT, category.getMonthlyLimit())
         .where(CATEGORIES.ID.eq(category.getId()))
         .execute();
   }
@@ -109,6 +111,7 @@ public class CategoryQueries {
             record.getIcon(),
             record.getPosition());
     category.setId(record.getId());
+    category.setMonthlyLimit(record.getMonthlyLimit());
     return category;
   }
 }

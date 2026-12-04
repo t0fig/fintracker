@@ -95,6 +95,21 @@ class CategoryServiceIT extends AbstractPostgresIT {
   }
 
   @Test
+  void aMonthlyLimitIsStoredAndCanBeCleared() {
+    Category limited = pets(null);
+    limited.setMonthlyLimit(money(400));
+    Long id = categoryService.add(account(), limited);
+
+    assertThat(categoryService.getByIdAndAccount(id, account()).getMonthlyLimit())
+        .isEqualTo(money(400));
+
+    transactions.executeWithoutResult(
+        status -> categoryService.updateByIdAndAccount(id, account(), pets(null)));
+
+    assertThat(categoryService.getByIdAndAccount(id, account()).getMonthlyLimit()).isNull();
+  }
+
+  @Test
   void aDuplicateNameIsRejected() {
     assertThatThrownBy(() ->
             categoryService.add(

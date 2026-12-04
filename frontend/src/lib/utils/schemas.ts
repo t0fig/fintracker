@@ -54,27 +54,46 @@ const currency = zfd.text(
 
 export const accountSchema = zfd.formData({ name: name("Name"), currency });
 
-export const categorySchema = zfd.formData({
-  name: name("Name"),
-  group: zfd.text(
-    z
-      .string()
-      .trim()
-      .max(MAX_TEXT, { error: tooLong("Group") })
-      .default("")
-      .transform((group) => group || DEFAULT_GROUP)
-  ),
-  kind: zfd.text(z.enum(["income", "expense", "transfer"], { error: "Choose what it counts as." })),
-  color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Choose a color." })),
-  icon: zfd.text(
-    z
-      .string()
-      .trim()
-      .max(MAX_ICON, { error: "Use one emoji for the icon." })
-      .default("")
-      .transform((icon) => icon || DEFAULT_ICON)
-  )
-});
+export const categorySchema = zfd
+  .formData({
+    name: name("Name"),
+    group: zfd.text(
+      z
+        .string()
+        .trim()
+        .max(MAX_TEXT, { error: tooLong("Group") })
+        .default("")
+        .transform((group) => group || DEFAULT_GROUP)
+    ),
+    kind: zfd.text(
+      z.enum(["income", "expense", "transfer"], { error: "Choose what it counts as." })
+    ),
+    color: zfd.text(z.enum(CATEGORY_COLORS, { error: "Choose a color." })),
+    icon: zfd.text(
+      z
+        .string()
+        .trim()
+        .max(MAX_ICON, { error: "Use one emoji for the icon." })
+        .default("")
+        .transform((icon) => icon || DEFAULT_ICON)
+    ),
+    monthly_limit: zfd.text(
+      z
+        .string()
+        .optional()
+        .transform((value, context) => {
+          if (value === undefined || value.trim() === "") return null;
+          const parsed = parseAmount(value);
+          if (typeof parsed === "number") return parsed;
+          context.addIssue({ code: "custom", message: parsed.error });
+          return z.NEVER;
+        })
+    )
+  })
+  .transform((category) => ({
+    ...category,
+    monthly_limit: category.kind === "expense" ? category.monthly_limit : null
+  }));
 
 const amount = zfd.text(
   z.string({ error: "Enter an amount." }).transform((value, context) => {

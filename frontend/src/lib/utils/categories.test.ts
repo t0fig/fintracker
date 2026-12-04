@@ -13,7 +13,16 @@ const category = (
   group: string,
   position: number,
   kind: Category["kind"] = "expense"
-): Category => ({ id, name, group, kind, color: "slate", icon: "x", position });
+): Category => ({
+  id,
+  name,
+  group,
+  kind,
+  color: "slate",
+  icon: "x",
+  position,
+  monthly_limit: null
+});
 
 const salary = category(1, "Salary", "Income", 0, "income");
 const rent = category(2, "Rent", "Housing", 1);

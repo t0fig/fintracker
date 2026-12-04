@@ -182,9 +182,21 @@ describe("accountSchema", () => {
 
 describe("categorySchema", () => {
   const valid = { name: "Pets", group: "Other", kind: "expense", color: "teal", icon: "🐾" };
+  const parsed = { ...valid, monthly_limit: null };
 
   it("accepts a palette colour and an emoji", () => {
-    expect(categorySchema.parse(form(valid))).toEqual(valid);
+    expect(categorySchema.parse(form(valid))).toEqual(parsed);
+  });
+
+  it("reads a monthly limit for spending only, and blank as none", () => {
+    expect(categorySchema.parse(form({ ...valid, monthly_limit: "400" })).monthly_limit).toBe(400);
+    expect(categorySchema.parse(form({ ...valid, monthly_limit: " " })).monthly_limit).toBeNull();
+    expect(
+      categorySchema.parse(form({ ...valid, kind: "income", monthly_limit: "50" })).monthly_limit
+    ).toBeNull();
+    expect(issues(categorySchema.safeParse(form({ ...valid, monthly_limit: "lots" })))).toEqual([
+      ["monthly_limit", "Enter an amount, like 12.50."]
+    ]);
   });
 
   it("accepts the transfer kind and nothing else beyond income and expense", () => {
@@ -202,7 +214,7 @@ describe("categorySchema", () => {
 
   it("files a category without an icon or group under the defaults", () => {
     expect(categorySchema.parse(form({ ...valid, group: " ", icon: "" }))).toEqual({
-      ...valid,
+      ...parsed,
       group: "Other",
       icon: "🏷️"
     });

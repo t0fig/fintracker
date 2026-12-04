@@ -16,6 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.c4_soft.springaddons.security.oauth2.test.webmvc.AutoConfigureAddonsWebmvcResourceServerSecurity;
+import java.math.BigDecimal;
 import java.util.List;
 import me.t0fig.fintracker.config.ClockConfig;
 import me.t0fig.fintracker.exception.NotFoundException;
@@ -26,6 +27,7 @@ import me.t0fig.fintracker.model.CategoryKind;
 import me.t0fig.fintracker.service.CategoryService;
 import me.t0fig.fintracker.service.RepetitionService;
 import me.t0fig.fintracker.service.UserService;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -99,6 +101,51 @@ class CategoryControllerTest {
     assertThat(created.getValue().getKind()).isEqualTo(CategoryKind.EXPENSE);
     assertThat(created.getValue().getColor()).isEqualTo(CategoryColor.TEAL);
     assertThat(created.getValue().getPosition()).isNull();
+  }
+
+  @Test
+  void aMonthlyLimitIsRoundedToCentsAndListed() throws Exception {
+    ArgumentCaptor<Category> created = ArgumentCaptor.forClass(Category.class);
+    when(categoryService.add(eq(account), created.capture())).thenReturn(9L);
+
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/categories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(PETS.replace("}", ", \"monthly_limit\": 400.005}"))
+                .with(bearer()))
+        .andExpect(status().isCreated());
+
+    assertThat(created.getValue().getMonthlyLimit()).isEqualTo(new BigDecimal("400.01"));
+    when(categoryService.getAllByAccount(account)).thenReturn(List.of(created.getValue()));
+    mockMvc
+        .perform(get("/api/v1/accounts/1/categories").with(bearer()))
+        .andExpect(jsonPath("$[0].monthly_limit").value(400.01));
+  }
+
+  @Test
+  void onlyASpendingCategoryCanHaveAMonthlyLimit() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/categories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(PETS.replace("expense", "income").replace("}", ", \"monthly_limit\": 50}"))
+                .with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            jsonPath("$.detail").value("Only a spending category can have a monthly limit!"));
+  }
+
+  @Test
+  void aMonthlyLimitMustBeLessThanTheAmountCap() throws Exception {
+    mockMvc
+        .perform(
+            post("/api/v1/accounts/1/categories")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(PETS.replace("}", ", \"monthly_limit\": 999999999.995}"))
+                .with(bearer()))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.detail").value(Matchers.containsString("less than 1000000000")));
   }
 
   @Test

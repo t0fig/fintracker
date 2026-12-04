@@ -4,6 +4,8 @@
 package me.t0fig.fintracker.jooq.tables.records;
 
 
+import java.math.BigDecimal;
+
 import me.t0fig.fintracker.jooq.tables.Categories;
 import me.t0fig.fintracker.model.CategoryColor;
 import me.t0fig.fintracker.model.CategoryKind;
@@ -132,6 +134,20 @@ public class CategoriesRecord extends UpdatableRecordImpl<CategoriesRecord> {
         return (Integer) get(7);
     }
 
+    /**
+     * Setter for <code>categories.monthly_limit</code>.
+     */
+    public void setMonthlyLimit(BigDecimal value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>categories.monthly_limit</code>.
+     */
+    public BigDecimal getMonthlyLimit() {
+        return (BigDecimal) get(8);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -155,7 +171,7 @@ public class CategoriesRecord extends UpdatableRecordImpl<CategoriesRecord> {
     /**
      * Create a detached, initialised CategoriesRecord
      */
-    public CategoriesRecord(Long id, Long accountId, String name, String groupName, CategoryKind kind, CategoryColor color, String icon, Integer position) {
+    public CategoriesRecord(Long id, Long accountId, String name, String groupName, CategoryKind kind, CategoryColor color, String icon, Integer position, BigDecimal monthlyLimit) {
         super(Categories.CATEGORIES);
 
         setId(id);
@@ -166,6 +182,7 @@ public class CategoriesRecord extends UpdatableRecordImpl<CategoriesRecord> {
         setColor(color);
         setIcon(icon);
         setPosition(position);
+        setMonthlyLimit(monthlyLimit);
         resetTouchedOnNotNull();
     }
 }

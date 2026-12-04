@@ -34,6 +34,8 @@
   let name = $state(String(initial.name ?? ""));
   // svelte-ignore state_referenced_locally
   let group = $state(String(initial.group ?? ""));
+  // svelte-ignore state_referenced_locally
+  let limit = $state(String(initial.monthly_limit ?? ""));
 
   const pick = (event: MouseEvent & { currentTarget: HTMLButtonElement }, emoji: string) => {
     icon = emoji;
@@ -137,6 +139,25 @@
           : "Counted in Spending."}
     </p>
   </div>
+  {#if kind === "expense"}
+    <label>
+      <span class="field-label">Monthly limit</span>
+      <input
+        aria-describedby="{id}-limit-hint{error('monthly_limit') ? ` ${id}-limit` : ''}"
+        aria-invalid={Boolean(error("monthly_limit"))}
+        bind:value={limit}
+        class="input w-full"
+        inputmode="decimal"
+        name="monthly_limit"
+        placeholder="None"
+        type="text"
+      />
+      <span class="text-xs text-muted" id="{id}-limit-hint">
+        Budgets compare each month's spending with it. Leave it blank for none.
+      </span>
+      <FieldMessage id="{id}-limit" message={error("monthly_limit")} />
+    </label>
+  {/if}
   <fieldset class="sm:col-span-2">
     <legend class="field-label">Color</legend>
     <div class="flex flex-wrap gap-2">

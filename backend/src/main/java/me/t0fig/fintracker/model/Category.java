@@ -1,5 +1,6 @@
 package me.t0fig.fintracker.model;
 
+import java.math.BigDecimal;
 import java.util.List;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -28,6 +29,8 @@ public class Category {
   private String icon;
 
   private Integer position;
+
+  private BigDecimal monthlyLimit;
 
   public Category(
       @NonNull String name,
@@ -88,13 +91,14 @@ public class Category {
     kind = changes.kind;
     color = changes.color;
     icon = changes.icon;
+    monthlyLimit = changes.monthlyLimit;
     if (changes.position != null) {
       position = changes.position;
     }
   }
 
   public CategoryDTO toDTO() {
-    return new CategoryDTO(id, name, groupName, kind, color, icon, position);
+    return new CategoryDTO(id, name, groupName, kind, color, icon, position, monthlyLimit);
   }
 
   @Override

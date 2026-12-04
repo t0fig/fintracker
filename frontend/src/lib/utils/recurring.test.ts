@@ -70,7 +70,8 @@ describe("monthlyTotals", () => {
     kind: "transfer",
     color: "blue",
     icon: "x",
-    position: 0
+    position: 0,
+    monthly_limit: null
   };
 
   it("brings every frequency to a month and leaves out ended and transfer ones", () => {

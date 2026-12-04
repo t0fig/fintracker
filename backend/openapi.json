@@ -2102,6 +2102,11 @@
             "type" : "string",
             "enum" : [ "income", "expense", "transfer" ]
           },
+          "monthly_limit" : {
+            "type" : [ "number", "null" ],
+            "exclusiveMaximum" : 9.99999999995E8,
+            "minimum" : 0.005
+          },
           "name" : {
             "type" : "string",
             "maxLength" : 255,
