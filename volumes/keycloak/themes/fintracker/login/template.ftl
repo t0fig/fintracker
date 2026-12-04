@@ -1,3 +1,4 @@
+<#-- Modified from Keycloak 26.8.2, theme/base/login/template.ftl, Apache-2.0. See ../NOTICE.md. -->
 <#import "footer.ftl" as loginFooter>
 <#macro registrationLayout bodyClass="" displayInfo=false displayMessage=true displayRequiredFields=false>
 <!DOCTYPE html>

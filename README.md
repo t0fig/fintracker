@@ -118,7 +118,7 @@ frontend is a confidential OIDC client using
 | Frontend | SvelteKit 3, Svelte 5, TypeScript, Tailwind 4 |
 | Auth | Keycloak 26, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
-| Reports | Thymeleaf rendered to PDF with iText 9 |
+| Reports | Thymeleaf rendered to PDF with Flying Saucer and OpenPDF |
 | Runtime | Docker Compose behind nginx |
 
 ## Running locally
@@ -293,6 +293,6 @@ docs/           screenshots for this README
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The PDF reports use iText, which is licensed
-under the AGPL-3.0, so a deployment that includes the report feature is
-subject to the AGPL as well.
+MIT. See [LICENSE](LICENSE). Third-party material in this repository, and
+where the dependencies' licences can be found, is listed in
+[NOTICE.md](NOTICE.md).
