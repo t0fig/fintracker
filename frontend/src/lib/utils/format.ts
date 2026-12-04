@@ -26,6 +26,15 @@ export const formatMoney = (amount: number, currency: string, type?: Transaction
 export const formatSigned = (value: number, currency: string): string =>
   moneyFormat(currency, true).format(value);
 
+export const formatCompact = (amount: number, currency: string): string =>
+  new Intl.NumberFormat(LOCALE, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+    notation: "compact",
+    maximumFractionDigits: 1
+  }).format(amount);
+
 const utcDay = (iso: string) => Date.parse(`${iso}T00:00:00Z`);
 
 const dayFormat = new Intl.DateTimeFormat(LOCALE, {

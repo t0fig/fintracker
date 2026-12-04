@@ -2,11 +2,32 @@ import { describe, expect, it } from "vitest";
 import type { Category } from "#lib/api.ts";
 import {
   categoryShares,
+  chartScale,
   compareToLastMonth,
   fromFirstActive,
   sameDayLastMonth,
   sharePercent
 } from "#lib/utils/dashboard.ts";
+
+const month = (income: number, spending: number) => ({ month: "2026-11", income, spending });
+
+describe("chartScale", () => {
+  it("scales to the largest month when no month dwarfs the rest", () => {
+    expect(chartScale([month(100, 50), month(300, 280)])).toEqual({ peak: 300, capped: false });
+  });
+
+  it("stops at one and a half times the next month when one is more than three times it", () => {
+    expect(chartScale([month(100, 50), month(1_200_000, 90), month(0, 200)])).toEqual({
+      peak: 300,
+      capped: true
+    });
+  });
+
+  it("never scales to zero", () => {
+    expect(chartScale([month(0, 0)])).toEqual({ peak: 1, capped: false });
+    expect(chartScale([month(500, 0)])).toEqual({ peak: 500, capped: false });
+  });
+});
 
 const category = (id: number, name: string): Category => ({
   id,

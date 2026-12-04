@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
+import { formatCompact, formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
+
+describe("formatCompact", () => {
+  it("shortens large amounts to one decimal", () => {
+    expect(formatCompact(1_234_567, "USD")).toBe("$1.2M");
+    expect(formatCompact(950, "EUR")).toBe("€950");
+  });
+});
 
 describe("formatMoney", () => {
   it("formats in the account's currency with grouping and two decimals", () => {

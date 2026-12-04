@@ -63,6 +63,14 @@ export const sameDayLastMonth = (today: string): { start: string; end: string } 
 export const sharePercent = (share: number): string =>
   share > 0 && share < 0.005 ? "<1%" : `${Math.round(share * 100)}%`;
 
+export const chartScale = (months: MonthTotal[]): { peak: number; capped: boolean } => {
+  const [top = 0, next = 0] = months
+    .map((month) => Math.max(month.income, month.spending))
+    .sort((a, b) => b - a);
+  if (next > 0 && top > 3 * next) return { peak: 1.5 * next, capped: true };
+  return { peak: Math.max(1, top), capped: false };
+};
+
 export const fromFirstActive = (months: MonthTotal[], minimum = 3): MonthTotal[] => {
   const first = months.findIndex((month) => month.income > 0 || month.spending > 0);
   if (first === -1) return months;
