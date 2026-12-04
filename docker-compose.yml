@@ -56,7 +56,6 @@ services:
       JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=25
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
-      - ./volumes/keycloak/themes/fintracker:/opt/keycloak/themes/fintracker:ro
     networks:
       - reverse-proxy-iam-network
       - api-iam-network

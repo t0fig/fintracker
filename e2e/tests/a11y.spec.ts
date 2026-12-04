@@ -73,6 +73,15 @@ test("the main pages have no axe violations, light and dark, desktop and phone",
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL(/\/auth\/realms\/fintracker\//);
     await audit(`${theme} sign in`);
+    expect
+      .soft(
+        await page
+          .locator(".kc-card")
+          .evaluate((card) => getComputedStyle(card).borderRadius)
+          .catch(() => "no card"),
+        `${theme} sign in uses the app's theme`
+      )
+      .toBe("14px");
     await page.getByRole("link", { name: "Create account" }).click();
     await page.locator("#kc-register-form").waitFor();
     await audit(`${theme} register`);
