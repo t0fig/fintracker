@@ -5,11 +5,11 @@ category, set monthly budgets, import your bank's CSV statement, schedule
 recurring transactions, and export to CSV or a generated PDF report. Works on
 phone and desktop, light or dark.
 
-![Home: the month's spending, income and net, spending by category against its budget, and six months of income and spending](docs/screenshots/home-light.jpg)
+![Home: the month's net as the main figure beside spending and income, six months of income and spending, and spending by category against its budget](docs/screenshots/home-light.jpg)
 
 <table>
   <tr>
-    <td width="50%"><img alt="Budgets in dark mode: each limited category with a bar and its state written out, on track, close to the limit or over" src="docs/screenshots/budgets-dark.jpg"></td>
+    <td width="50%"><img alt="Budgets in dark mode: each limited category with a bar and what is left, naming the categories close to or over their limit" src="docs/screenshots/budgets-dark.jpg"></td>
     <td width="50%"><img alt="Bank import check step: rows that will be added with their guessed category, and the rows that were skipped with the reason" src="docs/screenshots/import-check-light.jpg"></td>
   </tr>
   <tr>
