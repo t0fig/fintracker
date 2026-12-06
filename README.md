@@ -5,16 +5,16 @@ category, set monthly budgets, import your bank's CSV statement, schedule
 recurring transactions, and export to CSV or a generated PDF report. Works on
 phone and desktop, light or dark.
 
-![Home: the month's net as the main figure beside spending and income, six months of income and spending, and spending by category against its budget](docs/screenshots/home-light.jpg)
+![Home: the month's net as the main figure beside spending and income, and six months of income and spending](docs/screenshots/home-light.png)
 
 <table>
   <tr>
-    <td width="50%"><img alt="Budgets in dark mode: each limited category with a bar and what is left, naming the categories close to or over their limit" src="docs/screenshots/budgets-dark.jpg"></td>
-    <td width="50%"><img alt="Bank import check step: rows that will be added with their guessed category, and the rows that were skipped with the reason" src="docs/screenshots/import-check-light.jpg"></td>
+    <td width="50%"><img alt="Budgets in dark mode: each limited category with a bar and what is left, naming the categories close to or over their limit" src="docs/screenshots/budgets-dark.png"></td>
+    <td width="50%"><img alt="Bank import check step: rows that will be added with their guessed category, and the rows that were skipped with the reason" src="docs/screenshots/import-check-light.png"></td>
   </tr>
   <tr>
-    <td width="50%"><img alt="The sign-in page, served by Keycloak in the app's own design" src="docs/screenshots/sign-in-light.jpg"></td>
-    <td width="50%" align="center"><img alt="Home on a phone in dark mode, with the tab bar" src="docs/screenshots/home-phone-dark.jpg" width="45%"></td>
+    <td width="50%"><img alt="The sign-in page, served by Keycloak in the app's own design" src="docs/screenshots/sign-in-light.png"></td>
+    <td width="50%" align="center"><img alt="Home on a phone in dark mode, with the tab bar" src="docs/screenshots/home-phone-dark.png" width="45%"></td>
   </tr>
 </table>
 
