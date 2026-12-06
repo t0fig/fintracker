@@ -48,6 +48,11 @@ memory, behind an opaque session cookie.
   below a bank's preamble, guesses columns, date formats and decimal commas,
   lists rows it cannot read with the reason instead of failing the file, skips
   duplicates, and remembers each bank's setup.
+- **A demo without admin rights.** "Try the demo" signs a visitor in to a
+  private, seeded account for two hours, with no form. The seats are fixed
+  Keycloak users, so no service can create, reset or delete accounts in
+  Keycloak; the API admits a seat only on an active lease bound to the
+  visitor's session, and deletes its data when the lease ends.
 
 ## Features
 
@@ -162,6 +167,7 @@ imported before the custom sign-in pages keeps Keycloak's own; choose the
 | `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the frontend's public origin |
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
 | `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
+| `KEYCLOAK_DEMO_CLIENT_SECRET`, `DEMO_USER_PASSWORD` | The demo's client secret and its seats' password, read by Keycloak and the frontend. Generate both, for example with `openssl rand -hex 32`, and give the password an upper-case letter and a symbol too, to fit the realm's password policy |
 | `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Login that owns the application database, `fintracker_db` |
 | `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Login that owns the Keycloak database, `keycloak_db` |
 | `DATABASE_ADMIN_USER`, `DATABASE_ADMIN_PASSWORD` | Superuser of the one PostgreSQL server. Neither application uses it |
