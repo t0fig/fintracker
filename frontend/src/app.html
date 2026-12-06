@@ -8,6 +8,10 @@
       const stored = localStorage.getItem("theme");
       const dark = stored ? stored === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
       document.documentElement.classList.toggle("dark", dark);
+      document.documentElement.classList.toggle(
+        "nav-collapsed",
+        localStorage.getItem("nav") === "collapsed"
+      );
     </script>
     %sveltekit.head%
   </head>

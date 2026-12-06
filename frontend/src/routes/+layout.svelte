@@ -5,6 +5,7 @@
   import { resolve } from "$app/paths";
   import AccountSwitcher from "#lib/components/AccountSwitcher.svelte";
   import Sidebar from "#lib/components/Sidebar.svelte";
+  import SidebarToggle from "#lib/components/SidebarToggle.svelte";
   import TabBar from "#lib/components/TabBar.svelte";
   import ThemeToggle from "#lib/components/ThemeToggle.svelte";
   import DialogHost from "#lib/components/DialogHost.svelte";
@@ -45,7 +46,8 @@
   </a>
   {#if signedIn}
     <aside
-      class="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto border-r border-line bg-surface lg:block"
+      class="sidebar sticky top-0 hidden h-screen shrink-0 overflow-x-hidden overflow-y-auto border-r border-line bg-surface lg:block"
+      id="sidebar"
     >
       <Sidebar />
     </aside>
@@ -54,6 +56,9 @@
     <header
       class="sticky top-0 z-10 flex h-14 items-center gap-2 border-b border-line bg-surface/90 px-4 backdrop-blur"
     >
+      {#if signedIn}
+        <SidebarToggle />
+      {/if}
       <a
         class={["flex items-center gap-2 text-base font-bold", signedIn && "lg:hidden"]}
         href={page.data.activeAccount
