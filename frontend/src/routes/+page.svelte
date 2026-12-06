@@ -86,20 +86,20 @@
 
   <figure class="overflow-hidden rounded-card border border-line shadow-xl">
     <img
-      alt="The Home page: this month's spending by category, income and spending by month, and what is coming up."
+      alt="The Home page: this month's net beside spending and income, and income and spending by month."
       class="w-full dark:hidden"
       height="760"
       loading="lazy"
       src="/landing/dashboard-light.jpg"
-      width="1024"
+      width="896"
     />
     <img
-      alt="The Home page: this month's spending by category, income and spending by month, and what is coming up."
+      alt="The Home page: this month's net beside spending and income, and income and spending by month."
       class="hidden w-full dark:block"
       height="760"
       loading="lazy"
       src="/landing/dashboard-dark.jpg"
-      width="1024"
+      width="896"
     />
   </figure>
 
