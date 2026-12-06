@@ -84,24 +84,29 @@
     {/if}
   </section>
 
-  <figure class="overflow-hidden rounded-card border border-line shadow-xl">
-    <img
-      alt="The Home page: this month's net beside spending and income, and income and spending by month."
-      class="w-full dark:hidden"
-      height="760"
-      loading="lazy"
-      src="/landing/dashboard-light.jpg"
-      width="896"
-    />
-    <img
-      alt="The Home page: this month's net beside spending and income, and income and spending by month."
-      class="hidden w-full dark:block"
-      height="760"
-      loading="lazy"
-      src="/landing/dashboard-dark.jpg"
-      width="896"
-    />
-  </figure>
+  {#if page.data.demoEnabled}
+    <form action="/demo" method="POST">
+      <button
+        aria-label="Open the live demo"
+        class="group relative block w-full cursor-pointer overflow-hidden rounded-card border border-line shadow-xl transition-[translate,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+        type="submit"
+      >
+        {@render preview("")}
+        <span
+          aria-hidden="true"
+          class="btn btn-primary btn-sm pointer-events-none absolute right-4 bottom-4 shadow-lg"
+        >
+          Try it live
+        </span>
+      </button>
+    </form>
+  {:else}
+    <figure class="overflow-hidden rounded-card border border-line shadow-xl">
+      {@render preview(
+        "The Home page: this month's net beside spending and income, and income and spending by month."
+      )}
+    </figure>
+  {/if}
 
   <section aria-label="Features" class="grid grid-cols-1 gap-4 sm:grid-cols-2">
     {#each features as feature (feature.title)}
@@ -124,3 +129,22 @@
     <a class="underline" href="/third-party-licenses.md" rel="external">Third-party licenses</a>
   </p>
 </div>
+
+{#snippet preview(alt: string)}
+  <img
+    {alt}
+    class="block w-full dark:hidden"
+    height="510"
+    loading="lazy"
+    src="/landing/dashboard-light.jpg"
+    width="896"
+  />
+  <img
+    {alt}
+    class="hidden w-full dark:block"
+    height="510"
+    loading="lazy"
+    src="/landing/dashboard-dark.jpg"
+    width="896"
+  />
+{/snippet}

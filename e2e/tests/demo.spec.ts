@@ -6,6 +6,10 @@ test("a visitor starts a private demo, finds a year of data and ends it", async 
   const { check, summary } = checklist();
 
   await page.goto("/");
+  await check(
+    "the landing preview is a button that starts the demo",
+    page.locator('form[action="/demo"]').getByRole("button", { name: "Open the live demo" })
+  ).toBeVisible();
   await page.getByRole("button", { name: "Try the demo" }).click();
   await page.waitForURL(/\/a\/\d+$/, { timeout: 30_000 });
   const home = page.url();
