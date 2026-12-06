@@ -116,21 +116,23 @@
       {/each}
     </div>
   </div>
-  <table class="sr-only">
-    <caption>Income and spending per month</caption>
-    <thead>
-      <tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Spending</th></tr>
-    </thead>
-    <tbody>
-      {#each months as month (month.month)}
-        <tr>
-          <th scope="row">{label(month.month)}</th>
-          <td>{formatMoney(month.income, currency)}</td>
-          <td>{formatMoney(month.spending, currency)}</td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
+  <div class="sr-only">
+    <table>
+      <caption>Income and spending per month</caption>
+      <thead>
+        <tr><th scope="col">Month</th><th scope="col">Income</th><th scope="col">Spending</th></tr>
+      </thead>
+      <tbody>
+        {#each months as month (month.month)}
+          <tr>
+            <th scope="row">{label(month.month)}</th>
+            <td>{formatMoney(month.income, currency)}</td>
+            <td>{formatMoney(month.spending, currency)}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
 </figure>
 
 {#snippet bar(value: number, x: number, fill: string)}

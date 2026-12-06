@@ -826,7 +826,7 @@ test("a fresh user clicks through every page", async ({
     ).toHaveCount(1);
     await check(
       "the chart starts at the first month with money, with a table for screen readers",
-      page.locator("table.sr-only tbody tr")
+      page.locator(".sr-only table tbody tr")
     ).toHaveCount(3);
     await page
       .getByRole("link", { name: /^Uncategorized, \$803\.80, 100%, show transactions$/ })

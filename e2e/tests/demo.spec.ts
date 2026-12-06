@@ -41,6 +41,14 @@ test("a visitor starts a private demo, finds a year of data and ends it", async 
       `${theme} demo Home has no axe violations`,
       violations.map((v) => `${v.id} | ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)
     ).toEqual([]);
+    check(
+      `${theme} demo Home hides no table with sr-only, whose clip leaves its caption painted`,
+      await page.evaluate(() =>
+        [...document.querySelectorAll(".sr-only")]
+          .filter((el) => getComputedStyle(el).display.includes("table"))
+          .map((el) => el.textContent?.trim().slice(0, 40))
+      )
+    ).toEqual([]);
   }
 
   await banner.getByRole("button", { name: "End demo" }).click();
