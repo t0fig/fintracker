@@ -5,6 +5,7 @@ map $request_method $login_key {
   default "";
 }
 limit_req_zone $login_key zone=login:10m rate=10r/m;
+limit_req_zone $login_key zone=demo:10m rate=3r/m;
 
 server {
   listen 80;
@@ -53,6 +54,16 @@ server {
   location / {
     limit_req zone=general burst=100 nodelay;
     # A location with add_header drops the server's, so HSTS is repeated.
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    proxy_pass http://frontend:3000;
+  }
+
+  location = /demo {
+    limit_req zone=demo burst=3 nodelay;
+    limit_req zone=general burst=100 nodelay;
     add_header Strict-Transport-Security "max-age=31536000" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header X-Frame-Options "DENY" always;
