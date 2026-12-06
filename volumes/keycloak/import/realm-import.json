@@ -93,6 +93,20 @@
         "clientRole": false,
         "containerId": "84870762-f0ce-4631-afd3-1bc75cb71ff1",
         "attributes": {}
+      },
+      {
+        "name": "demo",
+        "description": "A demo seat; the API allows it only during its lease",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
+      },
+      {
+        "name": "demo-broker",
+        "description": "Claims and frees demo seats; reaches no other endpoint",
+        "composite": false,
+        "clientRole": false,
+        "attributes": {}
       }
     ],
     "client": {
@@ -426,6 +440,29 @@
       "clientRoles": {}
     }
   ],
+  "users": [
+    { "username": "service-account-fintracker-demo", "enabled": true, "serviceAccountClientId": "fintracker-demo", "realmRoles": ["demo-broker"] },
+    { "username": "demo-01", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-01@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-02", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-02@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-03", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-03@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-04", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-04@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-05", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-05@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-06", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-06@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-07", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-07@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-08", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-08@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-09", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-09@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-10", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-10@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-11", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-11@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-12", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-12@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-13", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-13@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-14", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-14@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-15", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-15@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-16", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-16@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-17", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-17@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-18", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-18@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-19", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-19@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] },
+    { "username": "demo-20", "enabled": true, "emailVerified": true, "firstName": "Demo", "lastName": "Visitor", "email": "demo-20@demo.invalid", "realmRoles": ["demo"], "requiredActions": [], "credentials": [{ "type": "password", "value": "${DEMO_USER_PASSWORD}", "temporary": false }] }
+  ],
   "defaultRole": {
     "id": "9cd50cbb-f05d-4321-ba9f-fb46f89efff5",
     "name": "default-roles-fintracker",
@@ -489,6 +526,13 @@
       "clientScope": "offline_access",
       "roles": [
         "offline_access"
+      ]
+    },
+    {
+      "client": "fintracker-demo",
+      "roles": [
+        "demo",
+        "demo-broker"
       ]
     }
   ],
@@ -750,6 +794,54 @@
         "offline_access",
         "microprofile-jwt"
       ]
+    },
+    {
+      "clientId": "fintracker-demo",
+      "name": "fintracker_demo",
+      "description": "Signs visitors in to demo seats, server to server",
+      "enabled": true,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_DEMO_CLIENT_SECRET}",
+      "redirectUris": [],
+      "webOrigins": [],
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": true,
+      "publicClient": false,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "oidc.ciba.grant.enabled": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "client.session.max.lifespan": "7200",
+        "client_credentials.use_refresh_token": "false",
+        "display.on.consent.screen": "false"
+      },
+      "fullScopeAllowed": false,
+      "protocolMappers": [
+        {
+          "name": "fintracker-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "fintracker-api",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ],
+      "defaultClientScopes": [
+        "acr",
+        "basic",
+        "roles",
+        "profile"
+      ],
+      "optionalClientScopes": []
     },
     {
       "id": "8d509377-e991-498e-91fd-0e9989bf66e0",

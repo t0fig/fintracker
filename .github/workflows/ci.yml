@@ -49,6 +49,9 @@ jobs:
         with:
           persist-credentials: false
       - run: cp .env.template .env
+      - run: |
+          sed -i -e 's/^KEYCLOAK_DEMO_CLIENT_SECRET=$/KEYCLOAK_DEMO_CLIENT_SECRET=ci/' \
+                 -e 's/^DEMO_USER_PASSWORD=$/DEMO_USER_PASSWORD=ci/' .env
       - run: docker compose config -q
       - run: docker build backend
       - run: docker build frontend
@@ -66,6 +69,8 @@ jobs:
             case "$key" in
               HOST) value=fintracker.com ;;
               *_USER | KEYCLOAK_ADMIN) value="u$(openssl rand -hex 8)" ;;
+              # The realm's password policy wants an upper-case letter and a symbol.
+              DEMO_USER_PASSWORD) value="Dm-$(openssl rand -hex 24)-X9" ;;
               *) value="$(openssl rand -hex 24)" ;;
             esac
             echo "$key=$value"
