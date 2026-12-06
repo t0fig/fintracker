@@ -10,6 +10,7 @@ import java.util.List;
 import me.t0fig.fintracker.jooq.tables.Accounts;
 import me.t0fig.fintracker.jooq.tables.BankImportSetups;
 import me.t0fig.fintracker.jooq.tables.Categories;
+import me.t0fig.fintracker.jooq.tables.DemoLeases;
 import me.t0fig.fintracker.jooq.tables.RepetitionTags;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
 import me.t0fig.fintracker.jooq.tables.TagTransaction;
@@ -51,6 +52,11 @@ public class DefaultSchema extends SchemaImpl {
      * The table <code>categories</code>.
      */
     public final Categories CATEGORIES = Categories.CATEGORIES;
+
+    /**
+     * The table <code>demo_leases</code>.
+     */
+    public final DemoLeases DEMO_LEASES = DemoLeases.DEMO_LEASES;
 
     /**
      * The table <code>repetition_tags</code>.
@@ -113,6 +119,7 @@ public class DefaultSchema extends SchemaImpl {
             Accounts.ACCOUNTS,
             BankImportSetups.BANK_IMPORT_SETUPS,
             Categories.CATEGORIES,
+            DemoLeases.DEMO_LEASES,
             RepetitionTags.REPETITION_TAGS,
             Repetitions.REPETITIONS,
             TagTransaction.TAG_TRANSACTION,

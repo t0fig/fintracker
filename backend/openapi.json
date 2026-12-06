@@ -1709,6 +1709,73 @@
         "tags" : [ "account-controller" ]
       }
     },
+    "/api/v1/demo/leases" : {
+      "post" : {
+        "operationId" : "demoLeaseClaim",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DemoLeaseDTO"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-lease-controller" ]
+      }
+    },
+    "/api/v1/demo/leases/{username}" : {
+      "delete" : {
+        "operationId" : "demoLeaseRelease",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-lease-controller" ]
+      }
+    },
+    "/api/v1/demo/session" : {
+      "delete" : {
+        "operationId" : "demoSessionEnd",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-session-controller" ]
+      },
+      "put" : {
+        "operationId" : "demoSessionStart",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimeZoneDTO"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "demo-session-controller" ]
+      }
+    },
     "/api/v1/user" : {
       "delete" : {
         "operationId" : "userDelete",
@@ -2254,6 +2321,18 @@
           "uncategorised_count" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "DemoLeaseDTO" : {
+        "type" : "object",
+        "properties" : {
+          "expires_at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "username" : {
+            "type" : "string"
           }
         }
       },

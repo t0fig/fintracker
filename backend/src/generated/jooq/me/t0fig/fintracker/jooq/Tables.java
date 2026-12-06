@@ -7,6 +7,7 @@ package me.t0fig.fintracker.jooq;
 import me.t0fig.fintracker.jooq.tables.Accounts;
 import me.t0fig.fintracker.jooq.tables.BankImportSetups;
 import me.t0fig.fintracker.jooq.tables.Categories;
+import me.t0fig.fintracker.jooq.tables.DemoLeases;
 import me.t0fig.fintracker.jooq.tables.RepetitionTags;
 import me.t0fig.fintracker.jooq.tables.Repetitions;
 import me.t0fig.fintracker.jooq.tables.TagTransaction;
@@ -35,6 +36,11 @@ public class Tables {
      * The table <code>categories</code>.
      */
     public static final Categories CATEGORIES = Categories.CATEGORIES;
+
+    /**
+     * The table <code>demo_leases</code>.
+     */
+    public static final DemoLeases DEMO_LEASES = DemoLeases.DEMO_LEASES;
 
     /**
      * The table <code>repetition_tags</code>.

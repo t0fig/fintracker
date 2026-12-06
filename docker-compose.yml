@@ -90,6 +90,7 @@ services:
       DATABASE_PASSWORD: ${API_DATABASE_PASSWORD}
       ISSUER: https://${HOST}/auth/realms/fintracker
       JWK_SET_URI: http://iam:8080/auth/realms/fintracker/protocol/openid-connect/certs
+      FINTRACKER_DEMO_SEATS: 20
     networks:
       - frontend-api-network
       - api-iam-network
