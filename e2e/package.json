@@ -8,6 +8,7 @@
   },
   "scripts": {
     "test": "playwright test",
+    "screenshots": "playwright test -c screenshots.config.ts",
     "check": "tsc --noEmit"
   },
   "devDependencies": {

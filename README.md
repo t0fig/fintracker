@@ -275,6 +275,11 @@ between runs: nginx rate-limits by address and answers 429 otherwise.
 `https://fintracker.com`); the nginx log check reads `docker logs`, so it
 must run on the Docker host.
 
+`npm run screenshots` in `e2e/` retakes the README screenshots and the
+landing page preview from one demo, so run it after a visible change and
+commit the images. It fails if the preview's size no longer matches the
+size the landing page reserves for it.
+
 ## Layout
 
 ```
