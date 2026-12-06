@@ -162,7 +162,8 @@
     @apply hover:bg-subtle;
   }
   .category-icon {
-    @apply inline-grid size-9 shrink-0 place-items-center rounded-full text-lg leading-none;
+    @apply inline-grid size-9 shrink-0 place-items-center rounded-[10px] text-lg leading-none;
+    color: var(--cat);
     background: color-mix(in srgb, var(--cat) var(--tint), transparent);
   }
   .category-icon-sm {

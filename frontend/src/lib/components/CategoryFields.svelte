@@ -1,6 +1,7 @@
 <script lang="ts">
   import { MAX_TEXT, type CategoryColor, type CategoryRequest } from "#lib/api.ts";
   import { CATEGORY_COLORS, CATEGORY_ICONS } from "#lib/utils/categories.ts";
+  import { categoryGlyph } from "#lib/utils/categoryGlyphs.ts";
   import { fieldError } from "#lib/utils/forms.svelte.ts";
   import { KIND_LABELS } from "#lib/utils/labels.ts";
   import FieldMessage from "#lib/components/FieldMessage.svelte";
@@ -79,14 +80,15 @@
         {#snippet trigger()}Choose{/snippet}
         <div class="grid grid-cols-8 gap-1 p-1">
           {#each CATEGORY_ICONS as emoji (emoji)}
+            {@const Glyph = categoryGlyph(emoji)}
             <button
               aria-label="Use {emoji}"
               aria-pressed={icon === emoji}
-              class="grid size-9 place-items-center rounded-lg text-lg hover:bg-subtle aria-pressed:bg-accent-soft"
+              class="grid size-9 place-items-center rounded-lg text-lg hover:bg-subtle aria-pressed:bg-accent-soft aria-pressed:text-accent-fg"
               onclick={(event) => pick(event, emoji)}
               type="button"
             >
-              {emoji}
+              {#if Glyph}<Glyph aria-hidden="true" size={18} />{:else}{emoji}{/if}
             </button>
           {/each}
         </div>
