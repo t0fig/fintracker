@@ -153,6 +153,11 @@ test("a fresh user clicks through every page", async ({
         .getByRole("link", { name: label, exact: true })
         .click();
       await page.waitForURL(A + path);
+      await page
+        .getByRole("heading", { level: 1 })
+        .filter({ hasText: heading })
+        .waitFor()
+        .catch(() => {});
       const h1 = await page.getByRole("heading", { level: 1 }).innerText();
       const title = await page.title();
       check(`nav ${label}: heading and title`, {

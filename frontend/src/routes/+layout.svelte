@@ -14,11 +14,27 @@
   import UserMenu from "#lib/components/UserMenu.svelte";
   import Button from "#lib/ui/Button.svelte";
   import { onMount } from "svelte";
+  import { onNavigate } from "$app/navigation";
   import { TIME_ZONE_COOKIE } from "#lib/utils/period.ts";
 
   let { children }: { children: Snippet } = $props();
 
   const signedIn = $derived(Boolean(page.data.signedIn));
+
+  onNavigate((navigation) => {
+    if (
+      !document.startViewTransition ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      navigation.from?.url.pathname === navigation.to?.url.pathname
+    )
+      return;
+    return new Promise((resolve) => {
+      document.startViewTransition(async () => {
+        resolve();
+        await navigation.complete;
+      });
+    });
+  });
 
   onMount(() => {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;

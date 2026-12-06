@@ -90,7 +90,7 @@
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-card border border-transparent px-3.5 py-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 motion-reduce:transition-none;
+    @apply inline-flex items-center justify-center gap-2 rounded-card border border-transparent px-3.5 py-2 font-semibold transition-[color,background-color,border-color,scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100;
   }
   .btn-primary {
     @apply bg-accent text-on-accent hover:bg-accent-hover;
@@ -207,6 +207,26 @@
   .menu {
     @apply m-0 mt-1 max-w-[calc(100vw-1rem)] min-w-56 rounded-card border border-line bg-surface p-1.5 text-fg shadow-lg;
     position-try-fallbacks: flip-block, flip-inline;
+    transition:
+      opacity 120ms,
+      translate 120ms,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+  .menu:not(:popover-open) {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+  @starting-style {
+    .menu:popover-open {
+      opacity: 0;
+      translate: 0 -0.25rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .menu {
+      transition: none;
+    }
   }
   .menu-start {
     position-area: bottom span-right;
@@ -246,6 +266,20 @@
     .sidebar,
     .nav-label {
       transition: none;
+    }
+  }
+  .toast-in {
+    animation: rise 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast-in {
+      animation: none;
     }
   }
   .tab-item {
@@ -377,4 +411,29 @@
 }
 [data-color="rose"] {
   --cat: var(--color-rose-500);
+}
+
+#main {
+  view-transition-name: main;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(main) {
+  animation: 90ms ease-in both fade-out;
+}
+::view-transition-new(main) {
+  animation: 200ms cubic-bezier(0.2, 0.8, 0.2, 1) both page-in;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
 }

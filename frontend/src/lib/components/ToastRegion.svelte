@@ -58,7 +58,7 @@
 >
   <div aria-live="assertive" class="flex flex-col gap-2" role="alert">
     {#each toasts.items.filter((item) => item.tone === "error") as item (item.id)}
-      <div class="pointer-events-auto">
+      <div class="toast-in pointer-events-auto">
         <Toast message={item.message} ondismiss={() => toasts.dismiss(item.id)} tone="error" />
       </div>
     {/each}
@@ -70,7 +70,7 @@
       </div>
     {/if}
     {#each toasts.items.filter((item) => item.tone === "success") as item (item.id)}
-      <div class="pointer-events-auto">
+      <div class="toast-in pointer-events-auto">
         <Toast
           action={item.action}
           message={item.message}
@@ -85,7 +85,7 @@
       action="{resolve('/a/[account=integer]/transactions', {
         account: pageAccount()
       })}?/{prompt.kind}"
-      class="pointer-events-auto card flex flex-wrap items-center gap-2 p-3 shadow-xl"
+      class="toast-in pointer-events-auto card flex flex-wrap items-center gap-2 p-3 shadow-xl"
       method="post"
       use:enhance={acting.enhance}
     >
