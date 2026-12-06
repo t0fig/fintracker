@@ -5,52 +5,117 @@
 
   let { months, currency }: { months: MonthTotal[]; currency: string } = $props();
 
-  const HEIGHT = 120;
-  const TOP = 16;
-  const BAR = 14;
-  const GROUP = 56;
-  const slots = $derived(Math.max(6, months.length));
-  const offset = $derived(((slots - months.length) * GROUP) / 2);
+  const HEIGHT = 150;
+  const TOP = 12;
+  const AXIS = 48;
+  const BAR = 22;
+  const GAP = 6;
+  const GROUP = 96;
+  const slots = $derived(Math.max(5, months.length));
+  const offset = $derived(AXIS + ((slots - months.length) * GROUP) / 2);
+  const width = $derived(AXIS + slots * GROUP);
   const scale = $derived(chartScale(months));
-  const cut = (value: number) => scale.capped && value > scale.peak;
+  const step = $derived.by(() => {
+    const half = scale.peak / 2;
+    const magnitude = 10 ** Math.floor(Math.log10(half));
+    return ([1, 2, 2.5, 5, 10].find((f) => f * magnitude >= half) ?? 10) * magnitude;
+  });
+  const top = $derived(2 * step);
+  const ticks = $derived([0, step, top]);
+  const cut = (value: number) => scale.capped && value > top;
   const height = (value: number) =>
-    value <= 0 ? 0 : Math.max(2, Math.min(HEIGHT, (value / scale.peak) * HEIGHT));
+    value <= 0 ? 0 : Math.max(2, Math.min(HEIGHT, (value / top) * HEIGHT));
+  const tickY = (tick: number) => TOP + HEIGHT - (tick / top) * HEIGHT;
+  const slotLeft = (index: number) => offset + index * GROUP;
+  const barX = (index: number) => slotLeft(index) + (GROUP - 2 * BAR - GAP) / 2;
+  const percentX = (x: number) => `${(x / width) * 100}%`;
+  const percentY = (y: number) => `${(y / (TOP + HEIGHT)) * 100}%`;
   const label = (month: string) =>
     new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(
       Date.parse(`${month}-01T00:00:00Z`)
     );
 </script>
 
-<figure class="flex flex-col gap-3">
+<figure class="flex flex-col gap-4">
   <figcaption class="flex gap-4 text-xs text-muted">
     <span class="flex items-center gap-1.5">
-      <span class="size-2.5 rounded-sm bg-income"></span> Income
+      <span class="size-2.5 rounded-full bg-income"></span> Income
     </span>
     <span class="flex items-center gap-1.5">
-      <span class="size-2.5 rounded-sm bg-muted"></span> Spending
+      <span class="size-2.5 rounded-full bg-chart"></span> Spending
     </span>
   </figcaption>
-  <svg
-    aria-hidden="true"
-    class="w-full"
-    preserveAspectRatio="xMidYMax meet"
-    viewBox="0 0 {slots * GROUP} {TOP + HEIGHT + 20}"
-  >
-    {#each months as month, index (month.month)}
-      {@const left = offset + index * GROUP}
-      {@const x = left + (GROUP - 2 * BAR - 4) / 2}
-      {@render bar(month.income, x, "fill-income")}
-      {@render bar(month.spending, x + BAR + 4, "fill-muted")}
-      <text
-        class="fill-muted text-[11px]"
-        text-anchor="middle"
-        x={left + GROUP / 2}
-        y={TOP + HEIGHT + 16}
-      >
-        {label(month.month)}
-      </text>
-    {/each}
-  </svg>
+  <div aria-hidden="true">
+    <div class="relative">
+      <svg class="block w-full" viewBox="0 0 {width} {TOP + HEIGHT}">
+        {#each ticks as tick, index (index)}
+          <line
+            class="stroke-line"
+            stroke-dasharray={index === 0 ? undefined : "3 4"}
+            x1={AXIS}
+            x2={width}
+            y1={tickY(tick)}
+            y2={tickY(tick)}
+          />
+        {/each}
+        {#each months as month, index (month.month)}
+          {@const left = slotLeft(index)}
+          <g
+            class={[
+              "transition-opacity",
+              index < months.length - 1 && "opacity-60 hover:opacity-100"
+            ]}
+          >
+            <title>
+              {label(month.month)}: income {formatMoney(month.income, currency)}, spending {formatMoney(
+                month.spending,
+                currency
+              )}
+            </title>
+            <rect fill="transparent" height={TOP + HEIGHT} width={GROUP} x={left} y="0" />
+            {@render bar(month.income, barX(index), "fill-income")}
+            {@render bar(month.spending, barX(index) + BAR + GAP, "fill-chart")}
+          </g>
+        {/each}
+      </svg>
+      {#each ticks as tick, index (index)}
+        <span
+          class="absolute -translate-y-1/2 pr-2 text-right text-[11px] whitespace-nowrap text-muted"
+          style:left="0"
+          style:top={percentY(tickY(tick))}
+          style:width={percentX(AXIS)}
+        >
+          {formatCompact(tick, currency)}
+        </span>
+      {/each}
+      {#each months as month, index (month.month)}
+        {#each [month.income, month.spending] as value, side (side)}
+          {#if cut(value)}
+            <span
+              class="absolute -translate-x-1/2 -translate-y-full text-[10px] whitespace-nowrap"
+              style:left={percentX(barX(index) + side * (BAR + GAP) + BAR / 2)}
+              style:top={percentY(TOP)}
+            >
+              {formatCompact(value, currency)}
+            </span>
+          {/if}
+        {/each}
+      {/each}
+    </div>
+    <div class="relative mt-2 h-4">
+      {#each months as month, index (month.month)}
+        <span
+          class={[
+            "absolute -translate-x-1/2 text-[11px]",
+            index === months.length - 1 ? "font-semibold text-fg" : "text-muted"
+          ]}
+          style:left={percentX(slotLeft(index) + GROUP / 2)}
+        >
+          {label(month.month)}
+        </span>
+      {/each}
+    </div>
+  </div>
   <table class="sr-only">
     <caption>Income and spending per month</caption>
     <thead>
@@ -70,9 +135,9 @@
 
 {#snippet bar(value: number, x: number, fill: string)}
   <rect
-    class={fill}
+    class={["chart-bar", fill]}
     height={height(value)}
-    rx="3"
+    rx="5"
     width={BAR}
     {x}
     y={TOP + HEIGHT - height(value)}
@@ -84,8 +149,5 @@
       fill="none"
       stroke-width="2"
     />
-    <text class="fill-fg text-[10px]" text-anchor="middle" x={x + BAR / 2} y={TOP - 4}>
-      {formatCompact(value, currency)}
-    </text>
   {/if}
 {/snippet}

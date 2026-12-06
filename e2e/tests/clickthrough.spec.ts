@@ -806,7 +806,10 @@ test("a fresh user clicks through every page", async ({
     ).toBeVisible();
     check(
       "Home shows this month's spending",
-      await page.getByRole("definition").first().innerText()
+      await page
+        .locator("dt", { hasText: /^Spending$/ })
+        .locator("xpath=following-sibling::dd[1]")
+        .innerText()
     ).toMatch(/^\$803\.80/);
     check(
       "recent transactions are listed",

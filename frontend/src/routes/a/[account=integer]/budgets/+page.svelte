@@ -83,10 +83,11 @@
     </Card>
   {:else}
     {@const state = budgetState(total.spent, total.limit)}
-    <Card aria-labelledby="total-heading">
-      <h2 id="total-heading">All budgets</h2>
-      <p class="mt-1">
-        <Amount amount={total.spent} {currency} /> spent of {money(total.limit)}
+    <Card aria-labelledby="total-heading" class="p-5">
+      <h2 class="text-xs font-medium text-muted" id="total-heading">All budgets</h2>
+      <p class="mt-1.5">
+        <Amount amount={total.spent} class="hero-figure text-3xl" {currency} />
+        <span class="text-muted">spent of {money(total.limit)}</span>
       </p>
       {@render meter(total.spent, total.limit, state)}
     </Card>
@@ -149,15 +150,18 @@
 </div>
 
 {#snippet meter(spent: number, limit: number, state: BudgetState)}
-  <span class="mt-2 flex items-center gap-3">
-    <span aria-hidden="true" class="block h-2 flex-1 overflow-hidden rounded-full bg-subtle">
+  <span class="mt-2.5 flex items-center gap-3">
+    <span aria-hidden="true" class="meter flex-1">
       <span
-        class={["block h-full rounded-full", BUDGET_BAR[state]]}
+        class={["meter-fill", BUDGET_BAR[state]]}
         style:width="{Math.max(2, budgetFill(spent, limit) * 100)}%"
       ></span>
     </span>
-    <span class={["text-xs font-medium whitespace-nowrap", BUDGET_TEXT[state]]}>
-      {BUDGET_STATES[state]} · {budgetLabel(spent, limit, money)}
+    <span class="w-44 shrink-0 text-right text-xs whitespace-nowrap text-muted">
+      {#if state !== "under"}
+        <span class={["font-medium", BUDGET_TEXT[state]]}>{BUDGET_STATES[state]}</span> ·
+      {/if}
+      {budgetLabel(spent, limit, money)}
     </span>
   </span>
 {/snippet}

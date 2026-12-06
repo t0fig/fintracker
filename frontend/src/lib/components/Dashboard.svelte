@@ -56,6 +56,10 @@
   const shares = $derived(categoryShares(data.byCategory, data.categories));
   const categoryById = $derived(new Map(data.categories.map((c) => [c.id, c])));
   const net = $derived(data.income - data.spending);
+  const splitCents = (text: string) => {
+    const dot = text.lastIndexOf(".");
+    return dot === -1 ? [text, ""] : [text.slice(0, dot), text.slice(dot)];
+  };
   const categoryOf = (id: number | null) => (id === null ? undefined : categoryById.get(id));
   const list = $derived(resolve("/a/[account=integer]/transactions", { account }));
   const addTransaction = $derived(resolve("/a/[account=integer]/transactions/add", { account }));
@@ -129,40 +133,45 @@
         <span class="text-sm font-medium text-accent-fg">Review</span>
       </a>
     {/if}
-    <dl class="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <div class="@container card p-3">
-        <dt class="text-xs font-medium text-muted">Spending</dt>
-        <dd class="stat-figure">
-          <Amount amount={data.spending} {currency} />
-        </dd>
-        <dd class="mt-1 text-xs text-muted">
-          {compareToLastMonth(data.spending, data.lastSpending, lastName, money)}
-        </dd>
-      </div>
-      <div class="@container card p-3">
-        <dt class="text-xs font-medium text-muted">Income</dt>
-        <dd class="stat-figure">
-          <Amount amount={data.income} class="amount-income" {currency} />
-        </dd>
-        <dd class="mt-1 text-xs text-muted">
-          {compareToLastMonth(data.income, data.lastIncome, lastName, money)}
-        </dd>
-      </div>
-      <div class="@container card p-3">
-        <dt class="text-xs font-medium text-muted">Net</dt>
-        <dd class={["stat-figure tabular-nums whitespace-nowrap", net > 0 && "text-income"]}>
-          {formatSigned(net, currency)}
-        </dd>
-      </div>
-      <div class="@container card p-3">
-        <dt class="text-xs font-medium text-muted">Net, all time</dt>
-        <dd class="stat-figure">
-          <Amount amount={data.balance} {currency} />
-        </dd>
-      </div>
-    </dl>
+    {@const [netWhole, netCents] = splitCents(formatSigned(net, currency))}
+    <section aria-label="This month" class="card p-5">
+      <dl class="grid gap-5 md:grid-cols-[1.3fr_1fr_1fr]">
+        <div>
+          <dt class="text-xs font-medium text-muted">Net this month</dt>
+          <dd class={["hero-figure mt-1.5", net > 0 && "text-income"]}>
+            {netWhole}<span class="text-2xl opacity-70">{netCents}</span>
+          </dd>
+          <dd class="mt-2 text-xs text-muted">
+            All time <Amount amount={data.balance} class="font-medium text-fg" {currency} />
+          </dd>
+        </div>
+        <div class="@container border-line md:border-l md:pl-5">
+          <dt class="text-xs font-medium text-muted">Spending</dt>
+          <dd class="stat-figure font-semibold">
+            <Amount amount={data.spending} {currency} />
+          </dd>
+          <dd class="mt-1 text-xs text-muted">
+            {compareToLastMonth(data.spending, data.lastSpending, lastName, money)}
+          </dd>
+        </div>
+        <div class="@container border-line md:border-l md:pl-5">
+          <dt class="text-xs font-medium text-muted">Income</dt>
+          <dd class="stat-figure font-semibold">
+            <Amount amount={data.income} class="amount-income" {currency} />
+          </dd>
+          <dd class="mt-1 text-xs text-muted">
+            {compareToLastMonth(data.income, data.lastIncome, lastName, money)}
+          </dd>
+        </div>
+      </dl>
+    </section>
 
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <Card aria-labelledby="months-heading" class="p-5">
+      <h2 id="months-heading">By month</h2>
+      <div class="mt-3"><MonthChart {currency} months={fromFirstActive(data.months)} /></div>
+    </Card>
+
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
       <Card aria-labelledby="where-heading">
         <h2 id="where-heading">Where it went</h2>
         {#if shares.length === 0}
@@ -195,82 +204,83 @@
         {/if}
       </Card>
 
-      <Card aria-labelledby="months-heading">
-        <h2 id="months-heading">By month</h2>
-        <div class="mt-3"><MonthChart {currency} months={fromFirstActive(data.months)} /></div>
-      </Card>
+      <div class="flex flex-col gap-4">
+        <Card aria-labelledby="upcoming-heading" class="p-0">
+          <h2 class="px-4 pt-4 pb-2" id="upcoming-heading">Coming up</h2>
+          {#if data.upcoming.length === 0}
+            <p class="px-4 pb-4 text-muted">
+              Nothing scheduled.
+              <a
+                class="text-accent-fg underline"
+                href={resolve("/a/[account=integer]/recurring/add", { account })}
+                onclick={openTransactionDialog}
+              >
+                Add a recurring transaction
+              </a>
+            </p>
+          {:else}
+            <ul>
+              {#each data.upcoming as row (row.id)}
+                <li class="border-t border-line">
+                  <a
+                    aria-label="{row.transaction.payee}, {row.next_date
+                      ? formatDay(row.next_date, data.today)
+                      : ''}, edit"
+                    class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
+                    href={resolve("/a/[account=integer]/recurring/modify/[id=integer]", {
+                      account,
+                      id: String(row.id)
+                    })}
+                    onclick={openTransactionDialog}
+                  >
+                    <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate font-medium">{row.transaction.payee}</span>
+                      <span class="block text-xs text-muted">
+                        {row.next_date ? formatDay(row.next_date, data.today) : ""}
+                      </span>
+                    </span>
+                    <Amount
+                      amount={row.transaction.amount}
+                      {currency}
+                      type={row.transaction.type}
+                    />
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        </Card>
 
-      <Card aria-labelledby="upcoming-heading" class="p-0">
-        <h2 class="px-4 pt-4 pb-2" id="upcoming-heading">Coming up</h2>
-        {#if data.upcoming.length === 0}
-          <p class="px-4 pb-4 text-muted">
-            Nothing scheduled.
-            <a
-              class="text-accent-fg underline"
-              href={resolve("/a/[account=integer]/recurring/add", { account })}
-              onclick={openTransactionDialog}
-            >
-              Add a recurring transaction
-            </a>
-          </p>
-        {:else}
+        <Card aria-labelledby="recent-heading" class="p-0">
+          <div class="flex items-center justify-between px-4 pt-4 pb-2">
+            <h2 id="recent-heading">Recent</h2>
+            <a class="text-sm text-accent-fg underline" href={list}>All transactions</a>
+          </div>
           <ul>
-            {#each data.upcoming as row (row.id)}
+            {#each data.recent as row (row.id)}
               <li class="border-t border-line">
                 <a
-                  aria-label="{row.transaction.payee}, {row.next_date
-                    ? formatDay(row.next_date, data.today)
-                    : ''}, edit"
+                  aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
                   class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
-                  href={resolve("/a/[account=integer]/recurring/modify/[id=integer]", {
+                  href={resolve("/a/[account=integer]/transactions/modify/[id=integer]", {
                     account,
                     id: String(row.id)
                   })}
                   onclick={openTransactionDialog}
                 >
-                  <CategoryIcon category={categoryOf(row.transaction.category_id)} size="sm" />
+                  <CategoryIcon category={categoryOf(row.category_id)} size="sm" />
                   <span class="min-w-0 flex-1">
-                    <span class="block truncate font-medium">{row.transaction.payee}</span>
-                    <span class="block text-xs text-muted">
-                      {row.next_date ? formatDay(row.next_date, data.today) : ""}
-                    </span>
+                    <span class="block truncate font-medium">{row.payee}</span>
+                    <span class="block text-xs text-muted">{formatDay(row.date, data.today)}</span>
                   </span>
-                  <Amount amount={row.transaction.amount} {currency} type={row.transaction.type} />
+                  <Amount amount={row.amount} {currency} type={row.type} />
                 </a>
               </li>
             {/each}
           </ul>
-        {/if}
-      </Card>
-
-      <Card aria-labelledby="recent-heading" class="p-0">
-        <div class="flex items-center justify-between px-4 pt-4 pb-2">
-          <h2 id="recent-heading">Recent</h2>
-          <a class="text-sm text-accent-fg underline" href={list}>All transactions</a>
-        </div>
-        <ul>
-          {#each data.recent as row (row.id)}
-            <li class="border-t border-line">
-              <a
-                aria-label="{row.payee}, {formatMoney(row.amount, currency, row.type)}, edit"
-                class="flex items-center gap-3 px-4 py-2 hover:bg-subtle"
-                href={resolve("/a/[account=integer]/transactions/modify/[id=integer]", {
-                  account,
-                  id: String(row.id)
-                })}
-                onclick={openTransactionDialog}
-              >
-                <CategoryIcon category={categoryOf(row.category_id)} size="sm" />
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate font-medium">{row.payee}</span>
-                  <span class="block text-xs text-muted">{formatDay(row.date, data.today)}</span>
-                </span>
-                <Amount amount={row.amount} {currency} type={row.type} />
-              </a>
-            </li>
-          {/each}
-        </ul>
-      </Card>
+        </Card>
+      </div>
     </div>
   {/if}
 </div>
@@ -284,9 +294,9 @@
     <span class="text-xs text-muted tabular-nums">{sharePercent(line.share)}</span>
     <Amount amount={line.amount} class="w-24 text-right" {currency} />
   </span>
-  <span aria-hidden="true" class="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-subtle">
+  <span aria-hidden="true" class="meter mt-2">
     <span
-      class={["block h-full rounded-full", state ? BUDGET_BAR[state] : "bg-muted"]}
+      class={["meter-fill", state ? BUDGET_BAR[state] : "bg-chart"]}
       style:width="{Math.max(
         2,
         (limit === null ? line.share : budgetFill(line.amount, limit)) * 100
@@ -294,8 +304,11 @@
     ></span>
   </span>
   {#if limit !== null && state}
-    <span class={["mt-1 block text-xs", BUDGET_TEXT[state]]}>
-      {BUDGET_STATES[state]} · {budgetLabel(line.amount, limit, money)} of {money(limit)}
+    <span class="mt-1 block text-xs text-muted">
+      {#if state !== "under"}
+        <span class={["font-medium", BUDGET_TEXT[state]]}>{BUDGET_STATES[state]}</span> ·
+      {/if}
+      {budgetLabel(line.amount, limit, money)} of {money(limit)}
     </span>
   {/if}
 {/snippet}
