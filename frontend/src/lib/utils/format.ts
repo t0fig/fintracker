@@ -58,3 +58,11 @@ export const formatDay = (iso: string, today: string): string => {
   const sameYear = iso.slice(0, 4) === today.slice(0, 4);
   return (sameYear ? dayFormat : dayWithYearFormat).format(utcDay(iso)).replace(",", "");
 };
+
+export const formatTimeLeft = (endsAt: number, now: number): string => {
+  const minutes = Math.max(1, Math.ceil((endsAt - now) / 60_000));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${minutes} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+};

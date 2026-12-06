@@ -39,6 +39,14 @@
     <div role="alert">
       <Toast message="Sign-in did not complete. Please try again." tone="error" />
     </div>
+  {:else if page.data.demo === "busy"}
+    <div role="alert">
+      <Toast message="Every demo seat is in use. Try again in a few minutes." tone="error" />
+    </div>
+  {:else if page.data.demo === "failed"}
+    <div role="alert">
+      <Toast message="The demo could not start. Please try again." tone="error" />
+    </div>
   {:else if page.data.returnTo}
     <Card class="text-center" role="status">Sign in to continue to that page.</Card>
   {/if}
@@ -59,10 +67,21 @@
         {/if}
         <Button type="submit" variant="primary">Get started</Button>
       </form>
+      {#if page.data.demoEnabled}
+        <form action="/demo" method="POST">
+          <Button aria-describedby="demo-note" type="submit">Try the demo</Button>
+        </form>
+      {/if}
       <Button href="https://github.com/t0fig/fintracker" rel="noreferrer" target="_blank">
         View the source
       </Button>
     </div>
+    {#if page.data.demoEnabled}
+      <p class="max-w-md text-sm text-muted" id="demo-note">
+        The demo opens a private account with a year of sample data, no sign-up needed. It lasts two
+        hours, then everything in it is deleted.
+      </p>
+    {/if}
   </section>
 
   <figure class="overflow-hidden rounded-card border border-line shadow-xl">

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { formatCompact, formatDay, formatMoney, formatSigned } from "#lib/utils/format.ts";
+import {
+  formatCompact,
+  formatDay,
+  formatMoney,
+  formatSigned,
+  formatTimeLeft
+} from "#lib/utils/format.ts";
 
 describe("formatCompact", () => {
   it("shortens large amounts to one decimal", () => {
@@ -52,5 +58,21 @@ describe("formatDay", () => {
   it("does not shift a day across a daylight saving change", () => {
     expect(formatDay("2026-03-29", "2026-03-30")).toBe("Yesterday");
     expect(formatDay("2026-10-25", "2026-10-26")).toBe("Yesterday");
+  });
+});
+
+describe("formatTimeLeft", () => {
+  const now = 1_000_000;
+  const minutes = (count: number) => now + count * 60_000;
+
+  it("writes hours and minutes, rounding a started minute up", () => {
+    expect(formatTimeLeft(minutes(120), now)).toBe("2 h");
+    expect(formatTimeLeft(minutes(112) + 1, now)).toBe("1 h 53 min");
+    expect(formatTimeLeft(minutes(45), now)).toBe("45 min");
+  });
+
+  it("never says less than a minute", () => {
+    expect(formatTimeLeft(now + 5_000, now)).toBe("1 min");
+    expect(formatTimeLeft(now - 5_000, now)).toBe("1 min");
   });
 });

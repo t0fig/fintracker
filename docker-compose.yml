@@ -119,6 +119,9 @@ services:
       ORIGIN: https://${HOST}
       KEYCLOAK_CLIENT_ID: fintracker
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET}
+      KEYCLOAK_DEMO_CLIENT_ID: fintracker-demo
+      KEYCLOAK_DEMO_CLIENT_SECRET: ${KEYCLOAK_DEMO_CLIENT_SECRET:?set KEYCLOAK_DEMO_CLIENT_SECRET in .env}
+      DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:?set DEMO_USER_PASSWORD in .env}
       KEYCLOAK_ISSUER: https://${HOST}/auth/realms/fintracker
       API: http://api:8080/api/v1
       BODY_SIZE_LIMIT: 1M

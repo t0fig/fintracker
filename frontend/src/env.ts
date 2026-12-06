@@ -12,11 +12,16 @@ const atRuntime =
 
 const url = atRuntime(z.url());
 const required = atRuntime(z.string().min(1));
+const optional = (value: string | undefined): string => value ?? "";
 
 export const variables = defineEnvVars({
   API: { schema: url },
   ORIGIN: { schema: url },
   KEYCLOAK_ISSUER: { schema: url },
   KEYCLOAK_CLIENT_ID: { schema: required },
-  KEYCLOAK_CLIENT_SECRET: { schema: required }
+  KEYCLOAK_CLIENT_SECRET: { schema: required },
+  // All three set enables the demo; see .kiro/specs/demo.
+  KEYCLOAK_DEMO_CLIENT_ID: { schema: optional },
+  KEYCLOAK_DEMO_CLIENT_SECRET: { schema: optional },
+  DEMO_USER_PASSWORD: { schema: optional }
 });

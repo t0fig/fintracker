@@ -3,6 +3,7 @@ import type { Store } from "#lib/server/auth/store.ts";
 
 export interface AppSession {
   accessToken: string;
+  demoEndsAt?: number;
 }
 
 export interface StoredSession {
@@ -10,6 +11,7 @@ export interface StoredSession {
   refreshToken: string;
   idToken: string;
   accessExpiresAt: number;
+  demoEndsAt?: number;
   refreshing?: Promise<StoredSession | null>;
 }
 
@@ -21,6 +23,7 @@ export interface PendingSignIn {
 
 export interface AuthDependencies {
   getConfig: () => Promise<client.Configuration>;
+  getDemoConfig?: () => Promise<client.Configuration>;
   sessions: Store<StoredSession>;
   pending: Store<PendingSignIn>;
   origin: string;
@@ -45,6 +48,7 @@ export const describeError = (error: unknown) =>
 
 export const createAuth = ({
   getConfig,
+  getDemoConfig,
   sessions,
   pending,
   origin,
@@ -52,9 +56,15 @@ export const createAuth = ({
 }: AuthDependencies) => {
   const redirectUri = new URL(CALLBACK_PATH, origin).href;
 
-  const sessionTtlMs = (tokens: TokenResponse) => {
+  const demoConfig = () => {
+    if (!getDemoConfig) throw new Error("The demo is not configured");
+    return getDemoConfig();
+  };
+
+  const sessionTtlMs = (tokens: TokenResponse, demoEndsAt?: number) => {
     const seconds = tokens.refresh_expires_in;
-    return (typeof seconds === "number" ? seconds : DEFAULT_SESSION_TTL_S) * 1000;
+    const ttl = (typeof seconds === "number" ? seconds : DEFAULT_SESSION_TTL_S) * 1000;
+    return demoEndsAt === undefined ? ttl : Math.min(ttl, demoEndsAt - now());
   };
 
   const toStored = (tokens: TokenResponse, previous?: StoredSession): StoredSession => {
@@ -65,7 +75,8 @@ export const createAuth = ({
       accessToken: tokens.access_token,
       refreshToken,
       idToken,
-      accessExpiresAt: now() + (tokens.expiresIn() ?? DEFAULT_ACCESS_TTL_S) * 1000
+      accessExpiresAt: now() + (tokens.expiresIn() ?? DEFAULT_ACCESS_TTL_S) * 1000,
+      ...(previous?.demoEndsAt === undefined ? {} : { demoEndsAt: previous.demoEndsAt })
     };
   };
 
@@ -108,11 +119,12 @@ export const createAuth = ({
     // Set before the first await, so concurrent requests share one refresh.
     session.refreshing ??= (async () => {
       try {
-        const tokens = await client.refreshTokenGrant(await getConfig(), session.refreshToken);
+        const config = await (session.demoEndsAt === undefined ? getConfig() : demoConfig());
+        const tokens = await client.refreshTokenGrant(config, session.refreshToken);
         // Signed out while refreshing: do not resurrect the session.
         if (sessions.get(id) !== session) return null;
         const next = toStored(tokens, session);
-        sessions.put(id, next, sessionTtlMs(tokens));
+        sessions.put(id, next, sessionTtlMs(tokens, session.demoEndsAt));
         return next;
       } catch (error) {
         if (error instanceof client.ResponseBodyError) {
@@ -134,19 +146,66 @@ export const createAuth = ({
     if (!session) return null;
     const current =
       session.accessExpiresAt - now() > REFRESH_SKEW_MS ? session : await refresh(id, session);
-    return current ? { accessToken: current.accessToken } : null;
+    if (!current) return null;
+    return current.demoEndsAt === undefined
+      ? { accessToken: current.accessToken }
+      : { accessToken: current.accessToken, demoEndsAt: current.demoEndsAt };
+  };
+
+  const startDemo = async (username: string, password: string, endsAt: number) => {
+    const tokens = await client.genericGrantRequest(await demoConfig(), "password", {
+      username,
+      password,
+      scope: "openid"
+    });
+    const id = randomId();
+    const stored = { ...toStored(tokens), demoEndsAt: endsAt };
+    sessions.put(id, stored, sessionTtlMs(tokens, endsAt));
+    return { id, accessToken: stored.accessToken };
   };
 
   const endSession = async (id: string | undefined) => {
     const session = id ? sessions.take(id) : undefined;
     if (!session) return null;
+    if (session.demoEndsAt !== undefined) {
+      await revoke(session);
+      return null;
+    }
     return client.buildEndSessionUrl(await getConfig(), {
       id_token_hint: session.idToken,
       post_logout_redirect_uri: new URL("/", origin).href
     });
   };
 
-  return { beginSignIn, completeSignIn, resolveSession, endSession };
+  const revoke = async (session: StoredSession) => {
+    try {
+      await client.tokenRevocation(await demoConfig(), session.refreshToken, {
+        token_type_hint: "refresh_token"
+      });
+    } catch (error) {
+      console.error("Revoking the demo session failed:", describeError(error));
+    }
+  };
+
+  return { beginSignIn, completeSignIn, resolveSession, endSession, startDemo };
 };
 
 export type Auth = ReturnType<typeof createAuth>;
+
+// The demo client's own service-account token, which may only claim and free
+// demo seats. Cached until shortly before it expires.
+export const createBroker = (
+  getDemoConfig: () => Promise<client.Configuration>,
+  now: () => number = Date.now
+) => {
+  let cached: { token: string; expiresAt: number } | undefined;
+  return async () => {
+    if (cached && cached.expiresAt - now() > REFRESH_SKEW_MS) return cached.token;
+    const tokens = await client.clientCredentialsGrant(await getDemoConfig());
+    cached = {
+      token: tokens.access_token,
+      expiresAt: now() + (tokens.expiresIn() ?? DEFAULT_ACCESS_TTL_S) * 1000
+    };
+    return cached.token;
+  };
+};

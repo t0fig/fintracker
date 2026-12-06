@@ -4,6 +4,7 @@
   import { page } from "$app/state";
   import { resolve } from "$app/paths";
   import AccountSwitcher from "#lib/components/AccountSwitcher.svelte";
+  import DemoBanner from "#lib/components/DemoBanner.svelte";
   import Sidebar from "#lib/components/Sidebar.svelte";
   import SidebarToggle from "#lib/components/SidebarToggle.svelte";
   import TabBar from "#lib/components/TabBar.svelte";
@@ -103,6 +104,9 @@
       {/if}
     </header>
     <main class={["min-w-0 flex-1", signedIn && "pb-20 lg:pb-0"]} id="main" tabindex="-1">
+      {#if page.data.demoTimeLeft}
+        <DemoBanner timeLeft={page.data.demoTimeLeft} />
+      {/if}
       {@render children()}
     </main>
   </div>

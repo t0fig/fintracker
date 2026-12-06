@@ -1,5 +1,7 @@
 import type { LayoutServerLoad } from "./$types";
 import type { Account } from "#lib/api.ts";
+import { demoEnabled } from "#lib/server/auth/index.ts";
+import { formatTimeLeft } from "#lib/utils/format.ts";
 import { getAccounts, getCurrentAccount, setTimeZone } from "#lib/utils/accountRequests.ts";
 import { TIME_ZONE_COOKIE, TIME_ZONE_SYNCED_COOKIE } from "#lib/utils/period.ts";
 import { readPrompt, type Prompt } from "#lib/utils/prompts.ts";
@@ -51,6 +53,12 @@ export const load: LayoutServerLoad = async (event) => {
     activeAccount,
     accounts,
     prompt,
+    demoEnabled: demoEnabled(),
+    demoTimeLeft:
+      event.locals.session?.demoEndsAt === undefined
+        ? undefined
+        : formatTimeLeft(event.locals.session.demoEndsAt, Date.now()),
+    demo: event.url.searchParams.get("demo"),
     returnTo: safeReturnPath(event.url.searchParams.get("returnTo")),
     signInFailed: event.url.searchParams.get("signin") === "failed"
   };

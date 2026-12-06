@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "openid-client";
 import {
   createAuth,
+  createBroker,
   type Auth,
   type PendingSignIn,
   type StoredSession
@@ -19,6 +20,9 @@ vi.mock("openid-client", () => ({
   ),
   authorizationCodeGrant: vi.fn(),
   refreshTokenGrant: vi.fn(),
+  genericGrantRequest: vi.fn(),
+  clientCredentialsGrant: vi.fn(),
+  tokenRevocation: vi.fn(async () => undefined),
   buildEndSessionUrl: vi.fn(
     (_config: unknown, params: Record<string, string>) =>
       new URL(`https://idp.test/logout?${new URLSearchParams(params)}`)
@@ -30,6 +34,7 @@ type TokenResponse = Awaited<ReturnType<typeof client.refreshTokenGrant>>;
 
 const ORIGIN = "https://fintracker.test";
 const config = {} as client.Configuration;
+const demoConfig = { demo: true } as unknown as client.Configuration;
 
 // `never` fits both grants' return types, which differ only in a decryption marker.
 const tokens = (overrides: Record<string, unknown> = {}, expiresIn = 300) =>
@@ -65,7 +70,14 @@ describe("createAuth", () => {
     const now = () => time;
     sessions = createStore<StoredSession>({ now });
     pending = createStore<PendingSignIn>({ now });
-    auth = createAuth({ getConfig: async () => config, sessions, pending, origin: ORIGIN, now });
+    auth = createAuth({
+      getConfig: async () => config,
+      getDemoConfig: async () => demoConfig,
+      sessions,
+      pending,
+      origin: ORIGIN,
+      now
+    });
   });
 
   const signIn = async (response = tokens()) => {
@@ -273,6 +285,89 @@ describe("createAuth", () => {
         post_logout_redirect_uri: `${ORIGIN}/`
       });
       await expect(auth.resolveSession(id)).resolves.toBeNull();
+    });
+  });
+
+  describe("demo sessions", () => {
+    const passwordGrant = vi.mocked(client.genericGrantRequest);
+    const revocation = vi.mocked(client.tokenRevocation);
+
+    const startDemo = (leaseMs = 10 * 60 * 1000) => {
+      passwordGrant.mockResolvedValueOnce(tokens());
+      return auth.startDemo("demo-01", "seat-password", time + leaseMs);
+    };
+
+    it("signs the seat in with the password grant on the demo client", async () => {
+      const { accessToken } = await startDemo();
+
+      expect(accessToken).toBe("access-1");
+      expect(passwordGrant).toHaveBeenCalledWith(demoConfig, "password", {
+        username: "demo-01",
+        password: "seat-password",
+        scope: "openid"
+      });
+    });
+
+    it("ends with the lease even though the refresh token lasts longer", async () => {
+      const endsAt = time + 10 * 60 * 1000;
+      const { id } = await startDemo();
+      await expect(auth.resolveSession(id)).resolves.toEqual({
+        accessToken: "access-1",
+        demoEndsAt: endsAt
+      });
+
+      time = endsAt;
+
+      expect(sessions.get(id)).toBeUndefined();
+    });
+
+    it("refreshes with the demo client and keeps the lease's end", async () => {
+      const { id } = await startDemo();
+      time += 300 * 1000;
+      refreshGrant.mockResolvedValueOnce(tokens({ access_token: "access-2" }));
+
+      await expect(auth.resolveSession(id)).resolves.toMatchObject({ accessToken: "access-2" });
+      expect(refreshGrant).toHaveBeenCalledWith(demoConfig, "refresh-1");
+      time += 5 * 60 * 1000;
+      expect(sessions.get(id)).toBeUndefined();
+    });
+
+    it("revokes the refresh token on sign-out instead of sending the browser to Keycloak", async () => {
+      const { id } = await startDemo();
+
+      await expect(auth.endSession(id)).resolves.toBeNull();
+
+      expect(revocation).toHaveBeenCalledWith(demoConfig, "refresh-1", {
+        token_type_hint: "refresh_token"
+      });
+      expect(client.buildEndSessionUrl).not.toHaveBeenCalled();
+      expect(sessions.size).toBe(0);
+    });
+
+    it("creates no session when the seat's password is refused", async () => {
+      passwordGrant.mockRejectedValueOnce(new Error("invalid_grant"));
+
+      await expect(auth.startDemo("demo-01", "wrong", time + 1000)).rejects.toThrow();
+      expect(sessions.size).toBe(0);
+    });
+  });
+
+  describe("createBroker", () => {
+    it("reuses the service-account token until 30 seconds before it expires", async () => {
+      const credentialsGrant = vi.mocked(client.clientCredentialsGrant);
+      credentialsGrant.mockResolvedValueOnce(tokens({ access_token: "broker-1" }));
+      credentialsGrant.mockResolvedValueOnce(tokens({ access_token: "broker-2" }));
+      const broker = createBroker(
+        async () => demoConfig,
+        () => time
+      );
+
+      await expect(broker()).resolves.toBe("broker-1");
+      time += (300 - 31) * 1000;
+      await expect(broker()).resolves.toBe("broker-1");
+      time += 1000;
+      await expect(broker()).resolves.toBe("broker-2");
+      expect(credentialsGrant).toHaveBeenCalledWith(demoConfig);
     });
   });
 });
