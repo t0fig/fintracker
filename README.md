@@ -42,7 +42,9 @@ memory, behind an opaque session cookie.
   Testcontainers integration tests against PostgreSQL 18, Vitest for the
   frontend logic, and a Playwright click-through of every page in three time
   zones (UTC, UTC+14, UTC-8), with axe on the main pages, light and dark,
-  desktop and phone, the import steps and Keycloak pages included.
+  desktop and phone, the import steps and Keycloak pages included. CI runs
+  the browser suite on x86 and ARM and publishes only the images it tested,
+  as multi-arch images on `ghcr.io`.
 - **Isolated and small.** Five containers on six networks, only nginx
   published. Every container has a memory limit; the whole stack peaked at
   about 0.85 GiB during the click-through. The API ships on a jlink runtime.
