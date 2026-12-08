@@ -1,5 +1,7 @@
 # Fintracker
 
+[![CI](https://github.com/t0fig/fintracker/actions/workflows/ci.yml/badge.svg)](https://github.com/t0fig/fintracker/actions/workflows/ci.yml)
+
 Self-hosted personal finance tracker. Record income and spending by payee and
 category, set monthly budgets, import your bank's CSV statement, schedule
 recurring transactions, and export to CSV or a generated PDF report. Works on
@@ -58,7 +60,7 @@ memory, behind an opaque session cookie.
 
 - Multiple accounts per user, each with a display currency, switched from the
   header
-- Categories per account: grouped, coloured, with an emoji, a default set
+- Categories per account: grouped, coloured, with an icon, a default set
   for new accounts, and reordering; deleting one leaves its transactions
   uncategorised
 - Tags for labels that cut across categories
@@ -70,8 +72,9 @@ memory, behind an opaque session cookie.
   real pages behind it for links and browsers without JavaScript
 - Recurring transactions: daily, weekly, monthly or yearly, ending never, on
   a date, or after N occurrences, listed by their next date
-- Monthly budgets per spending category, on Home and their own page: on
-  track, close to the limit or over, always written out as well as coloured
+- Monthly budgets per spending category, on Home and their own page: each
+  shows what is left or over in words as well as colour, and names the
+  categories close to or over their limit
 - CSV import and export, optionally AES-GCM encrypted with a password; old
   exports still import, and a restore reports how many rows it added
 - Bank statement import from any CSV: the header line is found or picked,
@@ -137,7 +140,13 @@ the stack needs about 1 GiB: each container has a memory limit in
 
 ```bash
 echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
+```
 
+`fintracker.com` is only a local name here: the hosts entry points it at your
+machine, and it is not this project's public site. To use another name, set
+`HOST` and issue the certificate for it instead.
+
+```bash
 mkcert -install
 mkcert -cert-file volumes/tls/fintracker.com.pem \
        -key-file  volumes/tls/fintracker.com-key.pem fintracker.com
@@ -157,8 +166,10 @@ docker compose down -v      # deletes the database volume, so both databases
 
 `down -v` is also the only way to apply edits to the Keycloak realm import,
 since Keycloak imports a realm only when it does not already exist. A realm
-imported before the custom sign-in pages keeps Keycloak's own; choose the
-`fintracker` login theme for it in the admin console.
+imported before a change keeps its old setup: one from before the custom
+sign-in pages keeps Keycloak's own (choose the `fintracker` login theme in the
+admin console), and one from before the demo has no demo client or seats, so
+"Try the demo" fails until the realm is imported again.
 
 ## Configuration
 
@@ -304,7 +315,8 @@ docs/           screenshots for this README
 
 ## License
 
-MIT. See [LICENSE](LICENSE). The recurring-transaction model was adapted
-from [BudgetMaster](https://github.com/deadlocker8/BudgetMaster) by Robert
-Goldmann, also MIT. Third-party material in this repository, and where the
-dependencies' licences can be found, is listed in [NOTICE.md](NOTICE.md).
+MIT. See [LICENSE](LICENSE). The recurring-transaction model (a repetition
+with its frequency and end rule, and how its dates are worked out) was
+adapted from [BudgetMaster](https://github.com/deadlocker8/BudgetMaster) by
+Robert Goldmann, also MIT. Third-party material in this repository, and where
+the dependencies' licences can be found, is listed in [NOTICE.md](NOTICE.md).
