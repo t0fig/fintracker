@@ -181,6 +181,7 @@ admin console), and one from before the demo has no demo client or seats, so
 | `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
 | `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
 | `KEYCLOAK_DEMO_CLIENT_SECRET`, `DEMO_USER_PASSWORD` | The demo's client secret and its seats' password, read by Keycloak and the frontend. Generate both, for example with `openssl rand -hex 32`, and give the password an upper-case letter and a symbol too, to fit the realm's password policy |
+| `KEYCLOAK_REGISTRATION_ALLOWED` | `true` (the default) or `false`. With `false`, nobody can create an account and the landing page leads with the demo. Read by the realm import, so changing it later takes effect only after a re-import |
 | `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Login that owns the application database, `fintracker_db` |
 | `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Login that owns the Keycloak database, `keycloak_db` |
 | `DATABASE_ADMIN_USER`, `DATABASE_ADMIN_PASSWORD` | Superuser of the one PostgreSQL server. Neither application uses it |

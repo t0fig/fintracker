@@ -1,7 +1,9 @@
 import type { LayoutServerLoad } from "./$types";
+import { KEYCLOAK_REGISTRATION_ALLOWED } from "$app/env/private";
 import type { Account } from "#lib/api.ts";
 import { demoEnabled } from "#lib/server/auth/index.ts";
 import { formatTimeLeft } from "#lib/utils/format.ts";
+import { registrationOpen } from "#lib/utils/landing.ts";
 import { getAccounts, getCurrentAccount, setTimeZone } from "#lib/utils/accountRequests.ts";
 import { TIME_ZONE_COOKIE, TIME_ZONE_SYNCED_COOKIE } from "#lib/utils/period.ts";
 import { readPrompt, type Prompt } from "#lib/utils/prompts.ts";
@@ -54,6 +56,7 @@ export const load: LayoutServerLoad = async (event) => {
     accounts,
     prompt,
     demoEnabled: demoEnabled(),
+    registrationOpen: registrationOpen(KEYCLOAK_REGISTRATION_ALLOWED),
     demoTimeLeft:
       event.locals.session?.demoEndsAt === undefined
         ? undefined

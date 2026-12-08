@@ -27,7 +27,7 @@
   "oauth2DevicePollingInterval": 5,
   "enabled": true,
   "sslRequired": "external",
-  "registrationAllowed": true,
+  "registrationAllowed": "${KEYCLOAK_REGISTRATION_ALLOWED:true}",
   "loginTheme": "fintracker",
   "registrationEmailAsUsername": false,
   "rememberMe": false,

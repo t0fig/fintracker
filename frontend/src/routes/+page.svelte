@@ -5,6 +5,14 @@
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import Toast from "#lib/ui/Toast.svelte";
+  import { landingActions } from "#lib/utils/landing.ts";
+
+  const actions = $derived(
+    landingActions({
+      registrationOpen: Boolean(page.data.registrationOpen),
+      demoEnabled: Boolean(page.data.demoEnabled)
+    })
+  );
 
   const features: { icon: Component; title: string; text: string }[] = [
     {
@@ -61,15 +69,25 @@
       recurring payments, and reports, on your phone or desktop.
     </p>
     <div class="flex flex-wrap justify-center gap-3">
-      <form action="/signin" method="POST">
-        {#if page.data.returnTo}
-          <input name="returnTo" type="hidden" value={page.data.returnTo} />
-        {/if}
-        <Button type="submit" variant="primary">Get started</Button>
-      </form>
-      {#if page.data.demoEnabled}
+      {#if actions.primary !== "demo"}
+        <form action="/signin" method="POST">
+          {#if page.data.returnTo}
+            <input name="returnTo" type="hidden" value={page.data.returnTo} />
+          {/if}
+          <Button type="submit" variant="primary">
+            {actions.primary === "start" ? "Get started" : "Sign in"}
+          </Button>
+        </form>
+      {/if}
+      {#if actions.demo !== "hidden"}
         <form action="/demo" method="POST">
-          <Button aria-describedby="demo-note" type="submit">Try the demo</Button>
+          <Button
+            aria-describedby="demo-note"
+            type="submit"
+            variant={actions.demo === "primary" ? "primary" : "secondary"}
+          >
+            Try the demo
+          </Button>
         </form>
       {/if}
       <Button href="https://github.com/t0fig/fintracker" rel="noreferrer" target="_blank">

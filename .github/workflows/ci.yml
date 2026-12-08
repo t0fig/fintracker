@@ -71,6 +71,7 @@ jobs:
           while IFS='=' read -r key _ || [ -n "$key" ]; do
             case "$key" in
               HOST) value=fintracker.com ;;
+              KEYCLOAK_REGISTRATION_ALLOWED) value=true ;;
               *_USER | KEYCLOAK_ADMIN) value="u$(openssl rand -hex 8)" ;;
               # The realm's password policy wants an upper-case letter and a symbol.
               DEMO_USER_PASSWORD) value="Dm-$(openssl rand -hex 24)-X9" ;;

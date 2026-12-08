@@ -1,7 +1,7 @@
 <#-- Modified from Keycloak 26.8.2, theme/base/login/login.ftl, Apache-2.0. See ../NOTICE.md. -->
 <#import "template.ftl" as layout>
 <#import "passkeys.ftl" as passkeys>
-<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password && realm.registrationAllowed && !registrationDisabled??; section>
+<@layout.registrationLayout displayMessage=!messagesPerField.existsError('username','password') displayInfo=realm.password; section>
     <#if section = "header">
         ${msg("loginAccountTitle")}
     <#elseif section = "form">
@@ -60,8 +60,12 @@
         <@passkeys.conditionalUIData />
         <script type="module" src="${url.resourcesPath}/js/passwordVisibility.js"></script>
     <#elseif section = "info">
-        <#if realm.password && realm.registrationAllowed && !registrationDisabled??>
+        <#if realm.registrationAllowed && !registrationDisabled??>
             <p id="kc-registration">${msg("noAccount")} <a href="${url.registrationUrl}">${msg("doRegister")}</a></p>
+        <#else>
+            <p id="kc-registration-closed">
+                ${msg("registrationClosed")} ${msg("tryDemoFrom")} <a href="/">${msg("homePage")}</a>${msg("noAccountNeeded")}
+            </p>
         </#if>
     <#elseif section = "socialProviders">
         <#if realm.password && social?? && social.providers?has_content>

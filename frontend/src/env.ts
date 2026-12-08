@@ -13,6 +13,7 @@ const atRuntime =
 const url = atRuntime(z.url());
 const required = atRuntime(z.string().min(1));
 const optional = (value: string | undefined): string => value ?? "";
+const flag = atRuntime(z.enum(["", "true", "false"]));
 
 export const variables = defineEnvVars({
   API: { schema: url },
@@ -23,5 +24,7 @@ export const variables = defineEnvVars({
   // All three set enables the demo; see .kiro/specs/demo.
   KEYCLOAK_DEMO_CLIENT_ID: { schema: optional },
   KEYCLOAK_DEMO_CLIENT_SECRET: { schema: optional },
-  DEMO_USER_PASSWORD: { schema: optional }
+  DEMO_USER_PASSWORD: { schema: optional },
+  // Read by Keycloak's realm import too, so both must see the same value.
+  KEYCLOAK_REGISTRATION_ALLOWED: { schema: (value) => flag(value ?? "") }
 });
