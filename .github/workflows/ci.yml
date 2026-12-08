@@ -42,24 +42,6 @@ jobs:
       - run: npm test
       - run: npm run build
 
-  images:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cp .env.template .env
-      - run: |
-          sed -i -e 's/^KEYCLOAK_DEMO_CLIENT_SECRET=$/KEYCLOAK_DEMO_CLIENT_SECRET=ci/' \
-                 -e 's/^DEMO_USER_PASSWORD=$/DEMO_USER_PASSWORD=ci/' .env
-      - run: docker compose config -q
-      - run: docker build -t api-check backend
-      - run: docker build -t frontend-check frontend
-      # Both images copy a runtime into plain Alpine, so a missing shared library
-      # only shows when the binary runs, and only on this architecture.
-      - run: docker run --rm api-check java -version
-      - run: docker run --rm frontend-check node --version
-
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -98,7 +80,15 @@ jobs:
                  -key-file volumes/tls/fintracker.com-key.pem fintracker.com
           cp "$(mkcert -CAROOT)/rootCA.pem" volumes/tls/
       - run: echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
-      - run: docker compose up -d --build --wait --wait-timeout 900
+      # The images are built once per run, here: a second cold build elsewhere
+      # doubled the downloads from Maven Central, which answered with 429.
+      - run: docker compose config -q
+      - run: docker compose build
+      # Both images copy a runtime into plain Alpine, so a missing shared library
+      # only shows when the binary runs, and only on this architecture.
+      - run: docker run --rm fintracker_api java -version
+      - run: docker run --rm fintracker_frontend node --version
+      - run: docker compose up -d --wait --wait-timeout 900
       - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
         with:
           install_args: node
