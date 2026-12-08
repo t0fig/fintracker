@@ -16,7 +16,7 @@ test("a visitor starts a private demo, finds a year of data and ends it", async 
 
   const banner = page.getByRole("complementary", { name: "Demo" });
   await check("the banner says it is a demo and when it ends", banner).toContainText(
-    /This is a private demo\. It ends in (1 h \d+ min|2 h), then everything in it is deleted\./
+    /This is a private demo\. It ends in (1 h \d+ min|2 h), then everything in it is deleted\. Please do not enter real bank data\./
   );
   await check("Home leads with the month's net", page.getByText("Net this month")).toBeVisible();
   await check(
