@@ -1,4 +1,5 @@
 FROM quay.io/keycloak/keycloak:26.8.2
+LABEL org.opencontainers.image.source="https://github.com/t0fig/fintracker"
 ENV KC_DB=postgres \
     KC_HEALTH_ENABLED=true \
     KC_HTTP_RELATIVE_PATH=/auth \
