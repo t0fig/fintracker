@@ -53,8 +53,12 @@ jobs:
           sed -i -e 's/^KEYCLOAK_DEMO_CLIENT_SECRET=$/KEYCLOAK_DEMO_CLIENT_SECRET=ci/' \
                  -e 's/^DEMO_USER_PASSWORD=$/DEMO_USER_PASSWORD=ci/' .env
       - run: docker compose config -q
-      - run: docker build backend
-      - run: docker build frontend
+      - run: docker build -t api-check backend
+      - run: docker build -t frontend-check frontend
+      # Both images copy a runtime into plain Alpine, so a missing shared library
+      # only shows when the binary runs, and only on this architecture.
+      - run: docker run --rm api-check java -version
+      - run: docker run --rm frontend-check node --version
 
   e2e:
     runs-on: ubuntu-latest
