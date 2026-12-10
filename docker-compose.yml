@@ -56,7 +56,6 @@ services:
       KC_HTTP_ENABLED: true
       KC_PROXY_HEADERS: xforwarded
       FINTRACKER_HOST: ${HOST}
-      JAVA_OPTS_KC_HEAP: -XX:MaxRAMPercentage=50 -XX:InitialRAMPercentage=25
     volumes:
       - ./volumes/keycloak/import:/opt/keycloak/data/import
     networks:

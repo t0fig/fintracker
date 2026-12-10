@@ -47,7 +47,7 @@ memory, behind an opaque session cookie.
   as multi-arch images on `ghcr.io`.
 - **Isolated and small.** Five containers on six networks, only nginx
   published. Every container has a memory limit; the whole stack peaked at
-  about 0.85 GiB during the click-through. The API ships on a jlink runtime.
+  about 0.75 GiB during the browser suite. The API ships on a jlink runtime.
 - **A bank import that copes with real files.** It finds the header line
   below a bank's preamble, guesses columns, date formats and decimal commas,
   lists rows it cannot read with the reason instead of failing the file, skips
