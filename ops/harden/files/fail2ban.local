@@ -1,0 +1,3 @@
+[Definition]
+logtarget = SYSTEMD-JOURNAL
+dbpurgeage = 14d

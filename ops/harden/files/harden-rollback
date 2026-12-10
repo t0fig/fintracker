@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+rm -f /etc/ssh/sshd_config.d/00-harden.conf
+if [ -f /etc/pam.d/sshd.orig ]; then
+  cp -p /etc/pam.d/sshd.orig /etc/pam.d/sshd
+fi
+systemctl reload-or-restart ssh.service
+logger -t harden "ssh lockdown rolled back"
