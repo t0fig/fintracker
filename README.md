@@ -1,13 +1,44 @@
-# Fintracker
+<p align="center">
+  <img src="frontend/static/mark.svg" width="72" height="72" alt="">
+</p>
 
-[![CI](https://github.com/t0fig/fintracker/actions/workflows/ci.yml/badge.svg)](https://github.com/t0fig/fintracker/actions/workflows/ci.yml)
+<h1 align="center">Fintracker</h1>
 
-Self-hosted personal finance tracker. Record income and spending by payee and
-category, set monthly budgets, import your bank's CSV statement, schedule
-recurring transactions, and export to CSV or a generated PDF report. Works on
-phone and desktop, light or dark.
+<p align="center">
+  A self-hosted personal finance tracker: spending and income by category,
+  monthly budgets, bank statement import and PDF reports, on phone and desktop.
+</p>
+
+<p align="center">
+  <a href="https://github.com/t0fig/fintracker/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/t0fig/fintracker/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue"></a>
+  <img alt="Images for amd64 and arm64" src="https://img.shields.io/badge/images-amd64%20%7C%20arm64-2496ed">
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> |
+  <a href="#engineering-highlights">Engineering</a> |
+  <a href="#architecture">Architecture</a> |
+  <a href="#quick-start">Quick start</a> |
+  <a href="docs/development.md">Development guide</a>
+</p>
 
 ![Home: the month's net as the main figure beside spending and income, and six months of income and spending](docs/screenshots/home-light.png)
+
+## Features
+
+| Area | What it does |
+|---|---|
+| Transactions | Month view grouped by day, with search by payee or note and filters by category, tag, type and amount |
+| Budgets | A monthly limit per spending category, with what is left and which categories are close to or over |
+| Bank import | Reads a bank's CSV statement: finds the header, guesses columns and date formats, lists the rows it cannot read, skips duplicates and remembers the setup for that bank |
+| Recurring | Daily, weekly, monthly or yearly entries, ending on a date, after a set count or never, added on schedule |
+| Categories and tags | Categories in groups, with a starter set for new accounts; tags for labels that cut across categories |
+| Reports | PDF with totals by category, day and tag |
+| Backup | CSV export and restore, optionally encrypted with a password |
+| Accounts | Several per user, each in its own currency, with no conversion between them |
+| Sign-in | Keycloak, with self-registration and optional Google or GitHub sign-in |
+| Demo | A private account with a year of sample data for two hours, no sign-up |
 
 <table>
   <tr>
@@ -20,107 +51,66 @@ phone and desktop, light or dark.
   </tr>
 </table>
 
-Authentication uses the OIDC authorization code flow through Keycloak. The
-access token never reaches the browser: it stays in the SvelteKit server's
-memory, behind an opaque session cookie.
-
 ## Engineering highlights
 
-- **Tokens stay on the server.** The SvelteKit server is a confidential OIDC
-  client; the browser only holds an opaque, `HttpOnly` session cookie. The
-  end-to-end suite checks that no token appears in a page.
-- **Tenancy is checked in one place.** Every account-owned endpoint names the
-  account in its path, and one argument resolver answers 404 unless the
-  signed-in user owns it. Integration tests try to cross accounts and users.
-- **Concurrent writes do not double up.** Bank import, CSV restore and the
-  recurring job take a per-account PostgreSQL advisory lock before they read
-  what to insert.
-- **The API contract is generated and checked.** `backend/openapi.json` is
-  rendered by springdoc and committed; the frontend's types are generated
-  from it, and both builds fail when either is stale.
-- **Tested from unit to browser.** JUnit and jqwik unit tests,
-  Testcontainers integration tests against PostgreSQL 18, Vitest for the
-  frontend logic, and a Playwright click-through of every page in three time
-  zones (UTC, UTC+14, UTC-8), with axe on the main pages, light and dark,
-  desktop and phone, the import steps and Keycloak pages included. CI runs
-  the browser suite on x86 and ARM and publishes only the images it tested,
-  as multi-arch images on `ghcr.io`.
-- **Isolated and small.** Five containers on six networks, only nginx
-  published. Every container has a memory limit; the whole stack peaked at
-  about 0.75 GiB during the browser suite. The API ships on a jlink runtime.
-- **A bank import that copes with real files.** It finds the header line
-  below a bank's preamble, guesses columns, date formats and decimal commas,
-  lists rows it cannot read with the reason instead of failing the file, skips
-  duplicates, and remembers each bank's setup.
-- **A demo without admin rights.** "Try the demo" signs a visitor in to a
-  private, seeded account for two hours, with no form. The seats are fixed
-  Keycloak users, so no service can create, reset or delete accounts in
-  Keycloak; the API admits a seat only on an active lease bound to the
-  visitor's session, and deletes its data when the lease ends.
-
-## Features
-
-- Multiple accounts per user, each with a display currency, switched from the
-  header
-- Categories per account: grouped, coloured, with an icon, a default set
-  for new accounts, and reordering; deleting one leaves its transactions
-  uncategorised
-- Tags for labels that cut across categories
-- A home dashboard: the month against last month, spending by category, six
-  months of income and spending, what is coming up, and the latest entries
-- A month view grouped by day with totals, search by payee or memo, and
-  filters by category, type, tag and amount
-- Adding and editing in a dialog over the list (a sheet on phones), with
-  real pages behind it for links and browsers without JavaScript
-- Recurring transactions: daily, weekly, monthly or yearly, ending never, on
-  a date, or after N occurrences, listed by their next date
-- Monthly budgets per spending category, on Home and their own page: each
-  shows what is left or over in words as well as colour, and names the
-  categories close to or over their limit
-- CSV import and export, optionally AES-GCM encrypted with a password; old
-  exports still import, and a restore reports how many rows it added
-- Bank statement import from any CSV: the header line is found or picked,
-  columns and date formats are guessed (two-digit years too), amounts can be
-  signed, split into paid out and paid in, or marked by a debit or credit
-  column; decimal comma or point, Windows-1252 or UTF-8. Every row is checked
-  before anything is added, unreadable rows are listed with the reason,
-  duplicates are skipped, known payees keep their category, and the setup is
-  remembered for the next file from the same bank
-- PDF reports with totals and breakdowns by category, day and tag
-- An OpenAPI contract, `backend/openapi.json`, with frontend types generated
-  from it
-- Self-registration, or federated login via any Keycloak identity provider,
-  on sign-in pages in the app's own design
+- **Tokens stay on the server.** The SvelteKit server is a backend for the
+  frontend and the confidential OIDC client (code flow with PKCE), so the
+  browser holds only an opaque `HttpOnly` session cookie. The end-to-end suite
+  asserts that no token appears in a page.
+- **Tenancy is checked twice.** Every account-owned endpoint names the account
+  in its path, and one argument resolver answers 404 unless the signed-in user
+  owns it, so another user's account ids are not even confirmed. Every query
+  on user data is still scoped by account or owner, and integration tests try
+  to cross accounts and users.
+- **A hardened edge.** nginx rate-limits requests, sign-in posts and demo
+  starts, and answers 404 for Keycloak's admin console and master realm.
+  Pages carry a nonce-based CSP, Keycloak locks out repeated failed sign-ins,
+  and the API accepts only tokens issued for its own audience.
+- **Read-then-insert writes are serialised per account.** Bank import, CSV
+  restore and the recurring job check what exists before inserting. A
+  per-account PostgreSQL advisory lock, held until commit, keeps two of them,
+  such as a double-submitted import, from racing into duplicate rows.
+- **Generated code is checked for drift.** The frontend's TypeScript types come
+  from `backend/openapi.json`, which springdoc renders from the controllers,
+  and the jOOQ classes come from the schema Flyway migrates. All of it is
+  committed, and a check fails in CI when any of it is out of date.
+- **Tested against real dependencies.** Integration tests run on PostgreSQL 18
+  in Testcontainers rather than an in-memory stand-in, and jqwik property tests
+  cover recurrence dates and the CSV round trip. A Playwright suite walks every
+  page in UTC, UTC+14 and UTC-8 to catch day-boundary bugs, with axe
+  accessibility checks. CI runs it on x86 and ARM and publishes only the images
+  it tested.
+- **A public demo without admin rights.** No web-facing component holds
+  Keycloak admin rights: the 20 demo seats are users created by the realm
+  import. The API admits a seat only while a lease bound to the visitor's
+  sign-in session is active. Ending the demo deletes the seat's data at once;
+  an expired lease is swept within five minutes.
 
 ## Architecture
 
+```mermaid
+flowchart LR
+  browser([Browser]) -- HTTPS --> nginx
+  subgraph compose [Docker Compose]
+    nginx[nginx<br/>TLS, rate limits]
+    frontend[SvelteKit SSR<br/>OIDC client]
+    iam[Keycloak<br/>sign-in pages]
+    api[Spring Boot API<br/>JWT resource server]
+    db[(PostgreSQL<br/>fintracker_db, keycloak_db)]
+  end
+  nginx -- "/" --> frontend
+  nginx -- "/auth" --> iam
+  frontend -- bearer token --> api
+  api -- JWKS --> iam
+  api --> db
+  iam --> db
 ```
-                 :80 :443
-                     |
-            nginx (TLS termination)
-             /                   \
-      SvelteKit SSR            Keycloak
-      (OIDC client)              /auth
-            |                      |
-     Bearer token                  |
-            |                      |
-     Spring Boot API               |
-     (JWT resource server)         |
-            |                      |
-            +----- PostgreSQL -----+
-              fintracker_db, keycloak_db
-```
 
-Five containers on six networks. Only nginx is published. The frontend cannot
-reach the database, and the API reaches Keycloak privately. The API and
-Keycloak reach the one PostgreSQL server over separate networks, each with a
-login that can open only its own database.
-
-nginx routes `/auth/` to Keycloak and everything else to the frontend. The
-frontend is a confidential OIDC client using
-[openid-client](https://github.com/panva/openid-client).
-
-## Stack
+Only nginx is published. The frontend cannot reach the database, the API
+reaches Keycloak over a private network, and the API and Keycloak each have a
+database login that can open only their own database. Every container has a
+memory limit, and the whole stack peaks at about 0.75 GiB under the
+end-to-end suite.
 
 | Layer | Choice |
 |---|---|
@@ -129,192 +119,27 @@ frontend is a confidential OIDC client using
 | Auth | Keycloak 26, openid-client |
 | Data | PostgreSQL 18, schema managed by Flyway |
 | Reports | Thymeleaf rendered to PDF with Flying Saucer and OpenPDF |
-| Runtime | Docker Compose behind nginx |
+| Runtime | Docker Compose, images published to `ghcr.io` |
 
-## Running locally
+## Quick start
 
-Requires Docker with Compose v2 and at least 8 GiB allocated, plus
-[mkcert](https://github.com/FiloSottile/mkcert). No JDK or Node needed, since
-the images build their own artifacts; the 8 GiB is for those builds. Running,
-the stack needs about 1 GiB: each container has a memory limit in
-`docker-compose.yml`, and the API, frontend and Keycloak images
-(`volumes/keycloak/Dockerfile`, prebuilt for PostgreSQL) are built locally.
+Needs Docker with Compose v2, given at least 8 GiB of memory for the first
+build, and [mkcert](https://github.com/FiloSottile/mkcert).
 
 ```bash
 echo "127.0.0.1 fintracker.com" | sudo tee -a /etc/hosts
-```
-
-`fintracker.com` is only a local name here: the hosts entry points it at your
-machine, and it is not this project's public site. To use another name, set
-`HOST` and issue the certificate for it instead.
-
-```bash
 mkcert -install
 mkcert -cert-file volumes/tls/fintracker.com.pem \
        -key-file  volumes/tls/fintracker.com-key.pem fintracker.com
-cp "$(mkcert -CAROOT)/rootCA.pem" volumes/tls/   # trusted by the frontend server
-
-cp .env.template .env       # then fill it in, see Configuration
-
+cp "$(mkcert -CAROOT)/rootCA.pem" volumes/tls/
+cp .env.template .env       # then fill in the values
 docker compose up -d --build
 ```
 
-Open <https://fintracker.com> and register.
-
-```bash
-docker compose down         # keeps data
-docker compose down -v      # deletes the database volume, so both databases
-```
-
-`down -v` is also the only way to apply edits to the Keycloak realm import,
-since Keycloak imports a realm only when it does not already exist. A realm
-imported before a change keeps its old setup: one from before the custom
-sign-in pages keeps Keycloak's own (choose the `fintracker` login theme in the
-admin console), and one from before the demo has no demo client or seats, so
-"Try the demo" fails until the realm is imported again.
-
-## Configuration
-
-| Variable | Purpose |
-|---|---|
-| `HOST` | Public hostname. Drives the nginx server name, certificate filenames, Keycloak's issuer and the frontend's public origin |
-| `KEYCLOAK_ADMIN`, `KEYCLOAK_ADMIN_PASSWORD` | Keycloak master realm administrator |
-| `KEYCLOAK_CLIENT_SECRET` | Confidential OIDC client secret, read by both Keycloak and the frontend |
-| `KEYCLOAK_DEMO_CLIENT_SECRET`, `DEMO_USER_PASSWORD` | The demo's client secret and its seats' password, read by Keycloak and the frontend. Generate both, for example with `openssl rand -hex 32`, and give the password an upper-case letter and a symbol too, to fit the realm's password policy |
-| `KEYCLOAK_REGISTRATION_ALLOWED` | `true` (the default) or `false`. With `false`, nobody can create an account and the landing page leads with the demo. Read by the realm import, so changing it later takes effect only after a re-import |
-| `API_DATABASE_USER`, `API_DATABASE_PASSWORD` | Login that owns the application database, `fintracker_db` |
-| `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Login that owns the Keycloak database, `keycloak_db` |
-| `DATABASE_ADMIN_USER`, `DATABASE_ADMIN_PASSWORD` | Superuser of the one PostgreSQL server. Neither application uses it |
-| `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
-
-Both databases live on one PostgreSQL server, the `database` service. Its
-`volumes/database/init` script runs only on an empty volume: it creates the
-two logins and databases, and each login can connect to its own database
-only. Changing a database password later is done in PostgreSQL
-(`alter role ... password`), not by editing `.env` alone.
-
-## Development
-
-`compose.dev.yml` publishes PostgreSQL on `127.0.0.1:5432`, Keycloak on
-`127.0.0.1:8081` and the API on `127.0.0.1:8080`. The Keycloak admin console
-is reachable only there, at <http://localhost:8081/auth/admin/>.
-
-```bash
-docker compose -f docker-compose.yml -f compose.dev.yml up -d --build
-```
-
-To run the API on the host, stop its container and point it at the published
-ports. The containerised frontend then cannot reach it, so run the frontend on
-the host too.
-
-```bash
-docker compose stop api frontend
-cd backend && \
-  DATABASE_URL=jdbc:postgresql://localhost:5432/fintracker_db \
-  DATABASE_USERNAME=... DATABASE_PASSWORD=... \
-  ISSUER=https://fintracker.com/auth/realms/fintracker \
-  JWK_SET_URI=http://localhost:8081/auth/realms/fintracker/protocol/openid-connect/certs \
-  ./gradlew bootRun
-```
-
-The host frontend reads `frontend/.env` with `API=http://localhost:8080/api/v1`,
-`KEYCLOAK_ISSUER=https://fintracker.com/auth/realms/fintracker`,
-`KEYCLOAK_CLIENT_ID=fintracker`, `KEYCLOAK_CLIENT_SECRET` and
-`ORIGIN=http://localhost:3000`. Node does not read the mkcert store, so pass
-the root explicitly, and add `http://localhost:3000/signin/callback` to the
-`fintracker` client's redirect URIs in the admin console.
-
-```bash
-cd frontend && npm ci && NODE_EXTRA_CA_CERTS=../volumes/tls/rootCA.pem npm run dev
-```
-
-Tool versions are pinned in `mise.toml`. Without a local JDK, Gradle tasks can
-run in a container; the cache mount saves downloading Gradle on every run:
-
-```bash
-docker run --rm -v "$PWD/backend":/src -v "$HOME/.gradle":/root/.gradle \
-  -w /src eclipse-temurin:21-jdk-alpine ./gradlew --no-daemon spotlessApply
-```
-
-After changing a DTO or an endpoint, refresh the API contract and the
-frontend types; both checks fail on a stale file:
-
-```bash
-cd backend && ./gradlew integrationTest -PupdateOpenApi   # rewrites openapi.json
-cd frontend && npm run api-types                          # regenerates api-types.ts
-```
-
-## Testing
-
-```bash
-cd backend && ./gradlew test              # unit, no Docker needed
-cd backend && ./gradlew integrationTest   # Testcontainers, needs Docker
-cd backend && ./gradlew check             # both, plus spotlessCheck
-cd frontend && npm test                   # Vitest
-```
-
-Integration tests start their own PostgreSQL container, so `check` and
-`build` both need a running Docker daemon; `test` alone does not. From inside
-the Gradle container that means passing the daemon socket through:
-
-```bash
-docker run --rm -v "$PWD/backend":/src -v "$HOME/.gradle":/root/.gradle \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  -e DOCKER_HOST=unix:///var/run/docker.sock \
-  -e TESTCONTAINERS_RYUK_DISABLED=true \
-  -w /src eclipse-temurin:21-jdk ./gradlew --no-daemon integrationTest
-```
-
-The socket source is `/var/run/docker.sock`, the path inside the VM, because
-Rancher Desktop cannot bind-mount the host-side `~/.rd/docker.sock`. Ryuk,
-the Testcontainers reaper, is disabled because it would need its own
-connection back from a sibling container; the JVM shutdown hook removes the
-database container instead, so a killed run can leave it behind.
-
-The end-to-end suite in `e2e/` drives Chromium through the running stack,
-so start it first (see Running locally). It registers a fresh user through
-Keycloak, walks every page as that user, then runs axe on the main pages in
-light and dark, desktop and phone:
-
-```bash
-cd e2e && npm ci && npx playwright install chromium
-cd e2e && npm test -- --project=utc       # or kiritimati, los-angeles
-cd e2e && npx playwright show-report      # after a failure
-```
-
-The three projects put the browser in UTC, `Pacific/Kiritimati` and
-`America/Los_Angeles`. Run one project at a time and leave a minute or two
-between runs: nginx rate-limits by address and answers 429 otherwise.
-`E2E_BASE_URL` points the suite at another host (default
-`https://fintracker.com`); the nginx log check reads `docker logs`, so it
-must run on the Docker host.
-
-`npm run screenshots` in `e2e/` retakes the README screenshots and the
-landing page preview from one demo, so run it after a visible change and
-commit the images. It fails if the preview's size no longer matches the
-size the landing page reserves for it.
-
-## Layout
-
-```
-backend/        Spring Boot API, package me.t0fig.fintracker
-  controller/   REST endpoints under /api/v1, account-owned ones under
-                /api/v1/accounts/{accountId}/
-  service/      business logic and transaction boundaries
-  repository/   jOOQ queries and writes, one class per area
-  model/        domain classes, recurrence rules
-  model/dto/    request and response records, validated on the way in
-  src/generated/jooq/   classes generated from the migrated schema
-frontend/
-  src/routes/   pages, each with a +page.server.ts loader; account pages
-                under /a/{account}/
-  src/lib/ui/   design-system components
-  src/lib/      API client, one module per resource; api-types.ts generated
-volumes/        nginx config, the Keycloak image, realm and sign-in theme,
-                database init, TLS material
-e2e/            Playwright suite run against the running stack
-docs/           screenshots for this README
-```
+Open <https://fintracker.com> and register, or choose "Try the demo".
+`fintracker.com` is only a local name, set by the hosts entry above. The
+[development guide](docs/development.md) explains each variable and covers
+the dev setup, tests and the code layout.
 
 ## License
 
