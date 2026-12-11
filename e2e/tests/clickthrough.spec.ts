@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test, type Download, type Locator, type Page, type Request } from "@playwright/test";
 import { checklist, freshUser, register, submitKeycloakForm } from "./support.ts";
 
-// Screen words outside the glossary in .kiro/specs/ux-principles/spec.md.
+// Entity names and spellings the screens must not show; the screen words are in AGENTS.md.
 const BANNED =
   /\b(Payee|Memo|Expense|Expenses|Uncategorised|Colour|categorised|Money out|Money in)\b/;
 

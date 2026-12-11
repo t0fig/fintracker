@@ -21,7 +21,7 @@ export const variables = defineEnvVars({
   KEYCLOAK_ISSUER: { schema: url },
   KEYCLOAK_CLIENT_ID: { schema: required },
   KEYCLOAK_CLIENT_SECRET: { schema: required },
-  // All three set enables the demo; see .kiro/specs/demo.
+  // All three set enables the demo.
   KEYCLOAK_DEMO_CLIENT_ID: { schema: optional },
   KEYCLOAK_DEMO_CLIENT_SECRET: { schema: optional },
   DEMO_USER_PASSWORD: { schema: optional },
