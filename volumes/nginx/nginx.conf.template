@@ -7,10 +7,21 @@ map $request_method $login_key {
 limit_req_zone $login_key zone=login:10m rate=10r/m;
 limit_req_zone $login_key zone=demo:10m rate=3r/m;
 
+# The access log keeps only a network prefix of each address: /24 for IPv4,
+# /48 for IPv6. Rate limits still key on the full address.
+map $remote_addr $masked_addr {
+  ~^(?<v4>\d+\.\d+\.\d+)\.\d+$ $v4.0;
+  ~^(?<v6>[0-9a-f]*:[0-9a-f]*:[0-9a-f]*): $v6::;
+  default -;
+}
+log_format masked '$masked_addr [$time_local] "$request" $status '
+                  '$body_bytes_sent "$http_referer" "$http_user_agent"';
+
 server {
   listen 80;
   server_name ${HOST};
   server_tokens off;
+  access_log /var/log/nginx/access.log masked;
 
   location / {
     return 301 https://${HOST}$request_uri;
@@ -22,6 +33,7 @@ server {
   http2 on;
   server_name ${HOST};
   server_tokens off;
+  access_log /var/log/nginx/access.log masked;
 
   ssl_certificate /etc/tls/${HOST}.pem;
   ssl_certificate_key /etc/tls/${HOST}-key.pem;
