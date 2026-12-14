@@ -261,7 +261,7 @@ check() {
   expect "/dev/shm nosuid,nodev,noexec" bash -c "findmnt -no OPTIONS /dev/shm | tr ',' '\n' | grep -cxE 'nosuid|nodev|noexec' | grep -qx 3"
   expect "ufw active" bash -c "ufw status | grep -qx 'Status: active'"
   expect "ufw default deny in, allow out" bash -c "ufw status verbose | grep -q 'Default: deny (incoming), allow (outgoing)'"
-  expect "ufw allows only 22/tcp" test "$(ufw show added | grep '^ufw ' | paste -sd ' ')" = "ufw allow 22/tcp comment 'ssh'"
+  expect "ufw allows only 22/tcp, plus rules marked deploy:" test "$(ufw show added | grep '^ufw ' | grep -v "comment 'deploy: " | paste -sd ' ')" = "ufw allow 22/tcp comment 'ssh'"
   expect "ufw covers IPv6" grep -qx 'IPV6=yes' /etc/default/ufw
   expect "ufw applies our sysctl file" grep -qx 'IPT_SYSCTL=/etc/sysctl.d/90-harden.conf' /etc/default/ufw
   expect "fail2ban sshd jail" fail2ban-client status sshd

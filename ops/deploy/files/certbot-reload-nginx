@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+docker exec fintracker_reverse_proxy nginx -s reload
