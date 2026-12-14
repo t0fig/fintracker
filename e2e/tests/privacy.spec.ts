@@ -9,12 +9,12 @@ test("the landing page links a privacy page that names who to contact", async ({
 
   // The suite runs this right after the demo, which can empty nginx's per-address
   // burst allowance; wait until the edge answers again instead of reading a 429 page.
+  // The browser loads the page, since only it trusts the stack's local CA.
   await expect
-    .poll(async () => (await page.request.get("/")).status(), {
+    .poll(async () => (await page.goto("/"))?.status(), {
       timeout: 30_000,
     })
     .not.toBe(429);
-  await page.goto("/");
   await page.getByRole("link", { name: "Privacy", exact: true }).click();
   await page.waitForURL(/\/privacy$/);
   await check(
