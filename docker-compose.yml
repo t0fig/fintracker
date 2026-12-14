@@ -202,8 +202,8 @@ services:
       TLS_CERTIFICATE: /etc/tls/${HOST}.pem
       TLS_CERTIFICATE_KEY: /etc/tls/${HOST}-key.pem
     volumes:
-      - ./volumes/nginx:/etc/nginx/templates
-      - ./volumes/tls:/etc/tls
+      - ./volumes/nginx:/etc/nginx/templates:ro
+      - ./volumes/tls:/etc/tls:ro
     networks:
       reverse-proxy-frontend-network:
         aliases:
@@ -215,6 +215,14 @@ services:
         condition: service_healthy
       iam:
         condition: service_healthy
+    # Without a check, `up --wait` reports an nginx that exited on a bad
+    # certificate as started.
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "443"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
 
 volumes:
   database-volume:
