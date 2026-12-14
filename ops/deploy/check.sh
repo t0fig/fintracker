@@ -36,6 +36,9 @@ done
 expect "only nginx publishes ports, 80 and 443" test "$(docker ps --format '{{.Names}} {{.Ports}}' | grep -E '(0\.0\.0\.0|\[::\]):' | sed -E 's/ .*//' | sort -u | paste -sd ' ')" = fintracker_reverse_proxy
 
 expect "https://$host/ answers 200" test "$(curl -s -o /dev/null -w '%{http_code}' "https://$host/")" = 200
+if ip -6 addr show scope global | grep -q inet6; then
+  expect "https://$host/ answers 200 over IPv6" test "$(curl -6 -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$host/")" = 200
+fi
 expect "http:// redirects to https://" test "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://$host/")" = "301 https://$host/"
 expect "HSTS header sent" bash -c "curl -sI 'https://$host/' | grep -qi '^strict-transport-security: max-age=31536000'"
 expect "certificate valid for 14 more days" bash -c "echo | openssl s_client -connect '$host:443' -servername '$host' 2>/dev/null | openssl x509 -noout -checkend $((14 * 86400))"

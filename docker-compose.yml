@@ -233,8 +233,12 @@ volumes:
   database-volume:
 
 networks:
+  # nginx's networks carry IPv6, so Docker publishes 80 and 443 on the host's
+  # IPv6 address too; without it, only IPv4 reaches the site.
   reverse-proxy-frontend-network:
+    enable_ipv6: true
   reverse-proxy-iam-network:
+    enable_ipv6: true
   frontend-api-network:
   api-iam-network:
   iam-database-network:
