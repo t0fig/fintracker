@@ -229,8 +229,19 @@ check_sshd() {
   expect "pam sshd is the TOTP stack" cmp -s "$files/pam-sshd" /etc/pam.d/sshd
 }
 
-public_listeners() {
-  ss -Htuln | awk '$5 !~ /^(127\.|\[::1\]|.*%lo:)/ {print $1, $5}' | sort -u | paste -sd ' '
+# Ports opened by ops/deploy carry a ufw comment starting "deploy:".
+deploy_ports() {
+  ufw show added | grep "comment 'deploy: " | grep -oE 'allow [0-9]+/tcp' | grep -oE '[0-9]+' | sort -un || true
+}
+
+listeners_only_ssh_and_deploy() {
+  local allowed proto address
+  allowed="$(printf '22\n%s\n' "$(deploy_ports)")"
+  while read -r proto address; do
+    [[ "$proto" == tcp ]] || return 1
+    grep -qx "${address##*:}" <<<"$allowed" || return 1
+  done < <(ss -Htuln | awk '$5 !~ /^(127\.|\[::1\]|.*%lo:)/ {print $1, $5}' | sort -u)
+  ss -Htln | awk '{print $4}' | grep -qx '0.0.0.0:22'
 }
 
 check() {
@@ -271,7 +282,7 @@ check() {
   expect "ctrl-alt-del does not reboot" test "$(systemctl is-enabled ctrl-alt-del.target 2>/dev/null)" = masked
   check_sshd
   expect "no pending SSH rollback" bash -c "! systemctl is-active --quiet harden-rollback.timer"
-  expect "public listeners: ssh only" test "$(public_listeners)" = "tcp 0.0.0.0:22 tcp [::]:22"
+  expect "public listeners: ssh, plus ports marked deploy: in ufw" listeners_only_ssh_and_deploy
   [[ -f /run/reboot-required ]] && echo "note  reboot required"
   echo "$fails failed"
   [[ $fails -eq 0 ]]
