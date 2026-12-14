@@ -58,6 +58,14 @@ admin console), and one from before the demo has no demo client or seats, so
 | `IAM_DATABASE_USER`, `IAM_DATABASE_PASSWORD` | Login that owns the Keycloak database, `keycloak_db` |
 | `DATABASE_ADMIN_USER`, `DATABASE_ADMIN_PASSWORD` | Superuser of the one PostgreSQL server. Neither application uses it |
 | `KEYCLOAK_GOOGLE_*`, `KEYCLOAK_GITHUB_*` | Identity providers, disabled by default |
+| `PRIVACY_CONTROLLER`, `PRIVACY_CONTACT` | The person or organisation responsible for the site, and an email address to reach them. Shown on `/privacy` |
+| `PRIVACY_PROCESSORS` | One or more sentences naming who else processes data, such as the hosting provider and where the server is. Shown on `/privacy` |
+| `PRIVACY_LOG_DAYS` | How many days the server keeps its logs, as a whole number. Must match the host's log retention |
+| `PRIVACY_AUTHORITY` | Optional: the data protection authority visitors can complain to, written to follow "You can also complain to" |
+
+`/privacy` and the landing page's link to it exist only when the first four
+privacy values are set; otherwise the page is a 404. The browser suite
+expects it, so set them for a local stack too.
 
 Both databases live on one PostgreSQL server, the `database` service. Its
 `volumes/database/init` script runs only on an empty volume: it creates the

@@ -40,6 +40,7 @@ expect "http:// redirects to https://" test "$(curl -s -o /dev/null -w '%{http_c
 expect "HSTS header sent" bash -c "curl -sI 'https://$host/' | grep -qi '^strict-transport-security: max-age=31536000'"
 expect "certificate valid for 14 more days" bash -c "echo | openssl s_client -connect '$host:443' -servername '$host' 2>/dev/null | openssl x509 -noout -checkend $((14 * 86400))"
 expect "admin console not reachable" test "$(curl -s -o /dev/null -w '%{http_code}' "https://$host/auth/admin/")" = 404
+expect "privacy page published" test "$(curl -s -o /dev/null -w '%{http_code}' "https://$host/privacy")" = 200
 
 echo "$fails failed"
 [[ $fails -eq 0 ]]

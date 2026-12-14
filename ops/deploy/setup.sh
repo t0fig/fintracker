@@ -8,7 +8,7 @@ files="$here/files"
 app=/opt/fintracker
 repo=https://github.com/t0fig/fintracker.git
 docker_key_fingerprint=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
-packages=(ca-certificates curl gnupg git openssl certbot)
+packages=(ca-certificates curl gnupg git openssl certbot nano)
 docker_packages=(docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin)
 
 die() { echo "setup: $*" >&2; exit 1; }
@@ -66,6 +66,8 @@ generate_env() {
       HOST) value="$host" ;;
       KEYCLOAK_REGISTRATION_ALLOWED) value=false ;;
       KEYCLOAK_GOOGLE_* | KEYCLOAK_GITHUB_*) value="" ;;
+      PRIVACY_LOG_DAYS) value=14 ;;
+      PRIVACY_*) value="" ;;
       *_USER | KEYCLOAK_ADMIN) value="u$(openssl rand -hex 8)" ;;
       DEMO_USER_PASSWORD) value="Dm-$(openssl rand -hex 24)-X9" ;;
       *) value="$(openssl rand -hex 24)" ;;
@@ -78,8 +80,9 @@ setup_app() {
   [[ -d "$app/.git" ]] || git clone --quiet "$repo" "$app"
   if [[ ! -f "$app/.env" ]]; then
     (umask 077 && generate_env >"$app/.env")
-    echo "Wrote $app/.env with new random secrets. Store a copy in your password manager:"
-    echo "  sudo cat $app/.env"
+    echo "Wrote $app/.env with new random secrets. Fill in the PRIVACY_ values, then"
+    echo "store a copy in your password manager:"
+    echo "  sudo nano $app/.env"
   fi
   chmod 600 "$app/.env"
 }

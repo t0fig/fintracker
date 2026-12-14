@@ -2,6 +2,7 @@
   import type { Component } from "svelte";
   import { FileDown, Repeat, ShieldCheck, Tags } from "@lucide/svelte";
   import { page } from "$app/state";
+  import { resolve } from "$app/paths";
   import Button from "#lib/ui/Button.svelte";
   import Card from "#lib/ui/Card.svelte";
   import Toast from "#lib/ui/Toast.svelte";
@@ -145,6 +146,10 @@
   <p class="text-center text-xs text-muted">
     Fintracker is open source under the MIT License.
     <a class="underline" href="/third-party-licenses.md" rel="external">Third-party licenses</a>
+    {#if page.data.privacyPage}
+      <span aria-hidden="true">|</span>
+      <a class="underline" href={resolve("/privacy")}>Privacy</a>
+    {/if}
   </p>
 </div>
 

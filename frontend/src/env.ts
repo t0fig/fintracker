@@ -26,5 +26,11 @@ export const variables = defineEnvVars({
   KEYCLOAK_DEMO_CLIENT_SECRET: { schema: optional },
   DEMO_USER_PASSWORD: { schema: optional },
   // Read by Keycloak's realm import too, so both must see the same value.
-  KEYCLOAK_REGISTRATION_ALLOWED: { schema: (value) => flag(value ?? "") }
+  KEYCLOAK_REGISTRATION_ALLOWED: { schema: (value) => flag(value ?? "") },
+  // All four set publish /privacy; see docs/development.md.
+  PRIVACY_CONTROLLER: { schema: optional },
+  PRIVACY_CONTACT: { schema: optional },
+  PRIVACY_PROCESSORS: { schema: optional },
+  PRIVACY_LOG_DAYS: { schema: optional },
+  PRIVACY_AUTHORITY: { schema: optional }
 });

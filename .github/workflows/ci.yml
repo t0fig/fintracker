@@ -72,6 +72,11 @@ jobs:
             case "$key" in
               HOST) value=fintracker.com ;;
               KEYCLOAK_REGISTRATION_ALLOWED) value=true ;;
+              PRIVACY_CONTROLLER) value="CI Controller" ;;
+              PRIVACY_CONTACT) value=privacy@example.com ;;
+              PRIVACY_PROCESSORS) value="The CI runner hosts this test stack." ;;
+              PRIVACY_LOG_DAYS) value=14 ;;
+              PRIVACY_AUTHORITY) value="" ;;
               *_USER | KEYCLOAK_ADMIN) value="u$(openssl rand -hex 8)" ;;
               # The realm's password policy wants an upper-case letter and a symbol.
               DEMO_USER_PASSWORD) value="Dm-$(openssl rand -hex 24)-X9" ;;
