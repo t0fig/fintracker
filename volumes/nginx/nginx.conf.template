@@ -23,6 +23,11 @@ server {
   server_tokens off;
   access_log /var/log/nginx/access.log masked;
 
+  location ^~ /.well-known/acme-challenge/ {
+    root /var/www/acme;
+    log_not_found off;
+  }
+
   location / {
     return 301 https://${HOST}$request_uri;
   }
@@ -35,8 +40,8 @@ server {
   server_tokens off;
   access_log /var/log/nginx/access.log masked;
 
-  ssl_certificate /etc/tls/${HOST}.pem;
-  ssl_certificate_key /etc/tls/${HOST}-key.pem;
+  ssl_certificate ${TLS_CERTIFICATE};
+  ssl_certificate_key ${TLS_CERTIFICATE_KEY};
   include /etc/tls/options-ssl-nginx.conf;
   ssl_dhparam /etc/tls/ssl-dhparams.pem;
 

@@ -198,7 +198,9 @@ services:
       - "80:80"
       - "443:443"
     environment:
-      - HOST=${HOST}
+      HOST: ${HOST}
+      TLS_CERTIFICATE: /etc/tls/${HOST}.pem
+      TLS_CERTIFICATE_KEY: /etc/tls/${HOST}-key.pem
     volumes:
       - ./volumes/nginx:/etc/nginx/templates
       - ./volumes/tls:/etc/tls
